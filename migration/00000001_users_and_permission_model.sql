@@ -319,7 +319,8 @@ CREATE UNIQUE CLUSTERED INDEX UX_user_resource_permissions
 
 --** ROLE: HG ADMIN ROLE **--
 -- +goose StatementBegin
-CREATE ROLE hg_admin;
+CREATE ROLE privileged_app_user;
+CREATE ROLE standard_app_user;
 -- +goose StatementEnd
 
 --** FUNCTION: RESOURCE ACCESS **--
@@ -339,7 +340,7 @@ RETURN
 (
     SELECT 1 AS access_result
     WHERE (
-        IS_MEMBER('hg_admin') = 1
+        IS_MEMBER('privileged_app_user') = 1
         AND SESSION_CONTEXT(N'UserId') IS NULL
     ) OR IS_MEMBER('dbo') = 1
 
@@ -440,11 +441,10 @@ WITH (STATE = ON);
 
 -- +goose StatementBegin
 --** ROLE: APP ROLE **--
-CREATE ROLE app_role;
-DENY SELECT, INSERT, UPDATE, DELETE ON SCHEMA::hg        TO app_role;
-DENY SELECT, INSERT, UPDATE, DELETE ON SCHEMA::hg_system TO app_role;
-DENY SELECT, INSERT, UPDATE, DELETE ON SCHEMA::hg_enum   TO app_role;
-GRANT SELECT, EXECUTE ON SCHEMA::hg_api TO app_role;
+DENY SELECT, INSERT, UPDATE, DELETE ON SCHEMA::hg        TO standard_app_user;
+DENY SELECT, INSERT, UPDATE, DELETE ON SCHEMA::hg_system TO standard_app_user;
+DENY SELECT, INSERT, UPDATE, DELETE ON SCHEMA::hg_enum   TO standard_app_user;
+GRANT SELECT, EXECUTE ON SCHEMA::hg_api TO standard_app_user;
 -- +goose StatementEnd
 
 
@@ -513,7 +513,7 @@ CREATE UNIQUE CLUSTERED INDEX UX_user_misc_permissions
 CREATE OR ALTER FUNCTION hg.fn_has_misc_permission(@misc_permission_id UNIQUEIDENTIFIER)
 RETURNS TABLE WITH SCHEMABINDING AS
 RETURN SELECT 1 AS access_result
-WHERE IS_MEMBER('hg_admin') = 1
+WHERE IS_MEMBER('privileged_app_user') = 1
    OR EXISTS (
         SELECT 1 FROM hg_system.user_misc_permissions WITH (NOEXPAND)
         WHERE user_id = TRY_CONVERT(UNIQUEIDENTIFIER, SESSION_CONTEXT(N'UserId'))
@@ -539,7 +539,7 @@ BEGIN
     DECLARE @permission UNIQUEIDENTIFIER = '00000000-0000-0000-0001-000000000001';  -- assign_security_role
 
     -- Check the acting user directly. Do not use fn_has_misc_permission here,
-    -- because it returns true for every hg_admin member, which is every caller of this proc.
+    -- because it returns true for every privileged_app_user member, which is every caller of this proc.
     IF NOT EXISTS (
         SELECT 1 FROM hg_system.user_misc_permissions WITH (NOEXPAND)
         WHERE user_id = @actor_id AND misc_permission_id = @permission)
@@ -559,8 +559,8 @@ END;
 -- +goose StatementEnd
 
 -- +goose StatementBegin
-GRANT EXECUTE ON hg_system.assign_security_role TO hg_admin;
-DENY  EXECUTE ON SCHEMA::hg_system TO app_role;
+GRANT EXECUTE ON hg_system.assign_security_role TO privileged_app_user;
+DENY  EXECUTE ON SCHEMA::hg_system TO standard_app_user;
 -- +goose StatementEnd
 
 
@@ -605,8 +605,9 @@ DROP TABLE IF EXISTS hg_enum.resource_permissions_scope;
 DROP TABLE IF EXISTS hg_enum.resource_permissions_verb;
 
 -- ** DROP: ROLES **--
-EXEC hg_system.drop_role_with_members N'app_role';
-EXEC hg_system.drop_role_with_members N'hg_admin';
+EXEC hg_system.drop_role_with_members N'standard_app_user';
+EXEC hg_system.drop_role_with_members N'privileged_app_user';
+
 DROP PROCEDURE IF EXISTS hg_system.drop_role_with_members;
 
 -- ** DROP: SCHEMAS **--

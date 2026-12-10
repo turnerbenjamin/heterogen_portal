@@ -26,7 +26,7 @@ func ParseConfig() (*Config, error) {
 	seedUserEmail := flag.String("seed-user-email", "", "seed user email")
 
 	testUser1Oid := flag.String("test-user-1-oid", "", "test user 1 oid")
-	testUser2Oid := flag.String("test-user-2-oid", "", "test user 1 oid")
+	testUser2Oid := flag.String("test-user-2-oid", "", "test user 2 oid")
 
 	flag.Parse()
 

@@ -305,7 +305,7 @@ BEGIN TRY
     FROM @out;
 
     -- Grant record-scoped permissions
-    INSERT INTO hg_system.resource_permission_grants 7(
+    INSERT INTO hg_system.resource_permission_grants (
         security_role_id,
         resource_permission_id
     )
