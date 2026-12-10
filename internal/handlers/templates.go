@@ -6,7 +6,7 @@ import (
 	"io"
 
 	"github.com/turnerbenjamin/heterogen_portal/internal/etc"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/resources"
 	"github.com/turnerbenjamin/heterogen_portal/internal/tables"
 	"github.com/turnerbenjamin/heterogen_portal/internal/templates"
 )
@@ -18,7 +18,7 @@ type TemplateStore interface {
 		ctx context.Context,
 		w io.Writer,
 		pageConfig templates.PageConfig,
-		user *model.UsersModel,
+		user *resources.UsersModel,
 	) error
 
 	ExecutePageUserSignedOut(
@@ -31,7 +31,7 @@ type TemplateStore interface {
 		ctx context.Context,
 		w io.Writer,
 		pageConfig templates.PageConfig,
-		tableData *tables.TableData[*model.UsersModel],
+		tableData *tables.TableData[*resources.UsersModel],
 		resourceEndpoint string,
 	) error
 
@@ -39,7 +39,7 @@ type TemplateStore interface {
 		ctx context.Context,
 		w io.Writer,
 		pageConfig templates.PageConfig,
-		tableData *tables.TableData[*model.BusinessesModel],
+		tableData *tables.TableData[*resources.BusinessesModel],
 		resourceEndpoint string,
 	) error
 

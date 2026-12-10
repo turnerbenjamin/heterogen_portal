@@ -4,12 +4,13 @@
 package handlers
 
 import (
+	"context"
 	"log/slog"
 	"net/http"
 
 	"github.com/turnerbenjamin/heterogen_portal/internal/constants"
 	"github.com/turnerbenjamin/heterogen_portal/internal/etc"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/resources"
 )
 
 // ParseJwtMiddleware parses app jwt cookies, retrieves the user and adds it
@@ -23,10 +24,10 @@ func ParseJwtMiddleware[T UserState](authService AuthService) Middleware[T] {
 				return next(w, r, c)
 			}
 
-			var user *model.UsersModel = nil
+			var user *resources.UsersModel = nil
 			cookieClaims, err := authService.ParseUserJwtCookie(jwtCookie.Value)
 			if err == nil {
-				user, err = authService.RetrieveUserById(cookieClaims.UserId)
+				user, err = authService.RetrieveUserById(r.Context(), cookieClaims.UserId)
 			}
 
 			if err != nil {
@@ -37,6 +38,11 @@ func ParseJwtMiddleware[T UserState](authService AuthService) Middleware[T] {
 				unsetJwtCookie(w)
 			} else {
 				c.state.SetUser(user)
+				r = r.WithContext(context.WithValue(
+					r.Context(),
+					constants.CtxKeyStringUserId,
+					cookieClaims.UserId,
+				))
 			}
 
 			return next(w, r, c)

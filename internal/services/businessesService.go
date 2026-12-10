@@ -3,8 +3,7 @@ package services
 import (
 	"context"
 
-	"github.com/turnerbenjamin/heterogen_portal/internal/accesspolicies"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/resources"
 	"github.com/turnerbenjamin/querystack"
 	"github.com/turnerbenjamin/querystack/querymodel"
 )
@@ -15,7 +14,6 @@ type TypedQueryExecutor[T querymodel.TableModel] interface {
 
 type NewQueryStackQueryExecutor func(
 	repository querymodel.Repository,
-	schema querymodel.Schema,
 	paginationTokenSigner querymodel.PayloadSigner,
 	paginationTokenSecret []byte,
 	sqlFlavor querymodel.SqlFlavour,
@@ -23,14 +21,14 @@ type NewQueryStackQueryExecutor func(
 ) (*querystack.QueryExecutor, error)
 
 type BusinessService struct {
+	protectedResource  querymodel.TypedResource[*resources.BusinessesModel]
 	queryExecutor      *querystack.QueryExecutor
 	typedQueryExecutor func(
 		executor *querystack.QueryExecutor,
-		resource querymodel.TypedResource[*model.BusinessesModel],
+		resource querymodel.TypedResource[*resources.BusinessesModel],
 		ctx context.Context,
-		accessPolicy querymodel.AccessPolicy,
 		queryString string,
-	) (*querymodel.TypedExecuteResult[*model.BusinessesModel], error)
+	) (*querymodel.TypedExecuteResult[*resources.BusinessesModel], error)
 }
 
 func NewBusinessesService(
@@ -38,11 +36,14 @@ func NewBusinessesService(
 	queryExecutorFactory NewQueryStackQueryExecutor,
 	paginationTokenSigner querymodel.PayloadSigner,
 	paginationTokenSecret []byte,
-
 ) (*BusinessService, error) {
+	protectedResource, err := resources.GetBusinessesResource(resources.TableAccessProtected)
+	if err != nil {
+		return nil, err
+	}
+
 	queryExecutor, err := queryExecutorFactory(
 		queryRepo,
-		schema,
 		paginationTokenSigner,
 		paginationTokenSecret,
 		querymodel.SqlFlavorAzureSql,
@@ -57,20 +58,20 @@ func NewBusinessesService(
 	}
 
 	return &BusinessService{
+		protectedResource:  protectedResource,
 		queryExecutor:      queryExecutor,
-		typedQueryExecutor: querystack.Execute[*model.BusinessesModel],
+		typedQueryExecutor: querystack.Execute[*resources.BusinessesModel],
 	}, nil
 }
 
 func (s *BusinessService) ExecuteQuery(
 	ctx context.Context,
 	queryString string,
-) (*querymodel.TypedExecuteResult[*model.BusinessesModel], error) {
+) (*querymodel.TypedExecuteResult[*resources.BusinessesModel], error) {
 	results, err := s.typedQueryExecutor(
 		s.queryExecutor,
-		&model.BusinessesResource{},
+		s.protectedResource,
 		ctx,
-		accesspolicies.BusinessTableQueryAccessPolicy,
 		queryString,
 	)
 

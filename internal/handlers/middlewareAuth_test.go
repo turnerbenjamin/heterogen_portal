@@ -18,7 +18,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/turnerbenjamin/heterogen_portal/internal/constants"
 	"github.com/turnerbenjamin/heterogen_portal/internal/etc"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/resources"
 	"github.com/turnerbenjamin/heterogen_portal/internal/services"
 )
 
@@ -37,7 +37,7 @@ func TestParseJwtMiddleware_CallsNextWithUserNilWhenNoCookie(t *testing.T) {
 	assert.Nil(t, err)
 	assert.Equal(t, 1, next.callCount)
 
-	var wantUser *model.UsersModel = nil
+	var wantUser *resources.UsersModel = nil
 	assert.Equal(t, wantUser, c.state.GetUser())
 }
 
@@ -81,9 +81,9 @@ func TestParseJwtMiddleware_HandlesErrorsReturnedFromAuthService(t *testing.T) {
 			EXPECT().ParseUserJwtCookie(testCookieJwtToken).
 			Return(&services.AppClaims{UserId: td.testUserId}, td.parseUserErr)
 		as.
-			EXPECT().RetrieveUserById(td.testUserId).
+			EXPECT().RetrieveUserById(r.Context(), td.testUserId).
 			Maybe().
-			Return(&model.UsersModel{}, td.retrieveUserErr)
+			Return(&resources.UsersModel{}, td.retrieveUserErr)
 
 		mw := ParseJwtMiddleware[UserState](as)(next.handle)
 
@@ -93,7 +93,7 @@ func TestParseJwtMiddleware_HandlesErrorsReturnedFromAuthService(t *testing.T) {
 		assert.Nil(t, appErr)
 		assert.Equal(t, 1, next.callCount)
 
-		var wantUser *model.UsersModel = nil
+		var wantUser *resources.UsersModel = nil
 		assert.Equal(t, wantUser, c.state.GetUser())
 
 		require.Equal(t, 1, len(w.Result().Cookies()))
@@ -116,7 +116,7 @@ func TestParseJwtMiddleware_HandlesErrorsReturnedFromAuthService(t *testing.T) {
 func TestParseJwtMiddleware_SetsUserOnContextOnSuccessfulParse(t *testing.T) {
 	testCookieJwtToken := "some-jwt-token"
 	testUserId := "test-user-id"
-	testUser := &model.UsersModel{Id: mssql.UniqueIdentifier(uuid.New())}
+	testUser := &resources.UsersModel{Id: mssql.UniqueIdentifier(uuid.New())}
 
 	r := httptest.NewRequest("GET", "/", strings.NewReader(""))
 	r.AddCookie(buildExpectedSetJwtCookie(testCookieJwtToken))
@@ -131,7 +131,7 @@ func TestParseJwtMiddleware_SetsUserOnContextOnSuccessfulParse(t *testing.T) {
 		Return(&services.AppClaims{UserId: testUserId}, nil)
 
 	as.
-		EXPECT().RetrieveUserById(testUserId).
+		EXPECT().RetrieveUserById(r.Context(), testUserId).
 		Return(testUser, nil)
 
 	mw := ParseJwtMiddleware[UserState](as)(next.handle)
@@ -251,7 +251,7 @@ func TestRequireSignInMiddleware_CallsNextWhenUserIsNotNil(t *testing.T) {
 	r := httptest.NewRequest("GET", "/", strings.NewReader(""))
 	w := httptest.NewRecorder()
 	c := &PipelineContext[UserState]{state: UserStateInit()}
-	c.state.SetUser(&model.UsersModel{
+	c.state.SetUser(&resources.UsersModel{
 		Id:           mssql.UniqueIdentifier(uuid.New()),
 		GivenName:    "Test",
 		FamilyName:   "User",

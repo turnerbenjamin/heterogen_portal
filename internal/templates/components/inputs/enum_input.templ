@@ -1,10 +1,10 @@
 package inputs
 
-import "github.com/turnerbenjamin/heterogen_portal/internal/model"
+import "github.com/turnerbenjamin/heterogen_portal/internal/model/enums"
 
 templ Enuminput(
   typeName string,
-  options []model.EnumOption,
+  options []enums.EnumOption,
   value *uint8,
 ) {
   <select data-type={typeName} >

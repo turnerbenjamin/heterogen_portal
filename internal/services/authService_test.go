@@ -18,7 +18,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/turnerbenjamin/heterogen_portal/internal/constants"
 	"github.com/turnerbenjamin/heterogen_portal/internal/etc"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/resources"
 
 	"golang.org/x/oauth2"
 )
@@ -841,6 +841,7 @@ func TestAuthenticateUser(t *testing.T) {
 		userRepo := NewMockUserRepo(t)
 		userRepo.
 			EXPECT().UpsertUser(
+			ctx,
 			returnedClaims.Oid,
 			returnedClaims.GivenName,
 			returnedClaims.FamilyName,
@@ -885,7 +886,7 @@ func TestAuthenticateUser(t *testing.T) {
 			UserName:     "want username",
 			EmailAddress: "want email address",
 		}
-		upsertedUser := &model.UsersModel{Id: mssql.UniqueIdentifier(uuid.New())}
+		upsertedUser := &resources.UsersModel{Id: mssql.UniqueIdentifier(uuid.New())}
 
 		appSettings := &etc.AppSettings{
 			OidcStateSecret: []byte("super-secret-secret"),
@@ -943,6 +944,7 @@ func TestAuthenticateUser(t *testing.T) {
 		userRepo := NewMockUserRepo(t)
 		userRepo.
 			EXPECT().UpsertUser(
+			ctx,
 			returnedClaims.Oid,
 			returnedClaims.GivenName,
 			returnedClaims.FamilyName,
@@ -996,7 +998,7 @@ func TestAuthenticateUser(t *testing.T) {
 			UserName:     "want username",
 			EmailAddress: "want email address",
 		}
-		upsertedUser := &model.UsersModel{
+		upsertedUser := &resources.UsersModel{
 			Id:           mssql.UniqueIdentifier(uuid.New()),
 			Oid:          mssql.UniqueIdentifier(uuid.New()),
 			EmailAddress: "upserted-user-email-address",
@@ -1067,6 +1069,7 @@ func TestAuthenticateUser(t *testing.T) {
 		userRepo := NewMockUserRepo(t)
 		userRepo.
 			EXPECT().UpsertUser(
+			ctx,
 			returnedClaims.Oid,
 			returnedClaims.GivenName,
 			returnedClaims.FamilyName,
@@ -1298,12 +1301,12 @@ func TestRetrieveUserById(t *testing.T) {
 	t.Run("is a thin wrapper around user repo method", func(t *testing.T) {
 		testData := []struct {
 			userId string
-			user   *model.UsersModel
+			user   *resources.UsersModel
 			err    error
 		}{
 			{
 				userId: "test-id-1",
-				user:   &model.UsersModel{},
+				user:   &resources.UsersModel{},
 				err:    nil,
 			},
 			{
@@ -1314,14 +1317,15 @@ func TestRetrieveUserById(t *testing.T) {
 		}
 
 		for _, td := range testData {
+			ctx := context.TODO()
 			userRepo := NewMockUserRepo(t)
-			userRepo.EXPECT().RetrieveUserById(td.userId).Return(td.user, td.err)
+			userRepo.EXPECT().RetrieveUserById(ctx, td.userId).Return(td.user, td.err)
 
 			service := AuthService{
 				userRepo: userRepo,
 			}
 
-			gotUser, gotErr := service.RetrieveUserById(td.userId)
+			gotUser, gotErr := service.RetrieveUserById(ctx, td.userId)
 			assert.Equal(t, td.user, gotUser)
 			assert.Equal(t, td.err, gotErr)
 		}

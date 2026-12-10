@@ -7,18 +7,18 @@ import (
 	"os"
 	"strings"
 
-	"github.com/turnerbenjamin/heterogen_portal/cmd/modelbuilder/schemamodel"
+	"github.com/turnerbenjamin/heterogen_portal/tools/schemabuilder"
 )
 
 type constantsWriter struct {
 	path     string
-	metadata *schemamodel.Schema
+	metadata *schemabuilder.Schema
 	wtr      *writer
 }
 
 func NewConstantsWriter(
 	path string,
-	metadata *schemamodel.Schema,
+	metadata *schemabuilder.Schema,
 ) *constantsWriter {
 	return &constantsWriter{
 		path:     path,
@@ -47,9 +47,6 @@ func (w *constantsWriter) writeConstants() {
 
 	w.writeColumnNameConstants()
 	w.wtr.NewLine()
-
-	// w.writeColumnTypeConstants()
-	// w.wtr.NewLine()
 
 	w.writeColumnDisplayNameConstants()
 	w.wtr.NewLine()
@@ -119,31 +116,6 @@ func (w *constantsWriter) writeColumnDisplayNameConstants() {
 	w.wtr.WriteLine(")")
 }
 
-// func (w *constantsWriter) writeColumnTypeConstants() {
-// 	w.wtr.WriteLine("// Constants representing column data types")
-// 	w.wtr.WriteLine("const(")
-// 	for i, table := range w.metadata.TableData.Ordered {
-// 		if i != 0 {
-// 			w.wtr.NewLine()
-// 		}
-
-// 		for _, column := range table.ColumnData.Ordered {
-// 			dataType := msqlTypeToDataTypeString(column)
-// 			if dataType == "" {
-// 				log.Fatal(fmt.Errorf("unable to convert type to go type: %s(%s)", column.Name, column.Type))
-// 			}
-
-// 			fieldNameConst := fmt.Sprintf(
-// 				"ColType%s%s",
-// 				snakeToPascal(table.Name),
-// 				snakeToPascal(column.Name),
-// 			)
-// 			w.wtr.WriteLine("%s = %s", fieldNameConst, dataType)
-// 		}
-// 	}
-// 	w.wtr.WriteLine(")")
-// }
-
 func (w *constantsWriter) writeRelationshipNameConstants() {
 	w.wtr.WriteLine("// Constants representing relationship columns names")
 	w.wtr.WriteLine("const(")
@@ -190,7 +162,7 @@ func (w *constantsWriter) writeMaxLengthConstants() {
 	for _, table := range w.metadata.TableData.Ordered {
 		for _, column := range table.ColumnData.Ordered {
 			switch col := column.TypeData.AppType.(type) {
-			case schemamodel.AppColTypeString:
+			case schemabuilder.AppColTypeString:
 				constraintConst := fmt.Sprintf(
 					"MaxLen%s%s",
 					snakeToPascal(table.Name),

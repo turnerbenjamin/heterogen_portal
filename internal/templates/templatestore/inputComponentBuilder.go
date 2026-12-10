@@ -4,7 +4,7 @@ import (
 	"time"
 
 	"github.com/a-h/templ"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/enums"
 	"github.com/turnerbenjamin/heterogen_portal/internal/templates/components/inputs"
 	"github.com/turnerbenjamin/querystack/querymodel"
 )
@@ -23,7 +23,7 @@ func (b inputComponentBuilder) DateInput(v *time.Time) templ.Component {
 
 func (b inputComponentBuilder) EnumInput(
 	typeName string,
-	options []model.EnumOption,
+	options []enums.EnumOption,
 	v *uint8,
 ) templ.Component {
 	return inputs.Enuminput(typeName, options, v)

@@ -46,12 +46,14 @@ const (
 	ColFarmFieldsReference    = "reference"
 
 	ColUsersCreatedAt    = "created_at"
+	ColUsersCreatedById  = "created_by_id"
 	ColUsersDisplayName  = "display_name"
 	ColUsersEmailAddress = "email_address"
 	ColUsersFamilyName   = "family_name"
 	ColUsersGivenName    = "given_name"
 	ColUsersId           = "id"
 	ColUsersModifiedAt   = "modified_at"
+	ColUsersModifiedById = "modified_by_id"
 	ColUsersOid          = "oid"
 )
 
@@ -89,12 +91,14 @@ const (
 	ColDisplayNameFarmFieldsReference    = "Reference"
 
 	ColDisplayNameUsersCreatedAt    = "Created At"
+	ColDisplayNameUsersCreatedById  = "Created By Id"
 	ColDisplayNameUsersDisplayName  = "Display Name"
 	ColDisplayNameUsersEmailAddress = "Email Address"
 	ColDisplayNameUsersFamilyName   = "Family Name"
 	ColDisplayNameUsersGivenName    = "Given Name"
 	ColDisplayNameUsersId           = "Id"
 	ColDisplayNameUsersModifiedAt   = "Modified At"
+	ColDisplayNameUsersModifiedById = "Modified By Id"
 	ColDisplayNameUsersOid          = "Oid"
 )
 
@@ -106,6 +110,9 @@ const (
 	RelColFarmFieldsBusinessId   = "business_id"
 	RelColFarmFieldsCreatedById  = "created_by_id"
 	RelColFarmFieldsModifiedById = "modified_by_id"
+
+	RelColUsersCreatedById  = "created_by_id"
+	RelColUsersModifiedById = "modified_by_id"
 )
 
 // Constants representing relationship columns display names
@@ -116,6 +123,9 @@ const (
 	RelColDisplayNameFarmFieldsBusinessId   = "Business"
 	RelColDisplayNameFarmFieldsCreatedById  = "Created By"
 	RelColDisplayNameFarmFieldsModifiedById = "Modified By"
+
+	RelColDisplayNameUsersCreatedById  = "Created By"
+	RelColDisplayNameUsersModifiedById = "Modified By"
 )
 
 // Constants representing column max lengths

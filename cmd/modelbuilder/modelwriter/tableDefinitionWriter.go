@@ -9,7 +9,7 @@ import (
 	"strings"
 
 	"github.com/turnerbenjamin/heterogen_portal/cmd/modelbuilder/builderconfig"
-	"github.com/turnerbenjamin/heterogen_portal/cmd/modelbuilder/schemamodel"
+	"github.com/turnerbenjamin/heterogen_portal/tools/schemabuilder"
 )
 
 type EnumOption struct {
@@ -29,21 +29,21 @@ type TableColumnDef struct {
 	PropertyName       string
 	BuildInputFunc     string
 	BuildTableCellFunc string
-	AppColType         schemamodel.AppColType
-	Enums              []*schemamodel.Enum
+	AppColType         schemabuilder.AppColType
+	Enums              []*schemabuilder.Enum
 }
 
 type tableDefinitionWriter struct {
 	config   builderconfig.BuilderConfig
 	path     string
-	metadata *schemamodel.Schema
+	metadata *schemabuilder.Schema
 	wtr      *writer
 }
 
 func NewTableDefinitionWriter(
 	config builderconfig.BuilderConfig,
 	path string,
-	metadata *schemamodel.Schema,
+	metadata *schemabuilder.Schema,
 ) *tableDefinitionWriter {
 	return &tableDefinitionWriter{
 		config:   config,
@@ -90,6 +90,8 @@ import (
 	"time"
 
 	"github.com/a-h/templ"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/enums"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/resources"
 	"github.com/turnerbenjamin/querystack/querymodel"
 )
 
@@ -176,7 +178,7 @@ func (t AppColTypeIdentifier) GetDataType() AppDataType {
 
 type AppColTypeEnum struct {
 	TypeName string
-	Options  []EnumOption
+	Options  []enums.EnumOption
 }
 
 func (t AppColTypeEnum) GetInputType() AppInputType {
@@ -203,7 +205,7 @@ func (t AppColTypeLookup) GetDataType() AppDataType {
 type UiInputControlBuilder interface {
 	StringInput(v *string) templ.Component
 	DateInput(v *time.Time) templ.Component
-	EnumInput(typeName string, options []EnumOption, v *uint8) templ.Component
+	EnumInput(typeName string, options []enums.EnumOption, v *uint8) templ.Component
 	IdentifierInput(v *string) templ.Component
 	LookupInput(tableName string, v *string) templ.Component
 	IntegerInput(v *int64) templ.Component
@@ -249,7 +251,7 @@ type TableColumn[T querymodel.TableModel] struct{
 }
 
 func (w *tableDefinitionWriter) writeTableDefinition(
-	table *schemamodel.Table,
+	table *schemabuilder.Table,
 	tableConfig *builderconfig.TableColumnDefinitionConfig,
 ) error {
 	// Build exclude from main grid
@@ -290,14 +292,14 @@ func (w *tableDefinitionWriter) writeTableDefinition(
 
 	// write table column definition
 	w.wtr.WriteLine(
-		"var %sTable = TableDefinition[*%s]{",
+		"var %sTable = TableDefinition[*resources.%s]{",
 		snakeToPascal(table.Name),
 		table.Identifiers.ModelStruct,
 	)
 	w.wtr.WriteLine("DisplayName: %s,", strLit(table.DisplayName))
 	w.wtr.WriteLine("PluralDisplayName: %s,", strLit(table.PluralDisplayName))
 	w.wtr.WriteLine(
-		"MainGridColumns: []TableColumn[*%s]{",
+		"MainGridColumns: []TableColumn[*resources.%s]{",
 		table.Identifiers.ModelStruct,
 	)
 	for _, col := range tableColumnDefinitions {
@@ -308,7 +310,7 @@ func (w *tableDefinitionWriter) writeTableDefinition(
 	}
 	w.wtr.WriteLine("},")
 	w.wtr.WriteLine(
-		"MainGridColumnsMap: map[string]TableColumn[*%s]{",
+		"MainGridColumnsMap: map[string]TableColumn[*resources.%s]{",
 		table.Identifiers.ModelStruct,
 	)
 	for _, col := range tableColumnDefinitions {
@@ -322,7 +324,7 @@ func (w *tableDefinitionWriter) writeTableDefinition(
 	for _, e := range table.Enums {
 		w.wtr.WriteLine("{")
 		w.wtr.WriteLine("TypeName: %s,", strLit(e.TypeName))
-		w.wtr.WriteLine("Options: %s,", e.OptionSetName)
+		w.wtr.WriteLine("Options: enums.%s,", e.OptionSetName)
 		w.wtr.Write("}")
 	}
 	w.wtr.WriteLine("},")
@@ -332,7 +334,7 @@ func (w *tableDefinitionWriter) writeTableDefinition(
 	// Write individual column definitions
 	for _, colDef := range tableColumnDefinitions {
 		w.wtr.WriteLine(
-			"var %s = TableColumn[*%s]{",
+			"var %s = TableColumn[*resources.%s]{",
 			colDef.Identifier,
 			table.Identifiers.ModelStruct,
 		)
@@ -361,36 +363,36 @@ func (w *tableDefinitionWriter) writeTableDefinition(
 }
 
 func (w *tableDefinitionWriter) writeTypeData(
-	appColType schemamodel.AppColType,
+	appColType schemabuilder.AppColType,
 ) (string, error) {
 	twtr := writer{&strings.Builder{}}
 
 	switch t := appColType.(type) {
 
-	case schemamodel.AppColTypeString:
+	case schemabuilder.AppColTypeString:
 		twtr.WriteLine("AppColTypeString {")
 		twtr.WriteLine("MaxLength: int16(%d),", t.MaxLenth)
 		twtr.Write("}")
 
-	case schemamodel.AppColTypeInteger:
+	case schemabuilder.AppColTypeInteger:
 		twtr.Write("AppColTypeNumber {}")
 
-	case schemamodel.AppColTypeDate:
+	case schemabuilder.AppColTypeDate:
 		twtr.Write("AppColTypeDate {}")
 
-	case schemamodel.AppColTypePoint:
+	case schemabuilder.AppColTypePoint:
 		twtr.Write("AppColTypePoint {}")
 
-	case schemamodel.AppColTypeIdentifier:
+	case schemabuilder.AppColTypeIdentifier:
 		twtr.Write("AppColTypeIdentifier {}")
 
-	case schemamodel.AppColTypeEnum:
+	case schemabuilder.AppColTypeEnum:
 		twtr.WriteLine("AppColTypeEnum {")
 		twtr.WriteLine("TypeName: %s,", strLit(t.EnumData.TypeName))
-		twtr.WriteLine("Options: %s,", t.EnumData.OptionSetName)
+		twtr.WriteLine("Options: enums.%s,", t.EnumData.OptionSetName)
 		twtr.Write("}")
 
-	case schemamodel.AppColTypeLookup:
+	case schemabuilder.AppColTypeLookup:
 		twtr.WriteLine("AppColTypeLookup {")
 		twtr.WriteLine("TableName: %s,", strLit(t.Relationship.RelatedTable.Name))
 		twtr.Write("}")
@@ -400,7 +402,7 @@ func (w *tableDefinitionWriter) writeTypeData(
 }
 
 func (w *tableDefinitionWriter) buildTableConfig(
-	table *schemamodel.Table,
+	table *schemabuilder.Table,
 	columnPath string,
 ) (*TableColumnDef, error) {
 	pathComponents := strings.Split(columnPath, "/")
@@ -409,12 +411,12 @@ func (w *tableDefinitionWriter) buildTableConfig(
 	}
 
 	endResource := table
-	traversalSteps := []*schemamodel.Relationship{}
+	traversalSteps := []*schemabuilder.Relationship{}
 	i := 0
 	for i < (len(pathComponents) - 1) {
 		intermediateComponent := pathComponents[i]
 
-		var relationship *schemamodel.Relationship = nil
+		var relationship *schemabuilder.Relationship = nil
 		for _, r := range endResource.RelationshipData.ManyToOneRelationships {
 			if r.ColumnName == intermediateComponent {
 				relationship = r
@@ -459,11 +461,11 @@ func (w *tableDefinitionWriter) buildTableConfig(
 		return nil, err
 	}
 
-	enums := make([]*schemamodel.Enum, 0, len(table.Enums))
+	enums := make([]*schemabuilder.Enum, 0, len(table.Enums))
 	for _, e := range table.Enums {
 		enums = append(enums, e)
 	}
-	slices.SortFunc(enums, func(a *schemamodel.Enum, b *schemamodel.Enum) int {
+	slices.SortFunc(enums, func(a *schemabuilder.Enum, b *schemabuilder.Enum) int {
 		return strings.Compare(a.DbName, b.DbName)
 	})
 
@@ -486,8 +488,8 @@ func (w *tableDefinitionWriter) buildTableConfig(
 }
 
 func buildColumnDisplayName(
-	traversalSteps []*schemamodel.Relationship,
-	column *schemamodel.Column,
+	traversalSteps []*schemabuilder.Relationship,
+	column *schemabuilder.Column,
 ) string {
 	if len(traversalSteps) == 0 {
 		return getColumnDisplayName(column)
@@ -501,9 +503,9 @@ func buildColumnDisplayName(
 	)
 }
 
-func getColumnDisplayName(column *schemamodel.Column) string {
+func getColumnDisplayName(column *schemabuilder.Column) string {
 	switch c := column.TypeData.AppType.(type) {
-	case schemamodel.AppColTypeLookup:
+	case schemabuilder.AppColTypeLookup:
 		return c.Relationship.ExpansionColumn.DisplayName
 	default:
 		return column.DisplayName
@@ -511,20 +513,20 @@ func getColumnDisplayName(column *schemamodel.Column) string {
 }
 
 func generateBuilderFunc(
-	table *schemamodel.Table,
-	traversalSteps []*schemamodel.Relationship,
-	column *schemamodel.Column,
+	table *schemabuilder.Table,
+	traversalSteps []*schemabuilder.Relationship,
+	column *schemabuilder.Column,
 	builderTypeName string,
 	writeCallToBuilder func(
 		w *writer,
 		builderIdentifier string,
 		valueIdentifier string,
-		column *schemamodel.Column,
+		column *schemabuilder.Column,
 		valueIsNil bool,
 	) error,
 ) (string, error) {
 	switch c := column.TypeData.AppType.(type) {
-	case schemamodel.AppColTypeLookup:
+	case schemabuilder.AppColTypeLookup:
 		traversalSteps = append(traversalSteps, c.Relationship)
 		column = c.Relationship.RelatedTable.PrimaryColumn
 	}
@@ -536,7 +538,7 @@ func generateBuilderFunc(
 	valueId := "v"
 
 	fwtr.WriteLine(
-		"func(%s *%s, %s %s) templ.Component {",
+		"func(%s *resources.%s, %s %s) templ.Component {",
 		resourceId,
 		table.Identifiers.ModelStruct,
 		builderId,
@@ -590,11 +592,11 @@ func writeCallInputBuilder(
 	w *writer,
 	builderIdentifier string,
 	valueIdentifier string,
-	column *schemamodel.Column,
+	column *schemabuilder.Column,
 	valueIsNil bool,
 ) error {
 	switch c := column.TypeData.AppType.(type) {
-	case schemamodel.AppColTypeString:
+	case schemabuilder.AppColTypeString:
 		if valueIsNil {
 			w.WriteLine("return %s.StringInput(nil)", builderIdentifier)
 			return nil
@@ -602,7 +604,7 @@ func writeCallInputBuilder(
 		w.WriteLine("return %s.StringInput(&%s)", builderIdentifier, valueIdentifier)
 		return nil
 
-	case schemamodel.AppColTypeDate:
+	case schemabuilder.AppColTypeDate:
 		if valueIsNil {
 			w.WriteLine("return %s.DateInput(nil)", builderIdentifier)
 			return nil
@@ -614,10 +616,10 @@ func writeCallInputBuilder(
 		)
 		return nil
 
-	case schemamodel.AppColTypeEnum:
+	case schemabuilder.AppColTypeEnum:
 		if valueIsNil {
 			w.WriteLine(
-				" return %s.EnumInput(%s, %s, nil)",
+				" return %s.EnumInput(%s, enums.%s, nil)",
 				builderIdentifier,
 				strLit(c.EnumData.TypeName),
 				c.EnumData.OptionSetName,
@@ -628,7 +630,7 @@ func writeCallInputBuilder(
 		w.WriteLine("_, exists := %s.String()", valueIdentifier)
 		w.WriteLine("if !exists{")
 		w.WriteLine(
-			" return %s.EnumInput(%s, %s, nil)",
+			" return %s.EnumInput(%s, enums.%s, nil)",
 			builderIdentifier,
 			strLit(c.EnumData.TypeName),
 			c.EnumData.OptionSetName,
@@ -636,14 +638,14 @@ func writeCallInputBuilder(
 		w.WriteLine("}")
 		w.WriteLine("cv := uint8(v)")
 		w.WriteLine(
-			" return %s.EnumInput(%s, %s, &cv)",
+			" return %s.EnumInput(%s, enums.%s, &cv)",
 			builderIdentifier,
 			strLit(c.EnumData.TypeName),
 			c.EnumData.OptionSetName,
 		)
 		return nil
 
-	case schemamodel.AppColTypeIdentifier:
+	case schemabuilder.AppColTypeIdentifier:
 		if valueIsNil {
 			w.WriteLine("return %s.IdentifierInput(nil)", builderIdentifier)
 			return nil
@@ -656,7 +658,7 @@ func writeCallInputBuilder(
 		)
 		return nil
 
-	case schemamodel.AppColTypeLookup:
+	case schemabuilder.AppColTypeLookup:
 		if valueIsNil {
 			w.WriteLine("return %s.LookupInput(nil)", builderIdentifier)
 			return nil
@@ -669,7 +671,7 @@ func writeCallInputBuilder(
 		)
 		return nil
 
-	case schemamodel.AppColTypeInteger:
+	case schemabuilder.AppColTypeInteger:
 		if valueIsNil {
 			w.WriteLine("return %s.NumberInput(nil)", builderIdentifier)
 			return nil
@@ -678,7 +680,7 @@ func writeCallInputBuilder(
 		w.Write("return %s.NumberInput(&%s)", builderIdentifier, valueIdentifier)
 		return nil
 
-	case schemamodel.AppColTypePoint:
+	case schemabuilder.AppColTypePoint:
 		if valueIsNil {
 			w.WriteLine("return %s.PointInput(nil)", builderIdentifier)
 			return nil
@@ -698,11 +700,11 @@ func writeCallTableCellBuilder(
 	w *writer,
 	builderIdentifier string,
 	valueIdentifier string,
-	column *schemamodel.Column,
+	column *schemabuilder.Column,
 	valueIsNil bool,
 ) error {
 	switch column.TypeData.AppType.(type) {
-	case schemamodel.AppColTypeString:
+	case schemabuilder.AppColTypeString:
 		if valueIsNil {
 			w.WriteLine("return %s.StringCell(nil)", builderIdentifier)
 			return nil
@@ -711,7 +713,7 @@ func writeCallTableCellBuilder(
 		w.WriteLine("return %s.StringCell(&%s)", builderIdentifier, valueIdentifier)
 		return nil
 
-	case schemamodel.AppColTypeDate:
+	case schemabuilder.AppColTypeDate:
 		if valueIsNil {
 			w.WriteLine(
 				"return %s.DateCell(nil)",
@@ -733,7 +735,7 @@ func writeCallTableCellBuilder(
 		)
 		return nil
 
-	case schemamodel.AppColTypeEnum:
+	case schemabuilder.AppColTypeEnum:
 		if valueIsNil {
 			w.WriteLine("return %s.EnumCell(nil)", builderIdentifier)
 			return nil
@@ -746,7 +748,7 @@ func writeCallTableCellBuilder(
 		w.WriteLine("return %s.EnumCell(&label)", builderIdentifier)
 		return nil
 
-	case schemamodel.AppColTypeIdentifier:
+	case schemabuilder.AppColTypeIdentifier:
 		if valueIsNil {
 			w.WriteLine("return %s.IdentifierCell(nil)", builderIdentifier)
 			return nil
@@ -759,7 +761,7 @@ func writeCallTableCellBuilder(
 		)
 		return nil
 
-	case schemamodel.AppColTypeLookup:
+	case schemabuilder.AppColTypeLookup:
 		if valueIsNil {
 			w.WriteLine("return %s.LookupCell(nil)", builderIdentifier)
 			return nil
@@ -772,7 +774,7 @@ func writeCallTableCellBuilder(
 		)
 		return nil
 
-	case schemamodel.AppColTypeInteger:
+	case schemabuilder.AppColTypeInteger:
 		if valueIsNil {
 			w.WriteLine("return %s.IntegerCell(nil)", builderIdentifier)
 			return nil
@@ -781,7 +783,7 @@ func writeCallTableCellBuilder(
 		w.Write("return %s.IntegerCell(&%s)", builderIdentifier, valueIdentifier)
 		return nil
 
-	case schemamodel.AppColTypePoint:
+	case schemabuilder.AppColTypePoint:
 		if valueIsNil {
 			w.WriteLine("return %s.PointCell(nil)", builderIdentifier)
 			return nil
@@ -797,10 +799,10 @@ func writeCallTableCellBuilder(
 	}
 }
 
-func buildExpansionStatement(pathComponents []string, column *schemamodel.Column) *Expansion {
+func buildExpansionStatement(pathComponents []string, column *schemabuilder.Column) *Expansion {
 	segments := slices.Clone(pathComponents)
 	switch c := column.TypeData.AppType.(type) {
-	case schemamodel.AppColTypeLookup:
+	case schemabuilder.AppColTypeLookup:
 		segments = append(segments, c.Relationship.RelatedTable.PrimaryColumn.Name)
 	}
 

@@ -9,6 +9,7 @@ import (
 
 	"github.com/turnerbenjamin/heterogen_portal/internal/etc"
 	"github.com/turnerbenjamin/heterogen_portal/internal/model"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/resources"
 	"github.com/turnerbenjamin/heterogen_portal/internal/tables"
 	"github.com/turnerbenjamin/heterogen_portal/internal/templates"
 	"github.com/turnerbenjamin/querystack/querymodel"
@@ -18,15 +19,15 @@ type UsersService interface {
 	ExecuteQuery(
 		ctx context.Context,
 		queryString string,
-	) (*querymodel.TypedExecuteResult[*model.UsersModel], error)
+	) (*querymodel.TypedExecuteResult[*resources.UsersModel], error)
 }
 
 type UsersHandler struct {
 	templateStore   TemplateStore
 	usersService    UsersService
-	TableDefinition model.TableDefinition[*model.UsersModel]
+	TableDefinition model.TableDefinition[*resources.UsersModel]
 
-	defaultSelect tables.SelectQuery[*model.UsersModel]
+	defaultSelect tables.SelectQuery[*resources.UsersModel]
 }
 
 func NewUsersHandler(
@@ -38,7 +39,7 @@ func NewUsersHandler(
 		usersService:  usersService,
 
 		TableDefinition: model.UsersTable,
-		defaultSelect: tables.BuildSelectQuery([]model.TableColumn[*model.UsersModel]{
+		defaultSelect: tables.BuildSelectQuery([]model.TableColumn[*resources.UsersModel]{
 			model.UsersDisplayNameColumn,
 			model.UsersGivenNameColumn,
 			model.UsersFamilyNameColumn,

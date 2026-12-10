@@ -16,21 +16,30 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/turnerbenjamin/heterogen_portal/internal/constants"
 	"github.com/turnerbenjamin/heterogen_portal/internal/etc"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/resources"
 	"golang.org/x/oauth2"
 )
 
 // UserRepo performs database operations on the user table
 type UserRepo interface {
 	UpsertUser(
+		ctx context.Context,
 		oid string,
 		givenName string,
 		familyName string,
 		userName string,
 		emailAddress string,
-	) (*model.UsersModel, error)
-	RetrieveUserById(id string) (*model.UsersModel, error)
-	RetrieveUserByOid(id string) (*model.UsersModel, error)
+	) (*resources.UsersModel, error)
+
+	RetrieveUserById(
+		ctx context.Context,
+		id string,
+	) (*resources.UsersModel, error)
+
+	RetrieveUserByOid(
+		ctx context.Context,
+		id string,
+	) (*resources.UsersModel, error)
 }
 
 // JwtSigner can sign and parse JWT tokens
@@ -341,6 +350,7 @@ func (s *AuthService) AuthenticateUser(
 
 	// Upsert the user with the data from the claims
 	user, err := s.userRepo.UpsertUser(
+		ctx,
 		claims.Oid,
 		claims.GivenName,
 		claims.FamilyName,
@@ -406,13 +416,16 @@ func (s *AuthService) ParseUserJwtCookie(tokenString string) (*AppClaims, error)
 
 // RetrieveUserById returns the user with the matching id or an error if the
 // user cannot be accessed
-func (s *AuthService) RetrieveUserById(userId string) (*model.UsersModel, error) {
-	return s.userRepo.RetrieveUserById(userId)
+func (s *AuthService) RetrieveUserById(
+	ctx context.Context,
+	userId string,
+) (*resources.UsersModel, error) {
+	return s.userRepo.RetrieveUserById(ctx, userId)
 }
 
 // buildAppToken creates an app token containing user details and the original
 // idToken used to authenticate the user with the auth provider
-func (s *AuthService) buildAppToken(user *model.UsersModel, idToken string) (string, error) {
+func (s *AuthService) buildAppToken(user *resources.UsersModel, idToken string) (string, error) {
 	appToken := jwt.NewWithClaims(jwt.SigningMethodHS256, appClaims{
 		Subject:   user.Id.String(),
 		IssuedAt:  jwt.NewNumericDate(time.Now()),

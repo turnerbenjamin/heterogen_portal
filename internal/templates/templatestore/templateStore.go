@@ -6,7 +6,7 @@ import (
 
 	"github.com/turnerbenjamin/heterogen_portal/internal/etc"
 	"github.com/turnerbenjamin/heterogen_portal/internal/icons"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/resources"
 	"github.com/turnerbenjamin/heterogen_portal/internal/tables"
 	"github.com/turnerbenjamin/heterogen_portal/internal/templates"
 	"github.com/turnerbenjamin/heterogen_portal/internal/templates/components"
@@ -23,7 +23,7 @@ func (s *store) ExecutePageApp(
 	ctx context.Context,
 	w io.Writer,
 	pageConfig templates.PageConfig,
-	user *model.UsersModel,
+	user *resources.UsersModel,
 ) error {
 	page := pages.AppDash(
 		pageConfig,
@@ -49,7 +49,7 @@ func (s *store) ExecutePageUsers(
 	ctx context.Context,
 	w io.Writer,
 	pageConfig templates.PageConfig,
-	tableData *tables.TableData[*model.UsersModel],
+	tableData *tables.TableData[*resources.UsersModel],
 	resourceEndpoint string,
 ) error {
 	page := pages.MainTable(
@@ -67,7 +67,7 @@ func (s *store) ExecutePageBusinesses(
 	ctx context.Context,
 	w io.Writer,
 	pageConfig templates.PageConfig,
-	tableData *tables.TableData[*model.BusinessesModel],
+	tableData *tables.TableData[*resources.BusinessesModel],
 	resourceEndpoint string,
 ) error {
 	page := pages.MainTable(

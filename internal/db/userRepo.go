@@ -5,10 +5,10 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"os"
 	"uuid"
 
 	"github.com/turnerbenjamin/heterogen_portal/internal/model"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/resources"
 )
 
 type Crypt interface {
@@ -17,9 +17,8 @@ type Crypt interface {
 }
 
 type UserRepo struct {
-	ctx        context.Context
-	db         *sql.DB
-	statements map[statementKey]*sql.Stmt
+	db         *Database
+	statements map[statementKey]Query
 }
 
 type statementKey = int
@@ -39,7 +38,7 @@ var (
 	ErrUserNotFound     = errors.New("user not found")
 	ErrGivenNameEmpty   = errors.New("given name cannot be empty")
 	ErrFamilyNameEmpty  = errors.New("family name cannot be empty")
-	ErrUserNameEmpty    = errors.New("user name cannot be empty")
+	ErrDisplayNameEmpty = errors.New("user name cannot be empty")
 	ErrEmailEmpty       = errors.New("email cannot be empty")
 	ErrGivenNameTooLong = fmt.Errorf(
 		"given cannot exceed %d chars",
@@ -49,7 +48,7 @@ var (
 		"family name cannot exceed %d chars",
 		model.MaxLenUsersFamilyName,
 	)
-	ErrUserNameTooLong = fmt.Errorf(
+	ErrDisplayNameTooLong = fmt.Errorf(
 		"user name cannot exceed %d chars",
 		model.MaxLenUsersDisplayName,
 	)
@@ -59,121 +58,110 @@ var (
 	)
 )
 
-func BuildUserRepo(ctx context.Context, db *sql.DB) *UserRepo {
+func BuildUserRepo(db *Database) *UserRepo {
 	return &UserRepo{
-		ctx:        ctx,
 		db:         db,
-		statements: make(map[statementKey]*sql.Stmt),
+		statements: make(map[statementKey]Query),
 	}
 }
 
-func (r *UserRepo) Close() {
-	for _, stmt := range r.statements {
-		err := stmt.Close()
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "error closing prepared statement: %v", err)
-		}
-	}
-}
-
-func (r *UserRepo) UpsertUser(oid, givenName, familyName, displayName, emailAddress string) (*model.UsersModel, error) {
+func (r *UserRepo) UpsertUser(
+	ctx context.Context,
+	oid string,
+	givenName string,
+	familyName string,
+	displayName string,
+	emailAddress string,
+) (*resources.UsersModel, error) {
 
 	var err error
 	id := uuid.NewV4().String()
 
-	query, ok := r.statements[STMT_KEY_UPSERT_USER]
-	if !ok {
-		query, err = r.db.Prepare(
-			`
-			BEGIN TRAN;
-			BEGIN TRY
-			DECLARE @out TABLE (
-				id NVARCHAR(36),
-				oid NVARCHAR(36),
-				given_name NVARCHAR(64),
-				family_name NVARCHAR(64),
-				display_name NVARCHAR(128),
-				email_address NVARCHAR(320),
-				created_at DATETIME2,
-				modified_at DATETIME2
-			);
+	upsertUserQuery := NewQuery(`
+				BEGIN TRAN;
+				BEGIN TRY
+				DECLARE @out TABLE (
+					id NVARCHAR(36),
+					oid NVARCHAR(36),
+					given_name NVARCHAR(64),
+					family_name NVARCHAR(64),
+					display_name NVARCHAR(128),
+					email_address NVARCHAR(320),
+					created_at DATETIME2,
+					modified_at DATETIME2
+				);
 
-			-- try update
-			UPDATE hg.users
-			SET 
-				given_name = @givenName, 
-				family_name = @familyName, 
-				display_name = @displayName, 
-				email_address = @emailAddress, 
-				modified_at = SYSUTCDATETIME()
-			OUTPUT 
-				inserted.id, 
-				inserted.oid, 
-				inserted.given_name, 
-				inserted.family_name, 
-				inserted.display_name, 
-				inserted.email_address, 
-				inserted.created_at, 
-				inserted.modified_at INTO @out
-			WHERE oid = @oid;
+				-- try update
+				UPDATE hg.users
+				SET 
+					given_name = @givenName, 
+					family_name = @familyName, 
+					display_name = @displayName, 
+					email_address = @emailAddress, 
+					modified_at = SYSUTCDATETIME()
+				OUTPUT 
+					inserted.id, 
+					inserted.oid, 
+					inserted.given_name, 
+					inserted.family_name, 
+					inserted.display_name, 
+					inserted.email_address, 
+					inserted.created_at, 
+					inserted.modified_at INTO @out
+				WHERE oid = @oid;
 
-			IF @@ROWCOUNT = 0
-			BEGIN
-			-- insert if not found
-			INSERT INTO hg.users (
-				id, 
-				oid, 
-				given_name, 
-				family_name, 
-				display_name, 
-				email_address, 
-				created_at, 
-				modified_at
-			)
-			OUTPUT 
-				inserted.id, 
-				inserted.oid, 
-				inserted.given_name, 
-				inserted.family_name, 
-				inserted.display_name, 
-				inserted.email_address, 
-				inserted.created_at, 
-				inserted.modified_at INTO @out
-			VALUES (
-				@id, 
-				@oid, 
-				@givenName, 
-				@familyName, 
-				@displayName, 
-				@emailAddress, 
-				SYSUTCDATETIME(), 
-				SYSUTCDATETIME());
-			END
+				IF @@ROWCOUNT = 0
+				BEGIN
+				-- insert if not found
+				INSERT INTO hg.users (
+					id, 
+					oid, 
+					given_name, 
+					family_name, 
+					display_name, 
+					email_address, 
+					created_at, 
+					modified_at
+				)
+				OUTPUT 
+					inserted.id, 
+					inserted.oid, 
+					inserted.given_name, 
+					inserted.family_name, 
+					inserted.display_name, 
+					inserted.email_address, 
+					inserted.created_at, 
+					inserted.modified_at INTO @out
+				VALUES (
+					@id, 
+					@oid, 
+					@givenName, 
+					@familyName, 
+					@displayName, 
+					@emailAddress, 
+					SYSUTCDATETIME(), 
+					SYSUTCDATETIME());
+				END
 
-			SELECT id, oid, given_name, family_name, display_name, email_address, created_at, modified_at FROM @out;
+				SELECT id, oid, given_name, family_name, display_name, email_address, created_at, modified_at FROM @out;
 
-			COMMIT TRAN;
-			END TRY
-			BEGIN CATCH
-				IF @@TRANCOUNT > 0
-					ROLLBACK TRAN;
-				THROW;
-			END CATCH;
-			`,
-		)
-		if err != nil {
-			return nil, err
-		}
-		r.statements[STMT_KEY_UPSERT_USER] = query
-	}
+				COMMIT TRAN;
+				END TRY
+				BEGIN CATCH
+					IF @@TRANCOUNT > 0
+						ROLLBACK TRAN;
+					THROW;
+				END CATCH;
+				`)
 
 	err = r.preCheckConstraintViolations(givenName, familyName, displayName, emailAddress)
 	if err != nil {
 		return nil, err
 	}
 
-	row := query.QueryRowContext(
-		r.ctx,
+	row := r.db.QueryRowContextAsPrivileged(
+		ctx,
+		upsertUserQuery,
 		sql.Named("id", id),
 		sql.Named("oid", oid),
 		sql.Named("givenName", givenName),
@@ -181,58 +169,63 @@ func (r *UserRepo) UpsertUser(oid, givenName, familyName, displayName, emailAddr
 		sql.Named("displayName", displayName),
 		sql.Named("emailAddress", emailAddress),
 	)
+
 	return parseUserFromQueryResponse(row)
 }
 
-func (r *UserRepo) RetrieveUserById(id string) (*model.UsersModel, error) {
-	return r.retrieveUser(STMT_KEY_RETRIEVE_USER_BY_ID, id)
+func (r *UserRepo) RetrieveUserById(
+	ctx context.Context,
+	id string,
+) (*resources.UsersModel, error) {
+	return r.retrieveUser(ctx, STMT_KEY_RETRIEVE_USER_BY_ID, id)
 }
 
-func (r *UserRepo) RetrieveUserByOid(oid string) (*model.UsersModel, error) {
-	return r.retrieveUser(STMT_KEY_RETRIEVE_USER_BY_OID, oid)
+func (r *UserRepo) RetrieveUserByOid(
+	ctx context.Context,
+	oid string,
+) (*resources.UsersModel, error) {
+	return r.retrieveUser(ctx, STMT_KEY_RETRIEVE_USER_BY_OID, oid)
 }
 
 func (r *UserRepo) retrieveUser(
+	ctx context.Context,
 	statementKey statementKey,
 	identifier string,
-) (*model.UsersModel, error) {
+) (*resources.UsersModel, error) {
 	if statementKey != STMT_KEY_RETRIEVE_USER_BY_ID &&
 		statementKey != STMT_KEY_RETRIEVE_USER_BY_OID {
 		return nil, errors.New("unsupported statement key")
 	}
 
-	_, ok := r.statements[STMT_KEY_RETRIEVE_USER_BY_ID]
-	if !ok {
-		query, err := (*r).db.Prepare(
-			`SELECT id, oid, given_name, family_name, display_name, email_address, created_at, modified_at
-			 FROM hg.users WHERE id = @identifier`,
+	if _, ok := r.statements[STMT_KEY_RETRIEVE_USER_BY_ID]; !ok {
+		r.statements[STMT_KEY_RETRIEVE_USER_BY_ID] = NewQuery(
+			`
+				SELECT id, oid, given_name, family_name, display_name, email_address, created_at, modified_at
+			 	FROM hg.users WHERE id = @identifier
+				`,
 		)
-		if err != nil {
-			return nil, err
-		}
-		r.statements[STMT_KEY_RETRIEVE_USER_BY_ID] = query
 	}
 
-	_, ok = r.statements[STMT_KEY_RETRIEVE_USER_BY_OID]
-	if !ok {
-		query, err := (*r).db.Prepare(
-			`SELECT id, oid, given_name, family_name, display_name, email_address, created_at, modified_at
-			 FROM hg.users WHERE oid = @identifier`,
+	if _, ok := r.statements[STMT_KEY_RETRIEVE_USER_BY_OID]; !ok {
+		r.statements[STMT_KEY_RETRIEVE_USER_BY_ID] = NewQuery(
+			`
+				SELECT id, oid, given_name, family_name, display_name, email_address, created_at, modified_at
+			 	FROM hg.users WHERE id = @identifier
+				`,
 		)
-		if err != nil {
-			return nil, err
-		}
-		r.statements[STMT_KEY_RETRIEVE_USER_BY_OID] = query
 	}
 
-	query := r.statements[statementKey]
+	row := r.db.QueryRowContextAsPrivileged(
+		ctx,
+		r.statements[statementKey],
+		sql.Named("identifier", identifier),
+	)
 
-	row := query.QueryRow(sql.Named("identifier", identifier))
 	return parseUserFromQueryResponse(row)
 }
 
-func parseUserFromQueryResponse(res *sql.Row) (*model.UsersModel, error) {
-	u := &model.UsersModel{}
+func parseUserFromQueryResponse(res *sql.Row) (*resources.UsersModel, error) {
+	u := &resources.UsersModel{}
 	err := res.Scan(
 		&u.Id,
 		&u.Oid,
@@ -251,7 +244,7 @@ func parseUserFromQueryResponse(res *sql.Row) (*model.UsersModel, error) {
 	return u, err
 }
 
-func (r *UserRepo) preCheckConstraintViolations(givenName, familyName, username, email string) error {
+func (r *UserRepo) preCheckConstraintViolations(givenName, familyName, displayName, email string) error {
 	givenNameLen := len(givenName)
 	if givenNameLen == 0 {
 		return ErrGivenNameEmpty
@@ -268,11 +261,19 @@ func (r *UserRepo) preCheckConstraintViolations(givenName, familyName, username,
 		return ErrFamilyNameTooLong
 	}
 
+	displayNameLen := len(displayName)
+	if displayNameLen == 0 {
+		return ErrDisplayNameEmpty
+	}
+	if displayNameLen > model.MaxLenUsersDisplayName {
+		return ErrDisplayNameTooLong
+	}
+
 	emailLen := len(email)
 	if emailLen == 0 {
 		return ErrEmailEmpty
 	}
-	if familyNameLen > model.MaxLenUsersFamilyName {
+	if emailLen > model.MaxLenUsersEmailAddress {
 		return ErrEmailTooLong
 	}
 

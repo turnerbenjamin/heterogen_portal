@@ -1,6 +1,10 @@
 {
-  "model-schema-name": "hg",
-  "enum-schema-name": "hg_enum",
+  "schema-names": {
+    "model": "hg",
+    "enum": "hg_enum",
+    "system": "hg_system",
+    "api": "hg_api"
+  },
   "table-column-definitions": {
     "users": {
       "table_name": "users",

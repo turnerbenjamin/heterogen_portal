@@ -9,9 +9,11 @@ import (
 
 	"github.com/coreos/go-oidc/v3/oidc"
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/resources"
 	"github.com/turnerbenjamin/heterogen_portal/internal/services"
 	"github.com/turnerbenjamin/heterogen_portal/internal/utils"
 	"github.com/turnerbenjamin/querystack"
+	"github.com/turnerbenjamin/querystack/querymodel"
 	"golang.org/x/oauth2"
 )
 
@@ -24,6 +26,7 @@ type appDependencies struct {
 	randReader           services.RandReader
 	decodeUrl            func(s string) (string, error)
 	queryExecutorFactory services.NewQueryStackQueryExecutor
+	resourceStore        services.ResourceStore
 }
 
 func initAppDependencies() *appDependencies {
@@ -36,6 +39,7 @@ func initAppDependencies() *appDependencies {
 		randReader:           rand.Read,
 		decodeUrl:            url.QueryUnescape,
 		queryExecutorFactory: querystack.NewQueryExecutor,
+		resourceStore:        resourceStore{},
 	}
 }
 
@@ -115,4 +119,10 @@ func (sp *jwtTokenSigner) ParseWithClaims(
 		keyFunc,
 		parserOptions...,
 	)
+}
+
+type resourceStore struct{}
+
+func (rg resourceStore) GetResource(resourceName string, accessLevel resources.TableAccess) (querymodel.Resource, error) {
+	return resources.GetResource(resourceName, accessLevel)
 }

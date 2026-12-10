@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"github.com/a-h/templ"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/enums"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/resources"
 	"github.com/turnerbenjamin/querystack/querymodel"
 )
 
@@ -92,7 +94,7 @@ func (t AppColTypeIdentifier) GetDataType() AppDataType {
 
 type AppColTypeEnum struct {
 	TypeName string
-	Options  []EnumOption
+	Options  []enums.EnumOption
 }
 
 func (t AppColTypeEnum) GetInputType() AppInputType {
@@ -118,7 +120,7 @@ func (t AppColTypeLookup) GetDataType() AppDataType {
 type UiInputControlBuilder interface {
 	StringInput(v *string) templ.Component
 	DateInput(v *time.Time) templ.Component
-	EnumInput(typeName string, options []EnumOption, v *uint8) templ.Component
+	EnumInput(typeName string, options []enums.EnumOption, v *uint8) templ.Component
 	IdentifierInput(v *string) templ.Component
 	LookupInput(tableName string, v *string) templ.Component
 	IntegerInput(v *int64) templ.Component
@@ -161,17 +163,17 @@ type TableColumn[T querymodel.TableModel] struct {
 	BuildTableCell func(T, UiTableCellBuilder) templ.Component
 }
 
-var BusinessesTable = TableDefinition[*BusinessesModel]{
+var BusinessesTable = TableDefinition[*resources.BusinessesModel]{
 	DisplayName:       "Business",
 	PluralDisplayName: "Businesses",
-	MainGridColumns: []TableColumn[*BusinessesModel]{
+	MainGridColumns: []TableColumn[*resources.BusinessesModel]{
 		BusinessesAddressLine1Column,
 		BusinessesAddressLine2Column,
 		BusinessesBusinessTypeColumn,
-		BusinessesCphNumberColumn,
 		BusinessesContactNumberColumn,
 		BusinessesCountryColumn,
 		BusinessesCountyColumn,
+		BusinessesCphNumberColumn,
 		BusinessesCreatedAtColumn,
 		BusinessesCreatedByIdColumn,
 		BusinessesCreatedByIdEmailAddressColumn,
@@ -184,14 +186,14 @@ var BusinessesTable = TableDefinition[*BusinessesModel]{
 		BusinessesTownColumn,
 		BusinessesTradingNameColumn,
 	},
-	MainGridColumnsMap: map[string]TableColumn[*BusinessesModel]{
+	MainGridColumnsMap: map[string]TableColumn[*resources.BusinessesModel]{
 		"address_line_1":              BusinessesAddressLine1Column,
 		"address_line_2":              BusinessesAddressLine2Column,
 		"business_type":               BusinessesBusinessTypeColumn,
-		"cph_number":                  BusinessesCphNumberColumn,
 		"contact_number":              BusinessesContactNumberColumn,
 		"country":                     BusinessesCountryColumn,
 		"county":                      BusinessesCountyColumn,
+		"cph_number":                  BusinessesCphNumberColumn,
 		"created_at":                  BusinessesCreatedAtColumn,
 		"created_by_id":               BusinessesCreatedByIdColumn,
 		"created_by_id/email_address": BusinessesCreatedByIdEmailAddressColumn,
@@ -207,59 +209,59 @@ var BusinessesTable = TableDefinition[*BusinessesModel]{
 	EnumTypes: []AppColTypeEnum{
 		{
 			TypeName: "EnumBusinessesBusinessType",
-			Options:  EnumBusinessesBusinessTypeOptions,
+			Options:  enums.EnumBusinessesBusinessTypeOptions,
 		}},
 }
 
-var BusinessesAddressLine1Column = TableColumn[*BusinessesModel]{
+var BusinessesAddressLine1Column = TableColumn[*resources.BusinessesModel]{
 	DisplayName: "Address Line 1",
 	Path:        "address_line_1",
 	Type: AppColTypeString{
 		MaxLength: int16(255),
 	},
-	BuildInput: func(r *BusinessesModel, b UiInputControlBuilder) templ.Component {
+	BuildInput: func(r *resources.BusinessesModel, b UiInputControlBuilder) templ.Component {
 		v := r.AddressLine1
 		return b.StringInput(&v)
 	},
-	BuildTableCell: func(r *BusinessesModel, b UiTableCellBuilder) templ.Component {
+	BuildTableCell: func(r *resources.BusinessesModel, b UiTableCellBuilder) templ.Component {
 		v := r.AddressLine1
 		return b.StringCell(&v)
 	},
 }
 
-var BusinessesAddressLine2Column = TableColumn[*BusinessesModel]{
+var BusinessesAddressLine2Column = TableColumn[*resources.BusinessesModel]{
 	DisplayName: "Address Line 2",
 	Path:        "address_line_2",
 	Type: AppColTypeString{
 		MaxLength: int16(255),
 	},
-	BuildInput: func(r *BusinessesModel, b UiInputControlBuilder) templ.Component {
+	BuildInput: func(r *resources.BusinessesModel, b UiInputControlBuilder) templ.Component {
 		v := r.AddressLine2
 		return b.StringInput(&v)
 	},
-	BuildTableCell: func(r *BusinessesModel, b UiTableCellBuilder) templ.Component {
+	BuildTableCell: func(r *resources.BusinessesModel, b UiTableCellBuilder) templ.Component {
 		v := r.AddressLine2
 		return b.StringCell(&v)
 	},
 }
 
-var BusinessesBusinessTypeColumn = TableColumn[*BusinessesModel]{
+var BusinessesBusinessTypeColumn = TableColumn[*resources.BusinessesModel]{
 	DisplayName: "Business Type",
 	Path:        "business_type",
 	Type: AppColTypeEnum{
 		TypeName: "EnumBusinessesBusinessType",
-		Options:  EnumBusinessesBusinessTypeOptions,
+		Options:  enums.EnumBusinessesBusinessTypeOptions,
 	},
-	BuildInput: func(r *BusinessesModel, b UiInputControlBuilder) templ.Component {
+	BuildInput: func(r *resources.BusinessesModel, b UiInputControlBuilder) templ.Component {
 		v := r.BusinessType
 		_, exists := v.String()
 		if !exists {
-			return b.EnumInput("EnumBusinessesBusinessType", EnumBusinessesBusinessTypeOptions, nil)
+			return b.EnumInput("EnumBusinessesBusinessType", enums.EnumBusinessesBusinessTypeOptions, nil)
 		}
 		cv := uint8(v)
-		return b.EnumInput("EnumBusinessesBusinessType", EnumBusinessesBusinessTypeOptions, &cv)
+		return b.EnumInput("EnumBusinessesBusinessType", enums.EnumBusinessesBusinessTypeOptions, &cv)
 	},
-	BuildTableCell: func(r *BusinessesModel, b UiTableCellBuilder) templ.Component {
+	BuildTableCell: func(r *resources.BusinessesModel, b UiTableCellBuilder) templ.Component {
 		v := r.BusinessType
 		label, exists := v.String()
 		if !exists {
@@ -269,79 +271,79 @@ var BusinessesBusinessTypeColumn = TableColumn[*BusinessesModel]{
 	},
 }
 
-var BusinessesCphNumberColumn = TableColumn[*BusinessesModel]{
-	DisplayName: "CPH Number",
-	Path:        "cph_number",
-	Type: AppColTypeString{
-		MaxLength: int16(11),
-	},
-	BuildInput: func(r *BusinessesModel, b UiInputControlBuilder) templ.Component {
-		v := r.CphNumber
-		return b.StringInput(&v)
-	},
-	BuildTableCell: func(r *BusinessesModel, b UiTableCellBuilder) templ.Component {
-		v := r.CphNumber
-		return b.StringCell(&v)
-	},
-}
-
-var BusinessesContactNumberColumn = TableColumn[*BusinessesModel]{
+var BusinessesContactNumberColumn = TableColumn[*resources.BusinessesModel]{
 	DisplayName: "Contact Number",
 	Path:        "contact_number",
 	Type: AppColTypeString{
 		MaxLength: int16(50),
 	},
-	BuildInput: func(r *BusinessesModel, b UiInputControlBuilder) templ.Component {
+	BuildInput: func(r *resources.BusinessesModel, b UiInputControlBuilder) templ.Component {
 		v := r.ContactNumber
 		return b.StringInput(&v)
 	},
-	BuildTableCell: func(r *BusinessesModel, b UiTableCellBuilder) templ.Component {
+	BuildTableCell: func(r *resources.BusinessesModel, b UiTableCellBuilder) templ.Component {
 		v := r.ContactNumber
 		return b.StringCell(&v)
 	},
 }
 
-var BusinessesCountryColumn = TableColumn[*BusinessesModel]{
+var BusinessesCountryColumn = TableColumn[*resources.BusinessesModel]{
 	DisplayName: "Country",
 	Path:        "country",
 	Type: AppColTypeString{
 		MaxLength: int16(100),
 	},
-	BuildInput: func(r *BusinessesModel, b UiInputControlBuilder) templ.Component {
+	BuildInput: func(r *resources.BusinessesModel, b UiInputControlBuilder) templ.Component {
 		v := r.Country
 		return b.StringInput(&v)
 	},
-	BuildTableCell: func(r *BusinessesModel, b UiTableCellBuilder) templ.Component {
+	BuildTableCell: func(r *resources.BusinessesModel, b UiTableCellBuilder) templ.Component {
 		v := r.Country
 		return b.StringCell(&v)
 	},
 }
 
-var BusinessesCountyColumn = TableColumn[*BusinessesModel]{
+var BusinessesCountyColumn = TableColumn[*resources.BusinessesModel]{
 	DisplayName: "County",
 	Path:        "county",
 	Type: AppColTypeString{
 		MaxLength: int16(100),
 	},
-	BuildInput: func(r *BusinessesModel, b UiInputControlBuilder) templ.Component {
+	BuildInput: func(r *resources.BusinessesModel, b UiInputControlBuilder) templ.Component {
 		v := r.County
 		return b.StringInput(&v)
 	},
-	BuildTableCell: func(r *BusinessesModel, b UiTableCellBuilder) templ.Component {
+	BuildTableCell: func(r *resources.BusinessesModel, b UiTableCellBuilder) templ.Component {
 		v := r.County
 		return b.StringCell(&v)
 	},
 }
 
-var BusinessesCreatedAtColumn = TableColumn[*BusinessesModel]{
+var BusinessesCphNumberColumn = TableColumn[*resources.BusinessesModel]{
+	DisplayName: "Cph Number",
+	Path:        "cph_number",
+	Type: AppColTypeString{
+		MaxLength: int16(11),
+	},
+	BuildInput: func(r *resources.BusinessesModel, b UiInputControlBuilder) templ.Component {
+		v := r.CphNumber
+		return b.StringInput(&v)
+	},
+	BuildTableCell: func(r *resources.BusinessesModel, b UiTableCellBuilder) templ.Component {
+		v := r.CphNumber
+		return b.StringCell(&v)
+	},
+}
+
+var BusinessesCreatedAtColumn = TableColumn[*resources.BusinessesModel]{
 	DisplayName: "Created At",
 	Path:        "created_at",
 	Type:        AppColTypeDate{},
-	BuildInput: func(r *BusinessesModel, b UiInputControlBuilder) templ.Component {
+	BuildInput: func(r *resources.BusinessesModel, b UiInputControlBuilder) templ.Component {
 		v := r.CreatedAt
 		return b.DateInput(v)
 	},
-	BuildTableCell: func(r *BusinessesModel, b UiTableCellBuilder) templ.Component {
+	BuildTableCell: func(r *resources.BusinessesModel, b UiTableCellBuilder) templ.Component {
 		v := r.CreatedAt
 		if v == nil {
 			return b.DateCell(nil)
@@ -350,7 +352,7 @@ var BusinessesCreatedAtColumn = TableColumn[*BusinessesModel]{
 	},
 }
 
-var BusinessesCreatedByIdColumn = TableColumn[*BusinessesModel]{
+var BusinessesCreatedByIdColumn = TableColumn[*resources.BusinessesModel]{
 	DisplayName: "Created By",
 	Path:        "created_by_id",
 	Expansion: &Expansion{
@@ -360,7 +362,7 @@ var BusinessesCreatedByIdColumn = TableColumn[*BusinessesModel]{
 	Type: AppColTypeLookup{
 		TableName: "users",
 	},
-	BuildInput: func(r *BusinessesModel, b UiInputControlBuilder) templ.Component {
+	BuildInput: func(r *resources.BusinessesModel, b UiInputControlBuilder) templ.Component {
 		intermediateVal1 := r.CreatedBy
 		if intermediateVal1 == nil {
 			return b.StringInput(nil)
@@ -369,7 +371,7 @@ var BusinessesCreatedByIdColumn = TableColumn[*BusinessesModel]{
 		v := intermediateVal1.DisplayName
 		return b.StringInput(&v)
 	},
-	BuildTableCell: func(r *BusinessesModel, b UiTableCellBuilder) templ.Component {
+	BuildTableCell: func(r *resources.BusinessesModel, b UiTableCellBuilder) templ.Component {
 		intermediateVal1 := r.CreatedBy
 		if intermediateVal1 == nil {
 			return b.StringCell(nil)
@@ -380,7 +382,7 @@ var BusinessesCreatedByIdColumn = TableColumn[*BusinessesModel]{
 	},
 }
 
-var BusinessesCreatedByIdEmailAddressColumn = TableColumn[*BusinessesModel]{
+var BusinessesCreatedByIdEmailAddressColumn = TableColumn[*resources.BusinessesModel]{
 	DisplayName: "Created By (Email Address)",
 	Path:        "created_by_id/email_address",
 	Expansion: &Expansion{
@@ -390,7 +392,7 @@ var BusinessesCreatedByIdEmailAddressColumn = TableColumn[*BusinessesModel]{
 	Type: AppColTypeString{
 		MaxLength: int16(320),
 	},
-	BuildInput: func(r *BusinessesModel, b UiInputControlBuilder) templ.Component {
+	BuildInput: func(r *resources.BusinessesModel, b UiInputControlBuilder) templ.Component {
 		intermediateVal1 := r.CreatedBy
 		if intermediateVal1 == nil {
 			return b.StringInput(nil)
@@ -399,7 +401,7 @@ var BusinessesCreatedByIdEmailAddressColumn = TableColumn[*BusinessesModel]{
 		v := intermediateVal1.EmailAddress
 		return b.StringInput(&v)
 	},
-	BuildTableCell: func(r *BusinessesModel, b UiTableCellBuilder) templ.Component {
+	BuildTableCell: func(r *resources.BusinessesModel, b UiTableCellBuilder) templ.Component {
 		intermediateVal1 := r.CreatedBy
 		if intermediateVal1 == nil {
 			return b.StringCell(nil)
@@ -410,93 +412,93 @@ var BusinessesCreatedByIdEmailAddressColumn = TableColumn[*BusinessesModel]{
 	},
 }
 
-var BusinessesDescriptionColumn = TableColumn[*BusinessesModel]{
+var BusinessesDescriptionColumn = TableColumn[*resources.BusinessesModel]{
 	DisplayName: "Description",
 	Path:        "description",
 	Type: AppColTypeString{
 		MaxLength: int16(4000),
 	},
-	BuildInput: func(r *BusinessesModel, b UiInputControlBuilder) templ.Component {
+	BuildInput: func(r *resources.BusinessesModel, b UiInputControlBuilder) templ.Component {
 		v := r.Description
 		return b.StringInput(&v)
 	},
-	BuildTableCell: func(r *BusinessesModel, b UiTableCellBuilder) templ.Component {
+	BuildTableCell: func(r *resources.BusinessesModel, b UiTableCellBuilder) templ.Component {
 		v := r.Description
 		return b.StringCell(&v)
 	},
 }
 
-var BusinessesEmailAddressColumn = TableColumn[*BusinessesModel]{
+var BusinessesEmailAddressColumn = TableColumn[*resources.BusinessesModel]{
 	DisplayName: "Email Address",
 	Path:        "email_address",
 	Type: AppColTypeString{
 		MaxLength: int16(320),
 	},
-	BuildInput: func(r *BusinessesModel, b UiInputControlBuilder) templ.Component {
+	BuildInput: func(r *resources.BusinessesModel, b UiInputControlBuilder) templ.Component {
 		v := r.EmailAddress
 		return b.StringInput(&v)
 	},
-	BuildTableCell: func(r *BusinessesModel, b UiTableCellBuilder) templ.Component {
+	BuildTableCell: func(r *resources.BusinessesModel, b UiTableCellBuilder) templ.Component {
 		v := r.EmailAddress
 		return b.StringCell(&v)
 	},
 }
 
-var BusinessesIdColumn = TableColumn[*BusinessesModel]{
+var BusinessesIdColumn = TableColumn[*resources.BusinessesModel]{
 	DisplayName: "Id",
 	Path:        "id",
 	Type:        AppColTypeIdentifier{},
-	BuildInput: func(r *BusinessesModel, b UiInputControlBuilder) templ.Component {
+	BuildInput: func(r *resources.BusinessesModel, b UiInputControlBuilder) templ.Component {
 		v := r.Id
 		s := v.String()
 		return b.IdentifierInput(&s)
 	},
-	BuildTableCell: func(r *BusinessesModel, b UiTableCellBuilder) templ.Component {
+	BuildTableCell: func(r *resources.BusinessesModel, b UiTableCellBuilder) templ.Component {
 		v := r.Id
 		s := v.String()
 		return b.IdentifierCell(&s)
 	},
 }
 
-var BusinessesLocationColumn = TableColumn[*BusinessesModel]{
+var BusinessesLocationColumn = TableColumn[*resources.BusinessesModel]{
 	DisplayName: "Location",
 	Path:        "location",
 	Type:        AppColTypePoint{},
-	BuildInput: func(r *BusinessesModel, b UiInputControlBuilder) templ.Component {
+	BuildInput: func(r *resources.BusinessesModel, b UiInputControlBuilder) templ.Component {
 		v := r.Location
 		return b.PointInput(v)
 	},
-	BuildTableCell: func(r *BusinessesModel, b UiTableCellBuilder) templ.Component {
+	BuildTableCell: func(r *resources.BusinessesModel, b UiTableCellBuilder) templ.Component {
 		v := r.Location
 		return b.PointCell(v)
 	},
 }
 
-var BusinessesLogoUrlColumn = TableColumn[*BusinessesModel]{
+var BusinessesLogoUrlColumn = TableColumn[*resources.BusinessesModel]{
 	DisplayName: "Logo Url",
 	Path:        "logo_url",
 	Type: AppColTypeString{
 		MaxLength: int16(2048),
 	},
-	BuildInput: func(r *BusinessesModel, b UiInputControlBuilder) templ.Component {
+	BuildInput: func(r *resources.BusinessesModel, b UiInputControlBuilder) templ.Component {
 		v := r.LogoUrl
 		return b.StringInput(&v)
 	},
-	BuildTableCell: func(r *BusinessesModel, b UiTableCellBuilder) templ.Component {
+	BuildTableCell: func(r *resources.BusinessesModel, b UiTableCellBuilder) templ.Component {
 		v := r.LogoUrl
 		return b.StringCell(&v)
 	},
 }
 
-var BusinessesModifiedAtColumn = TableColumn[*BusinessesModel]{
+var BusinessesModifiedAtColumn = TableColumn[*resources.BusinessesModel]{
 	DisplayName: "Modified At",
 	Path:        "modified_at",
 	Type:        AppColTypeDate{},
-	BuildInput: func(r *BusinessesModel, b UiInputControlBuilder) templ.Component {
+	BuildInput: func(r *resources.BusinessesModel, b UiInputControlBuilder) templ.Component {
 		v := r.ModifiedAt
 		return b.DateInput(v)
 	},
-	BuildTableCell: func(r *BusinessesModel, b UiTableCellBuilder) templ.Component {
+	BuildTableCell: func(r *resources.BusinessesModel, b UiTableCellBuilder) templ.Component {
 		v := r.ModifiedAt
 		if v == nil {
 			return b.DateCell(nil)
@@ -505,7 +507,7 @@ var BusinessesModifiedAtColumn = TableColumn[*BusinessesModel]{
 	},
 }
 
-var BusinessesModifiedByIdColumn = TableColumn[*BusinessesModel]{
+var BusinessesModifiedByIdColumn = TableColumn[*resources.BusinessesModel]{
 	DisplayName: "Modified By",
 	Path:        "modified_by_id",
 	Expansion: &Expansion{
@@ -515,7 +517,7 @@ var BusinessesModifiedByIdColumn = TableColumn[*BusinessesModel]{
 	Type: AppColTypeLookup{
 		TableName: "users",
 	},
-	BuildInput: func(r *BusinessesModel, b UiInputControlBuilder) templ.Component {
+	BuildInput: func(r *resources.BusinessesModel, b UiInputControlBuilder) templ.Component {
 		intermediateVal1 := r.ModifiedBy
 		if intermediateVal1 == nil {
 			return b.StringInput(nil)
@@ -524,7 +526,7 @@ var BusinessesModifiedByIdColumn = TableColumn[*BusinessesModel]{
 		v := intermediateVal1.DisplayName
 		return b.StringInput(&v)
 	},
-	BuildTableCell: func(r *BusinessesModel, b UiTableCellBuilder) templ.Component {
+	BuildTableCell: func(r *resources.BusinessesModel, b UiTableCellBuilder) templ.Component {
 		intermediateVal1 := r.ModifiedBy
 		if intermediateVal1 == nil {
 			return b.StringCell(nil)
@@ -535,90 +537,90 @@ var BusinessesModifiedByIdColumn = TableColumn[*BusinessesModel]{
 	},
 }
 
-var BusinessesPostcodeColumn = TableColumn[*BusinessesModel]{
+var BusinessesPostcodeColumn = TableColumn[*resources.BusinessesModel]{
 	DisplayName: "Postcode",
 	Path:        "postcode",
 	Type: AppColTypeString{
 		MaxLength: int16(20),
 	},
-	BuildInput: func(r *BusinessesModel, b UiInputControlBuilder) templ.Component {
+	BuildInput: func(r *resources.BusinessesModel, b UiInputControlBuilder) templ.Component {
 		v := r.Postcode
 		return b.StringInput(&v)
 	},
-	BuildTableCell: func(r *BusinessesModel, b UiTableCellBuilder) templ.Component {
+	BuildTableCell: func(r *resources.BusinessesModel, b UiTableCellBuilder) templ.Component {
 		v := r.Postcode
 		return b.StringCell(&v)
 	},
 }
 
-var BusinessesReferenceColumn = TableColumn[*BusinessesModel]{
+var BusinessesReferenceColumn = TableColumn[*resources.BusinessesModel]{
 	DisplayName: "Reference",
 	Path:        "reference",
 	Type: AppColTypeString{
 		MaxLength: int16(8),
 	},
-	BuildInput: func(r *BusinessesModel, b UiInputControlBuilder) templ.Component {
+	BuildInput: func(r *resources.BusinessesModel, b UiInputControlBuilder) templ.Component {
 		v := r.Reference
 		return b.StringInput(&v)
 	},
-	BuildTableCell: func(r *BusinessesModel, b UiTableCellBuilder) templ.Component {
+	BuildTableCell: func(r *resources.BusinessesModel, b UiTableCellBuilder) templ.Component {
 		v := r.Reference
 		return b.StringCell(&v)
 	},
 }
 
-var BusinessesTownColumn = TableColumn[*BusinessesModel]{
+var BusinessesTownColumn = TableColumn[*resources.BusinessesModel]{
 	DisplayName: "Town",
 	Path:        "town",
 	Type: AppColTypeString{
 		MaxLength: int16(100),
 	},
-	BuildInput: func(r *BusinessesModel, b UiInputControlBuilder) templ.Component {
+	BuildInput: func(r *resources.BusinessesModel, b UiInputControlBuilder) templ.Component {
 		v := r.Town
 		return b.StringInput(&v)
 	},
-	BuildTableCell: func(r *BusinessesModel, b UiTableCellBuilder) templ.Component {
+	BuildTableCell: func(r *resources.BusinessesModel, b UiTableCellBuilder) templ.Component {
 		v := r.Town
 		return b.StringCell(&v)
 	},
 }
 
-var BusinessesTradingNameColumn = TableColumn[*BusinessesModel]{
+var BusinessesTradingNameColumn = TableColumn[*resources.BusinessesModel]{
 	DisplayName: "Trading Name",
 	Path:        "trading_name",
 	Type: AppColTypeString{
 		MaxLength: int16(255),
 	},
-	BuildInput: func(r *BusinessesModel, b UiInputControlBuilder) templ.Component {
+	BuildInput: func(r *resources.BusinessesModel, b UiInputControlBuilder) templ.Component {
 		v := r.TradingName
 		return b.StringInput(&v)
 	},
-	BuildTableCell: func(r *BusinessesModel, b UiTableCellBuilder) templ.Component {
+	BuildTableCell: func(r *resources.BusinessesModel, b UiTableCellBuilder) templ.Component {
 		v := r.TradingName
 		return b.StringCell(&v)
 	},
 }
 
-var BusinessesWebsiteUrlColumn = TableColumn[*BusinessesModel]{
+var BusinessesWebsiteUrlColumn = TableColumn[*resources.BusinessesModel]{
 	DisplayName: "Website Url",
 	Path:        "website_url",
 	Type: AppColTypeString{
 		MaxLength: int16(2048),
 	},
-	BuildInput: func(r *BusinessesModel, b UiInputControlBuilder) templ.Component {
+	BuildInput: func(r *resources.BusinessesModel, b UiInputControlBuilder) templ.Component {
 		v := r.WebsiteUrl
 		return b.StringInput(&v)
 	},
-	BuildTableCell: func(r *BusinessesModel, b UiTableCellBuilder) templ.Component {
+	BuildTableCell: func(r *resources.BusinessesModel, b UiTableCellBuilder) templ.Component {
 		v := r.WebsiteUrl
 		return b.StringCell(&v)
 	},
 }
 
-var FarmFieldsTable = TableDefinition[*FarmFieldsModel]{
+var FarmFieldsTable = TableDefinition[*resources.FarmFieldsModel]{
 	DisplayName:       "Field",
 	PluralDisplayName: "Fields",
-	MainGridColumns: []TableColumn[*FarmFieldsModel]{
+	MainGridColumns: []TableColumn[*resources.FarmFieldsModel]{
 		FarmFieldsBusinessIdColumn,
 		FarmFieldsCreatedAtColumn,
 		FarmFieldsCreatedByIdColumn,
@@ -626,7 +628,7 @@ var FarmFieldsTable = TableDefinition[*FarmFieldsModel]{
 		FarmFieldsModifiedByIdColumn,
 		FarmFieldsReferenceColumn,
 	},
-	MainGridColumnsMap: map[string]TableColumn[*FarmFieldsModel]{
+	MainGridColumnsMap: map[string]TableColumn[*resources.FarmFieldsModel]{
 		"business_id":    FarmFieldsBusinessIdColumn,
 		"created_at":     FarmFieldsCreatedAtColumn,
 		"created_by_id":  FarmFieldsCreatedByIdColumn,
@@ -637,7 +639,7 @@ var FarmFieldsTable = TableDefinition[*FarmFieldsModel]{
 	EnumTypes: []AppColTypeEnum{},
 }
 
-var FarmFieldsBusinessIdColumn = TableColumn[*FarmFieldsModel]{
+var FarmFieldsBusinessIdColumn = TableColumn[*resources.FarmFieldsModel]{
 	DisplayName: "Business",
 	Path:        "business_id",
 	Expansion: &Expansion{
@@ -647,7 +649,7 @@ var FarmFieldsBusinessIdColumn = TableColumn[*FarmFieldsModel]{
 	Type: AppColTypeLookup{
 		TableName: "businesses",
 	},
-	BuildInput: func(r *FarmFieldsModel, b UiInputControlBuilder) templ.Component {
+	BuildInput: func(r *resources.FarmFieldsModel, b UiInputControlBuilder) templ.Component {
 		intermediateVal1 := r.Business
 		if intermediateVal1 == nil {
 			return b.StringInput(nil)
@@ -656,7 +658,7 @@ var FarmFieldsBusinessIdColumn = TableColumn[*FarmFieldsModel]{
 		v := intermediateVal1.TradingName
 		return b.StringInput(&v)
 	},
-	BuildTableCell: func(r *FarmFieldsModel, b UiTableCellBuilder) templ.Component {
+	BuildTableCell: func(r *resources.FarmFieldsModel, b UiTableCellBuilder) templ.Component {
 		intermediateVal1 := r.Business
 		if intermediateVal1 == nil {
 			return b.StringCell(nil)
@@ -667,15 +669,15 @@ var FarmFieldsBusinessIdColumn = TableColumn[*FarmFieldsModel]{
 	},
 }
 
-var FarmFieldsCreatedAtColumn = TableColumn[*FarmFieldsModel]{
+var FarmFieldsCreatedAtColumn = TableColumn[*resources.FarmFieldsModel]{
 	DisplayName: "Created At",
 	Path:        "created_at",
 	Type:        AppColTypeDate{},
-	BuildInput: func(r *FarmFieldsModel, b UiInputControlBuilder) templ.Component {
+	BuildInput: func(r *resources.FarmFieldsModel, b UiInputControlBuilder) templ.Component {
 		v := r.CreatedAt
 		return b.DateInput(v)
 	},
-	BuildTableCell: func(r *FarmFieldsModel, b UiTableCellBuilder) templ.Component {
+	BuildTableCell: func(r *resources.FarmFieldsModel, b UiTableCellBuilder) templ.Component {
 		v := r.CreatedAt
 		if v == nil {
 			return b.DateCell(nil)
@@ -684,7 +686,7 @@ var FarmFieldsCreatedAtColumn = TableColumn[*FarmFieldsModel]{
 	},
 }
 
-var FarmFieldsCreatedByIdColumn = TableColumn[*FarmFieldsModel]{
+var FarmFieldsCreatedByIdColumn = TableColumn[*resources.FarmFieldsModel]{
 	DisplayName: "Created By",
 	Path:        "created_by_id",
 	Expansion: &Expansion{
@@ -694,7 +696,7 @@ var FarmFieldsCreatedByIdColumn = TableColumn[*FarmFieldsModel]{
 	Type: AppColTypeLookup{
 		TableName: "users",
 	},
-	BuildInput: func(r *FarmFieldsModel, b UiInputControlBuilder) templ.Component {
+	BuildInput: func(r *resources.FarmFieldsModel, b UiInputControlBuilder) templ.Component {
 		intermediateVal1 := r.CreatedBy
 		if intermediateVal1 == nil {
 			return b.StringInput(nil)
@@ -703,7 +705,7 @@ var FarmFieldsCreatedByIdColumn = TableColumn[*FarmFieldsModel]{
 		v := intermediateVal1.DisplayName
 		return b.StringInput(&v)
 	},
-	BuildTableCell: func(r *FarmFieldsModel, b UiTableCellBuilder) templ.Component {
+	BuildTableCell: func(r *resources.FarmFieldsModel, b UiTableCellBuilder) templ.Component {
 		intermediateVal1 := r.CreatedBy
 		if intermediateVal1 == nil {
 			return b.StringCell(nil)
@@ -714,45 +716,45 @@ var FarmFieldsCreatedByIdColumn = TableColumn[*FarmFieldsModel]{
 	},
 }
 
-var FarmFieldsIdColumn = TableColumn[*FarmFieldsModel]{
+var FarmFieldsIdColumn = TableColumn[*resources.FarmFieldsModel]{
 	DisplayName: "Id",
 	Path:        "id",
 	Type:        AppColTypeIdentifier{},
-	BuildInput: func(r *FarmFieldsModel, b UiInputControlBuilder) templ.Component {
+	BuildInput: func(r *resources.FarmFieldsModel, b UiInputControlBuilder) templ.Component {
 		v := r.Id
 		s := v.String()
 		return b.IdentifierInput(&s)
 	},
-	BuildTableCell: func(r *FarmFieldsModel, b UiTableCellBuilder) templ.Component {
+	BuildTableCell: func(r *resources.FarmFieldsModel, b UiTableCellBuilder) templ.Component {
 		v := r.Id
 		s := v.String()
 		return b.IdentifierCell(&s)
 	},
 }
 
-var FarmFieldsLocationColumn = TableColumn[*FarmFieldsModel]{
+var FarmFieldsLocationColumn = TableColumn[*resources.FarmFieldsModel]{
 	DisplayName: "Location",
 	Path:        "location",
 	Type:        AppColTypePoint{},
-	BuildInput: func(r *FarmFieldsModel, b UiInputControlBuilder) templ.Component {
+	BuildInput: func(r *resources.FarmFieldsModel, b UiInputControlBuilder) templ.Component {
 		v := r.Location
 		return b.PointInput(v)
 	},
-	BuildTableCell: func(r *FarmFieldsModel, b UiTableCellBuilder) templ.Component {
+	BuildTableCell: func(r *resources.FarmFieldsModel, b UiTableCellBuilder) templ.Component {
 		v := r.Location
 		return b.PointCell(v)
 	},
 }
 
-var FarmFieldsModifiedAtColumn = TableColumn[*FarmFieldsModel]{
+var FarmFieldsModifiedAtColumn = TableColumn[*resources.FarmFieldsModel]{
 	DisplayName: "Modified At",
 	Path:        "modified_at",
 	Type:        AppColTypeDate{},
-	BuildInput: func(r *FarmFieldsModel, b UiInputControlBuilder) templ.Component {
+	BuildInput: func(r *resources.FarmFieldsModel, b UiInputControlBuilder) templ.Component {
 		v := r.ModifiedAt
 		return b.DateInput(v)
 	},
-	BuildTableCell: func(r *FarmFieldsModel, b UiTableCellBuilder) templ.Component {
+	BuildTableCell: func(r *resources.FarmFieldsModel, b UiTableCellBuilder) templ.Component {
 		v := r.ModifiedAt
 		if v == nil {
 			return b.DateCell(nil)
@@ -761,7 +763,7 @@ var FarmFieldsModifiedAtColumn = TableColumn[*FarmFieldsModel]{
 	},
 }
 
-var FarmFieldsModifiedByIdColumn = TableColumn[*FarmFieldsModel]{
+var FarmFieldsModifiedByIdColumn = TableColumn[*resources.FarmFieldsModel]{
 	DisplayName: "Modified By",
 	Path:        "modified_by_id",
 	Expansion: &Expansion{
@@ -771,7 +773,7 @@ var FarmFieldsModifiedByIdColumn = TableColumn[*FarmFieldsModel]{
 	Type: AppColTypeLookup{
 		TableName: "users",
 	},
-	BuildInput: func(r *FarmFieldsModel, b UiInputControlBuilder) templ.Component {
+	BuildInput: func(r *resources.FarmFieldsModel, b UiInputControlBuilder) templ.Component {
 		intermediateVal1 := r.ModifiedBy
 		if intermediateVal1 == nil {
 			return b.StringInput(nil)
@@ -780,7 +782,7 @@ var FarmFieldsModifiedByIdColumn = TableColumn[*FarmFieldsModel]{
 		v := intermediateVal1.DisplayName
 		return b.StringInput(&v)
 	},
-	BuildTableCell: func(r *FarmFieldsModel, b UiTableCellBuilder) templ.Component {
+	BuildTableCell: func(r *resources.FarmFieldsModel, b UiTableCellBuilder) templ.Component {
 		intermediateVal1 := r.ModifiedBy
 		if intermediateVal1 == nil {
 			return b.StringCell(nil)
@@ -791,53 +793,57 @@ var FarmFieldsModifiedByIdColumn = TableColumn[*FarmFieldsModel]{
 	},
 }
 
-var FarmFieldsReferenceColumn = TableColumn[*FarmFieldsModel]{
+var FarmFieldsReferenceColumn = TableColumn[*resources.FarmFieldsModel]{
 	DisplayName: "Reference",
 	Path:        "reference",
 	Type: AppColTypeString{
 		MaxLength: int16(255),
 	},
-	BuildInput: func(r *FarmFieldsModel, b UiInputControlBuilder) templ.Component {
+	BuildInput: func(r *resources.FarmFieldsModel, b UiInputControlBuilder) templ.Component {
 		v := r.Reference
 		return b.StringInput(&v)
 	},
-	BuildTableCell: func(r *FarmFieldsModel, b UiTableCellBuilder) templ.Component {
+	BuildTableCell: func(r *resources.FarmFieldsModel, b UiTableCellBuilder) templ.Component {
 		v := r.Reference
 		return b.StringCell(&v)
 	},
 }
 
-var UsersTable = TableDefinition[*UsersModel]{
+var UsersTable = TableDefinition[*resources.UsersModel]{
 	DisplayName:       "User",
 	PluralDisplayName: "Users",
-	MainGridColumns: []TableColumn[*UsersModel]{
+	MainGridColumns: []TableColumn[*resources.UsersModel]{
 		UsersCreatedAtColumn,
+		UsersCreatedByIdColumn,
 		UsersDisplayNameColumn,
 		UsersEmailAddressColumn,
 		UsersFamilyNameColumn,
 		UsersGivenNameColumn,
 		UsersModifiedAtColumn,
+		UsersModifiedByIdColumn,
 	},
-	MainGridColumnsMap: map[string]TableColumn[*UsersModel]{
-		"created_at":    UsersCreatedAtColumn,
-		"display_name":  UsersDisplayNameColumn,
-		"email_address": UsersEmailAddressColumn,
-		"family_name":   UsersFamilyNameColumn,
-		"given_name":    UsersGivenNameColumn,
-		"modified_at":   UsersModifiedAtColumn,
+	MainGridColumnsMap: map[string]TableColumn[*resources.UsersModel]{
+		"created_at":     UsersCreatedAtColumn,
+		"created_by_id":  UsersCreatedByIdColumn,
+		"display_name":   UsersDisplayNameColumn,
+		"email_address":  UsersEmailAddressColumn,
+		"family_name":    UsersFamilyNameColumn,
+		"given_name":     UsersGivenNameColumn,
+		"modified_at":    UsersModifiedAtColumn,
+		"modified_by_id": UsersModifiedByIdColumn,
 	},
 	EnumTypes: []AppColTypeEnum{},
 }
 
-var UsersCreatedAtColumn = TableColumn[*UsersModel]{
+var UsersCreatedAtColumn = TableColumn[*resources.UsersModel]{
 	DisplayName: "Created At",
 	Path:        "created_at",
 	Type:        AppColTypeDate{},
-	BuildInput: func(r *UsersModel, b UiInputControlBuilder) templ.Component {
+	BuildInput: func(r *resources.UsersModel, b UiInputControlBuilder) templ.Component {
 		v := r.CreatedAt
 		return b.DateInput(v)
 	},
-	BuildTableCell: func(r *UsersModel, b UiTableCellBuilder) templ.Component {
+	BuildTableCell: func(r *resources.UsersModel, b UiTableCellBuilder) templ.Component {
 		v := r.CreatedAt
 		if v == nil {
 			return b.DateCell(nil)
@@ -846,95 +852,125 @@ var UsersCreatedAtColumn = TableColumn[*UsersModel]{
 	},
 }
 
-var UsersDisplayNameColumn = TableColumn[*UsersModel]{
+var UsersCreatedByIdColumn = TableColumn[*resources.UsersModel]{
+	DisplayName: "Created By",
+	Path:        "created_by_id",
+	Expansion: &Expansion{
+		Path:   "created_by_id",
+		Select: "display_name",
+	},
+	Type: AppColTypeLookup{
+		TableName: "users",
+	},
+	BuildInput: func(r *resources.UsersModel, b UiInputControlBuilder) templ.Component {
+		intermediateVal1 := r.CreatedBy
+		if intermediateVal1 == nil {
+			return b.StringInput(nil)
+		}
+
+		v := intermediateVal1.DisplayName
+		return b.StringInput(&v)
+	},
+	BuildTableCell: func(r *resources.UsersModel, b UiTableCellBuilder) templ.Component {
+		intermediateVal1 := r.CreatedBy
+		if intermediateVal1 == nil {
+			return b.StringCell(nil)
+		}
+
+		v := intermediateVal1.DisplayName
+		return b.StringCell(&v)
+	},
+}
+
+var UsersDisplayNameColumn = TableColumn[*resources.UsersModel]{
 	DisplayName: "Display Name",
 	Path:        "display_name",
 	Type: AppColTypeString{
 		MaxLength: int16(128),
 	},
-	BuildInput: func(r *UsersModel, b UiInputControlBuilder) templ.Component {
+	BuildInput: func(r *resources.UsersModel, b UiInputControlBuilder) templ.Component {
 		v := r.DisplayName
 		return b.StringInput(&v)
 	},
-	BuildTableCell: func(r *UsersModel, b UiTableCellBuilder) templ.Component {
+	BuildTableCell: func(r *resources.UsersModel, b UiTableCellBuilder) templ.Component {
 		v := r.DisplayName
 		return b.StringCell(&v)
 	},
 }
 
-var UsersEmailAddressColumn = TableColumn[*UsersModel]{
+var UsersEmailAddressColumn = TableColumn[*resources.UsersModel]{
 	DisplayName: "Email Address",
 	Path:        "email_address",
 	Type: AppColTypeString{
 		MaxLength: int16(320),
 	},
-	BuildInput: func(r *UsersModel, b UiInputControlBuilder) templ.Component {
+	BuildInput: func(r *resources.UsersModel, b UiInputControlBuilder) templ.Component {
 		v := r.EmailAddress
 		return b.StringInput(&v)
 	},
-	BuildTableCell: func(r *UsersModel, b UiTableCellBuilder) templ.Component {
+	BuildTableCell: func(r *resources.UsersModel, b UiTableCellBuilder) templ.Component {
 		v := r.EmailAddress
 		return b.StringCell(&v)
 	},
 }
 
-var UsersFamilyNameColumn = TableColumn[*UsersModel]{
+var UsersFamilyNameColumn = TableColumn[*resources.UsersModel]{
 	DisplayName: "Family Name",
 	Path:        "family_name",
 	Type: AppColTypeString{
 		MaxLength: int16(64),
 	},
-	BuildInput: func(r *UsersModel, b UiInputControlBuilder) templ.Component {
+	BuildInput: func(r *resources.UsersModel, b UiInputControlBuilder) templ.Component {
 		v := r.FamilyName
 		return b.StringInput(&v)
 	},
-	BuildTableCell: func(r *UsersModel, b UiTableCellBuilder) templ.Component {
+	BuildTableCell: func(r *resources.UsersModel, b UiTableCellBuilder) templ.Component {
 		v := r.FamilyName
 		return b.StringCell(&v)
 	},
 }
 
-var UsersGivenNameColumn = TableColumn[*UsersModel]{
+var UsersGivenNameColumn = TableColumn[*resources.UsersModel]{
 	DisplayName: "Given Name",
 	Path:        "given_name",
 	Type: AppColTypeString{
 		MaxLength: int16(64),
 	},
-	BuildInput: func(r *UsersModel, b UiInputControlBuilder) templ.Component {
+	BuildInput: func(r *resources.UsersModel, b UiInputControlBuilder) templ.Component {
 		v := r.GivenName
 		return b.StringInput(&v)
 	},
-	BuildTableCell: func(r *UsersModel, b UiTableCellBuilder) templ.Component {
+	BuildTableCell: func(r *resources.UsersModel, b UiTableCellBuilder) templ.Component {
 		v := r.GivenName
 		return b.StringCell(&v)
 	},
 }
 
-var UsersIdColumn = TableColumn[*UsersModel]{
+var UsersIdColumn = TableColumn[*resources.UsersModel]{
 	DisplayName: "Id",
 	Path:        "id",
 	Type:        AppColTypeIdentifier{},
-	BuildInput: func(r *UsersModel, b UiInputControlBuilder) templ.Component {
+	BuildInput: func(r *resources.UsersModel, b UiInputControlBuilder) templ.Component {
 		v := r.Id
 		s := v.String()
 		return b.IdentifierInput(&s)
 	},
-	BuildTableCell: func(r *UsersModel, b UiTableCellBuilder) templ.Component {
+	BuildTableCell: func(r *resources.UsersModel, b UiTableCellBuilder) templ.Component {
 		v := r.Id
 		s := v.String()
 		return b.IdentifierCell(&s)
 	},
 }
 
-var UsersModifiedAtColumn = TableColumn[*UsersModel]{
+var UsersModifiedAtColumn = TableColumn[*resources.UsersModel]{
 	DisplayName: "Modified At",
 	Path:        "modified_at",
 	Type:        AppColTypeDate{},
-	BuildInput: func(r *UsersModel, b UiInputControlBuilder) templ.Component {
+	BuildInput: func(r *resources.UsersModel, b UiInputControlBuilder) templ.Component {
 		v := r.ModifiedAt
 		return b.DateInput(v)
 	},
-	BuildTableCell: func(r *UsersModel, b UiTableCellBuilder) templ.Component {
+	BuildTableCell: func(r *resources.UsersModel, b UiTableCellBuilder) templ.Component {
 		v := r.ModifiedAt
 		if v == nil {
 			return b.DateCell(nil)
@@ -943,16 +979,46 @@ var UsersModifiedAtColumn = TableColumn[*UsersModel]{
 	},
 }
 
-var UsersOidColumn = TableColumn[*UsersModel]{
+var UsersModifiedByIdColumn = TableColumn[*resources.UsersModel]{
+	DisplayName: "Modified By",
+	Path:        "modified_by_id",
+	Expansion: &Expansion{
+		Path:   "modified_by_id",
+		Select: "display_name",
+	},
+	Type: AppColTypeLookup{
+		TableName: "users",
+	},
+	BuildInput: func(r *resources.UsersModel, b UiInputControlBuilder) templ.Component {
+		intermediateVal1 := r.ModifiedBy
+		if intermediateVal1 == nil {
+			return b.StringInput(nil)
+		}
+
+		v := intermediateVal1.DisplayName
+		return b.StringInput(&v)
+	},
+	BuildTableCell: func(r *resources.UsersModel, b UiTableCellBuilder) templ.Component {
+		intermediateVal1 := r.ModifiedBy
+		if intermediateVal1 == nil {
+			return b.StringCell(nil)
+		}
+
+		v := intermediateVal1.DisplayName
+		return b.StringCell(&v)
+	},
+}
+
+var UsersOidColumn = TableColumn[*resources.UsersModel]{
 	DisplayName: "Oid",
 	Path:        "oid",
 	Type:        AppColTypeIdentifier{},
-	BuildInput: func(r *UsersModel, b UiInputControlBuilder) templ.Component {
+	BuildInput: func(r *resources.UsersModel, b UiInputControlBuilder) templ.Component {
 		v := r.Oid
 		s := v.String()
 		return b.IdentifierInput(&s)
 	},
-	BuildTableCell: func(r *UsersModel, b UiTableCellBuilder) templ.Component {
+	BuildTableCell: func(r *resources.UsersModel, b UiTableCellBuilder) templ.Component {
 		v := r.Oid
 		s := v.String()
 		return b.IdentifierCell(&s)

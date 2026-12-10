@@ -16,21 +16,27 @@ type TableColumnDefinitionConfig struct {
 	RelatedColumns      []string `json:"related-columns"`
 }
 
+type SchemaNames struct {
+	Model  string `json:"model"`
+	Enum   string `json:"enum"`
+	System string `json:"system"`
+	Api    string `json:"api"`
+}
+
 type BuilderConfig struct {
-	ModelSchemaName  string                                 `json:"model-schema-name"`
-	EnumSchemaName   string                                 `json:"enum-schema-name"`
+	SchemaNames      SchemaNames                            `json:"schema-names"`
 	TableDefinitions map[string]TableColumnDefinitionConfig `json:"table-column-definitions"`
 }
 
 type Paths struct {
-	QueryModel             string
+	ModelRoot              string
 	Enums                  string
 	Constants              string
 	TableColumnDefinitions string
 }
 
 type Config struct {
-	DSN           string
+	ServerDsn     string
 	ModelDir      string
 	DoUseCache    bool
 	BuilderConfig BuilderConfig
@@ -68,7 +74,7 @@ func GetConfig() (Config, error) {
 	}
 
 	return Config{
-		DSN:           *serverDsn,
+		ServerDsn:     *serverDsn,
 		ModelDir:      *modelDir,
 		BuilderConfig: builderConfig,
 		DoUseCache:    *useCache,
@@ -93,11 +99,11 @@ func parseBuilderConfig(builderConfig string) (config BuilderConfig, err error) 
 		return BuilderConfig{}, err
 	}
 
-	if out.ModelSchemaName == "" {
+	if out.SchemaNames.Model == "" {
 		return out, errors.New("invalid config: model-schema-name is required")
 	}
 
-	if out.EnumSchemaName == "" {
+	if out.SchemaNames.Enum == "" {
 		return out, errors.New("invalid config: enum-schema-name is required")
 	}
 
@@ -111,8 +117,8 @@ func getPaths(modelDir string) (Paths, error) {
 	}
 
 	return Paths{
-		QueryModel:             path.Join(d, "queryModel.go"),
-		Enums:                  path.Join(d, "enums.go"),
+		ModelRoot:              d,
+		Enums:                  path.Join(d, "/enums/enums.go"),
 		Constants:              path.Join(d, "constants.go"),
 		TableColumnDefinitions: path.Join(d, "tableDefinitions.go"),
 	}, nil

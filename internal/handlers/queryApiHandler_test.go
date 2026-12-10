@@ -118,13 +118,6 @@ func TestProcessQuery_HandlesExecuteQueryErrors(t *testing.T) {
 		},
 		{
 			executeQueryErr: queryerror.QueryError{
-				Category: queryerror.QueryErrAccessErr,
-				Err:      errors.New("an access error"),
-			},
-			isUserError: true,
-		},
-		{
-			executeQueryErr: queryerror.QueryError{
 				Category: queryerror.QueryErrInvalidPagingTokenErr,
 				Err:      errors.New("a paging token err"),
 			},
