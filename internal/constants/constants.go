@@ -57,8 +57,10 @@ const (
 )
 
 // CtxKeys
+type hg_ctx_key string
+
 const (
-	CtxKeyStringUserId = "user_id"
+	CtxKeyStringUserId hg_ctx_key = "hg_portal_user_id"
 )
 
 // Other

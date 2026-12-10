@@ -122,7 +122,7 @@ func (r *schemaRepo) GetTableData(
 	schemaNames SchemaNames,
 ) (*DatabaseSchema, error) {
 	var schema *DatabaseSchema = nil
-	var err error = nil
+	var err error
 
 	if doUseCache {
 		schema, err = readFromCache(cachePath)

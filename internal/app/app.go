@@ -42,7 +42,6 @@ type application struct {
 	dbConnection     *db.Database
 	staticFileSystem fs.FS
 	templateStore    handlers.TemplateStore
-	repos            *appRepos
 	services         *appServices
 	handlers         *appHandlers
 	serveMux         *http.ServeMux

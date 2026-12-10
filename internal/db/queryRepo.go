@@ -115,7 +115,9 @@ func (r *QueryRepo) ExecuteJsonRequestWithCount(
 		return nil, nil, err
 	}
 
-	defer rows.Close()
+	defer func() {
+		err = rows.Close()
+	}()
 
 	result, err = parseJson(rows)
 	if err != nil {

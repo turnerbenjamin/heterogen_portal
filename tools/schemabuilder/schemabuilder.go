@@ -757,7 +757,7 @@ func validateColumnData(columnData ColumnData) error {
 
 	if len(columnData.All) > 64 {
 		return fmt.Errorf(
-			"This app currently only supports tables with up to 64 columns",
+			"this app currently only supports tables with up to 64 columns",
 		)
 	}
 

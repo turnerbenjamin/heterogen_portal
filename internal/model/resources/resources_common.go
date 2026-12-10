@@ -129,7 +129,7 @@ func GetUsersResource(accessLevel TableAccess) (querymodel.TypedResource[*UsersM
 }
 
 func initResources() error {
-	var err error = nil
+	var err error
 	resources = &entityViews{}
 
 	// Businesses - Public Resource - Definition
