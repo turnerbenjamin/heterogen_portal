@@ -6,18 +6,20 @@ import (
 	"database/sql"
 	"fmt"
 
+	"github.com/turnerbenjamin/heterogen_portal/internal/constants"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/resources"
 	"github.com/turnerbenjamin/querystack/querymodel"
 )
 
 type QueryRepo struct {
-	ctx context.Context
-	db  *sql.DB
+	db          *Database
+	accessLevel resources.TableAccess
 }
 
-func BuildQueryRepo(ctx context.Context, db *sql.DB) *QueryRepo {
+func BuildQueryRepo(db *Database, accessLevel resources.TableAccess) *QueryRepo {
 	return &QueryRepo{
-		ctx: ctx,
-		db:  db,
+		accessLevel: accessLevel,
+		db:          db,
 	}
 }
 
@@ -25,22 +27,46 @@ func (r *QueryRepo) ExecuteJsonRequest(
 	ctx context.Context,
 	query querymodel.QueryStatement,
 ) (result []byte, err error) {
-	stmt, err := r.db.Prepare(query.Statement)
-	if err != nil {
-		return nil, err
-	}
+	var rows *sql.Rows = nil
 
-	rows, err := stmt.QueryContext(ctx, query.Args...)
-	if err != nil {
-		return nil, err
-	}
-	defer func() {
-		if closeErr := rows.Close(); closeErr != nil && err == nil {
-			err = closeErr
+	// Execute as context if repo is used with protected resources
+	if r.accessLevel == resources.TableAccessProtected {
+		userId, ok := ctx.Value(constants.CtxKeyStringUserId).(string)
+		if !ok {
+			return nil, fmt.Errorf(
+				"%s missing or invalid in context",
+				constants.CtxKeyStringUserId,
+			)
 		}
-	}()
 
-	return parseJson(rows)
+		rows, err = r.db.QueryContextAsUserWithPositionalArgs(
+			ctx,
+			userId,
+			NewQuery(query.Statement),
+			query.Args...,
+		)
+	} else {
+		// Execute using standard public pool if repo is used for public resources
+		rows, err = r.db.QueryContext(
+			ctx, NewQuery(query.Statement),
+			query.Args...,
+		)
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	result, err = parseJson(rows)
+
+	closeErr := rows.Close()
+	if err == nil {
+		err = closeErr
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	return result, nil
 }
 
 func (r *QueryRepo) ExecuteJsonRequestWithCount(
@@ -48,33 +74,60 @@ func (r *QueryRepo) ExecuteJsonRequestWithCount(
 	mainQuery querymodel.QueryStatement,
 	countQuery querymodel.QueryStatement,
 ) (result []byte, count *uint64, err error) {
-	combinedStatements := fmt.Sprintf("%s %s", mainQuery.Statement, countQuery.Statement)
-	stmt, err := r.db.Prepare(combinedStatements)
-	if err != nil {
-		return nil, nil, err
-	}
+
+	query := NewQuery(fmt.Sprintf(
+		"%s %s",
+		mainQuery.Statement,
+		countQuery.Statement,
+	))
 
 	args := make([]any, 0, len(mainQuery.Args)+len(countQuery.Args))
 	args = append(args, mainQuery.Args...)
 	args = append(args, countQuery.Args...)
 
-	rows, err := stmt.QueryContext(ctx, args...)
+	var rows *sql.Rows = nil
+
+	// Execute as context if repo is used with protected resources
+	if r.accessLevel == resources.TableAccessProtected {
+		userId, ok := ctx.Value(constants.CtxKeyStringUserId).(string)
+		if !ok {
+			return nil, nil, fmt.Errorf(
+				"%s missing or invalid in context",
+				constants.CtxKeyStringUserId,
+			)
+		}
+
+		rows, err = r.db.QueryContextAsUserWithPositionalArgs(
+			ctx,
+			userId,
+			query,
+			args...,
+		)
+	} else {
+		// Execute using standard public pool if repo is used for public resources
+		rows, err = r.db.QueryContext(
+			ctx,
+			query,
+			args...,
+		)
+	}
 	if err != nil {
 		return nil, nil, err
 	}
-	defer func() {
-		if closeErr := rows.Close(); closeErr != nil && err == nil {
-			err = closeErr
-		}
-	}()
 
-	json, err := parseJson(rows)
+	defer rows.Close()
+
+	result, err = parseJson(rows)
 	if err != nil {
+		return nil, nil, err
+	}
+
+	if err = rows.Err(); err != nil {
 		return nil, nil, err
 	}
 
 	if !rows.NextResultSet() {
-		return nil, nil, fmt.Errorf("unable to a access count statement results")
+		return nil, nil, fmt.Errorf("unable to access count statement results")
 	}
 
 	count, err = parseCount(rows)
@@ -82,7 +135,15 @@ func (r *QueryRepo) ExecuteJsonRequestWithCount(
 		return nil, nil, err
 	}
 
-	return json, count, err
+	if err = rows.Err(); err != nil {
+		return nil, nil, err
+	}
+
+	if err = rows.Close(); err != nil {
+		return nil, nil, err
+	}
+
+	return result, count, nil
 }
 
 func parseJson(rows *sql.Rows) ([]byte, error) {

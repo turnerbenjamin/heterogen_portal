@@ -29,7 +29,7 @@ const (
 	ErrMsgPrefixMissingTemplateData = "template data not found: "
 )
 
-// Error messae patterns
+// Error message patterns
 const (
 	ErrMsgPatternUnsupportedContentType = "unexpected content-type received: %s"
 )
@@ -54,6 +54,11 @@ const (
 	HxRequestHeaderHistoryRestore = "HX-History-Restore-Request"
 	HxRequestHeaderTarget         = "HX-Target"
 	HxResponseHeaderRedirect      = "HX-Redirect"
+)
+
+// CtxKeys
+const (
+	CtxKeyStringUserId = "user_id"
 )
 
 // Other

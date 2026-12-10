@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/turnerbenjamin/heterogen_portal/internal/constants"
 	"github.com/turnerbenjamin/heterogen_portal/internal/etc"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/resources"
 	"github.com/turnerbenjamin/heterogen_portal/internal/services"
 	"github.com/turnerbenjamin/heterogen_portal/internal/templates"
 )
@@ -36,7 +36,7 @@ func TestGetRootHandler_Returns404WhenPathIsNotRoot(t *testing.T) {
 		r := httptest.NewRequest("GET", td.path, strings.NewReader(""))
 		w := httptest.NewRecorder()
 		c := &PipelineContext[UserState]{state: UserStateInit()}
-		c.state.SetUser(&model.UsersModel{})
+		c.state.SetUser(&resources.UsersModel{})
 
 		ts := NewMockTemplateStore(t)
 		ts.EXPECT().
@@ -62,7 +62,7 @@ func TestGetRootHandler_ReturnsMainAppTemplate(t *testing.T) {
 	wantPageTitle := "HETEROGEN"
 
 	wantState := UserStateInit()
-	wantState.SetUser(&model.UsersModel{})
+	wantState.SetUser(&resources.UsersModel{})
 
 	testData := []struct {
 		isHtmxRequest        bool
@@ -86,7 +86,7 @@ func TestGetRootHandler_ReturnsMainAppTemplate(t *testing.T) {
 		var capturedPageConfig templates.PageConfig
 		ts.EXPECT().
 			ExecutePageApp(r.Context(), w, mock.Anything, wantState.GetUser()).
-			Run(func(_ context.Context, _ io.Writer, pageConfig templates.PageConfig, _ *model.UsersModel) {
+			Run(func(_ context.Context, _ io.Writer, pageConfig templates.PageConfig, _ *resources.UsersModel) {
 				capturedPageConfig = pageConfig
 			}).
 			Return(nil)
@@ -117,7 +117,7 @@ func TestGetRootHandler_HandlesExecuteTemplateErrors(t *testing.T) {
 	r := httptest.NewRequest("GET", "/", strings.NewReader(""))
 	w := httptest.NewRecorder()
 	c := &PipelineContext[UserState]{state: UserStateInit()}
-	c.state.SetUser(&model.UsersModel{})
+	c.state.SetUser(&resources.UsersModel{})
 
 	ts := NewMockTemplateStore(t)
 	ts.EXPECT().

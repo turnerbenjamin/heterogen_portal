@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"database/sql"
 	"fmt"
 	"io/fs"
 	"net"
@@ -12,13 +11,15 @@ import (
 	"github.com/turnerbenjamin/heterogen_portal/internal/db"
 	"github.com/turnerbenjamin/heterogen_portal/internal/etc"
 	"github.com/turnerbenjamin/heterogen_portal/internal/handlers"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/resources"
 	"github.com/turnerbenjamin/heterogen_portal/internal/services"
 	"github.com/turnerbenjamin/heterogen_portal/internal/templates/templatestore"
 )
 
 type appRepos struct {
-	userRepo  *db.UserRepo
-	queryRepo *db.QueryRepo
+	userRepo           *db.UserRepo
+	publicQueryRepo    *db.QueryRepo
+	protectedQueryRepo *db.QueryRepo
 }
 
 type appServices struct {
@@ -38,7 +39,7 @@ type appHandlers struct {
 
 type application struct {
 	appContext       context.Context
-	dbConnection     *sql.DB
+	dbConnection     *db.Database
 	staticFileSystem fs.FS
 	templateStore    handlers.TemplateStore
 	repos            *appRepos
@@ -71,7 +72,7 @@ func Init(
 		staticFileSystem: staticFileSystem,
 	}
 
-	app.dbConnection, err = db.SetUpDB(appSettings.SqlServerDsn)
+	app.dbConnection, err = db.SetUpDB(appSettings)
 	if err != nil {
 		app.CleanUp()
 		return nil, err
@@ -80,7 +81,7 @@ func Init(
 	app.templateStore = templatestore.NewStore()
 
 	dependencies := initAppDependencies()
-	repos := initRepos(ctx, app.dbConnection)
+	repos := initRepos(app.dbConnection)
 
 	app.services, err = initServices(
 		ctx,
@@ -112,10 +113,11 @@ func Init(
 	return app, nil
 }
 
-func initRepos(ctx context.Context, dbConnection *sql.DB) *appRepos {
+func initRepos(dbConnection *db.Database) *appRepos {
 	return &appRepos{
-		userRepo:  db.BuildUserRepo(ctx, dbConnection),
-		queryRepo: db.BuildQueryRepo(ctx, dbConnection),
+		userRepo:           db.BuildUserRepo(dbConnection),
+		publicQueryRepo:    db.BuildQueryRepo(dbConnection, resources.TableAccessPublic),
+		protectedQueryRepo: db.BuildQueryRepo(dbConnection, resources.TableAccessProtected),
 	}
 }
 
@@ -141,7 +143,8 @@ func initServices(
 	}
 
 	queryApiService, err := services.NewQueryApiService(
-		repos.queryRepo,
+		repos.publicQueryRepo,
+		dependencies.resourceStore,
 		dependencies.queryExecutorFactory,
 		dependencies.payloadSigner,
 		appSettings.QueryTokenSecret,
@@ -151,7 +154,7 @@ func initServices(
 	}
 
 	businessesService, err := services.NewBusinessesService(
-		repos.queryRepo,
+		repos.protectedQueryRepo,
 		dependencies.queryExecutorFactory,
 		dependencies.payloadSigner,
 		appSettings.QueryTokenSecret,
@@ -161,7 +164,7 @@ func initServices(
 	}
 
 	usersService, err := services.NewUsersService(
-		repos.queryRepo,
+		repos.protectedQueryRepo,
 		dependencies.queryExecutorFactory,
 		dependencies.payloadSigner,
 		appSettings.QueryTokenSecret,
@@ -220,11 +223,6 @@ func initHandlers(
 
 func (app *application) CleanUp() {
 	fmt.Println("closing application")
-
-	if app.repos != nil && app.repos.userRepo != nil {
-		fmt.Println("closing user repo")
-		app.repos.userRepo.Close()
-	}
 
 	if app.dbConnection != nil {
 		fmt.Println("closing DB connection")

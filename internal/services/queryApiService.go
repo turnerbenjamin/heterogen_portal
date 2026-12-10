@@ -3,38 +3,31 @@ package services
 import (
 	"context"
 
-	"github.com/turnerbenjamin/heterogen_portal/internal/accesspolicies"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/resources"
 	"github.com/turnerbenjamin/querystack/querymodel"
 )
+
+type ResourceStore interface {
+	GetResource(resourceName string, accessLevel resources.TableAccess) (querymodel.Resource, error)
+}
 
 // QueryExecutor executes resource queries and returns their results.
 type QueryExecutor interface {
 	Execute(
 		ctx context.Context,
-		resourceName string,
-		accessPolicy querymodel.AccessPolicy,
+		resource querymodel.Resource,
 		queryString string,
 	) (*querymodel.ExecuteResult, error)
 }
 
 type QueryApiService struct {
+	resourceStore ResourceStore
 	queryExecutor QueryExecutor
 }
 
-var schema querymodel.Schema = model.NewSchema()
-
-// type NewServiceQueryExecutor func(
-// 	repository querymodel.Repository,
-// 	schema querymodel.Schema,
-// 	paginationTokenSigner querymodel.PayloadSigner,
-// 	paginationTokenSecret []byte,
-// 	sqlFlavor querymodel.SqlFlavour,
-// 	queryConfig querymodel.QueryConfig,
-// ) (QueryExecutor, error)
-
 func NewQueryApiService(
 	queryRepo querymodel.Repository,
+	resourceStore ResourceStore,
 	queryExecutorFactory NewQueryStackQueryExecutor,
 	paginationTokenSigner querymodel.PayloadSigner,
 	paginationTokenSecret []byte,
@@ -42,7 +35,6 @@ func NewQueryApiService(
 ) (*QueryApiService, error) {
 	queryExecutor, err := queryExecutorFactory(
 		queryRepo,
-		schema,
 		paginationTokenSigner,
 		paginationTokenSecret,
 		querymodel.SqlFlavorAzureSql,
@@ -57,19 +49,24 @@ func NewQueryApiService(
 	}
 
 	return &QueryApiService{
+		resourceStore: resourceStore,
 		queryExecutor: queryExecutor,
 	}, nil
 }
 
 func (s *QueryApiService) ExecuteQuery(
 	ctx context.Context,
-	resource string,
+	resourceName string,
 	queryString string,
 ) (*querymodel.ExecuteResult, error) {
+	resource, err := s.resourceStore.GetResource(resourceName, resources.TableAccessPublic)
+	if err != nil {
+		return nil, err
+	}
+
 	results, err := s.queryExecutor.Execute(
 		ctx,
 		resource,
-		accesspolicies.AnonymousAccessPolicy,
 		queryString,
 	)
 

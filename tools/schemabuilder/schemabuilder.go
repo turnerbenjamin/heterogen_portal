@@ -1,15 +1,17 @@
-package schemamodel
+package schemabuilder
 
 import (
 	"fmt"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
 
-	"github.com/turnerbenjamin/heterogen_portal/cmd/modelbuilder/builderrepo"
+	"github.com/turnerbenjamin/heterogen_portal/tools/schemabuilder/schemarepo"
 )
 
 type relationshipType string
+type MsqlDataTypeName string
 
 const (
 	RelationshipOneToMany relationshipType = "1:N"
@@ -17,12 +19,12 @@ const (
 )
 
 const (
-	MsqlTypeUniqueIdentifier builderrepo.MsqlDataTypeName = "uniqueidentifier"
-	MsqlTypeTinyInt          builderrepo.MsqlDataTypeName = "tinyint"
-	MsqlTypeNvarchar         builderrepo.MsqlDataTypeName = "nvarchar"
-	MsqlTypeInt              builderrepo.MsqlDataTypeName = "int"
-	MsqlTypeGeography        builderrepo.MsqlDataTypeName = "geography"
-	MsqlTypeDateTimeOffset   builderrepo.MsqlDataTypeName = "datetimeoffset"
+	MsqlTypeUniqueIdentifier MsqlDataTypeName = "uniqueidentifier"
+	MsqlTypeTinyInt          MsqlDataTypeName = "tinyint"
+	MsqlTypeNvarchar         MsqlDataTypeName = "nvarchar"
+	MsqlTypeInt              MsqlDataTypeName = "int"
+	MsqlTypeGeography        MsqlDataTypeName = "geography"
+	MsqlTypeDateTimeOffset   MsqlDataTypeName = "datetimeoffset"
 )
 
 type GoColType string
@@ -97,12 +99,20 @@ type ColumnIdentifiers struct {
 	Projection     string
 }
 
+type ColumnAccessLevel uint8
+
+const (
+	ColumnAccessLevelSystem ColumnAccessLevel = iota
+	ColumnAccessLevelProtected
+	ColumnAccessLevelPublic
+)
+
 type Column struct {
 	Name              string
 	DisplayName       string
+	ColumnAccessLevel ColumnAccessLevel
 	Identifiers       ColumnIdentifiers
 	TypeData          TypeData
-	IsPrimaryKey      bool
 	IsExpansionColumn bool
 }
 
@@ -123,16 +133,21 @@ type Relationship struct {
 }
 
 type TableIdentifiers struct {
-	ModelStruct      string
-	CollectionType   string
-	Resource         string
-	Projection       string
-	MetadataVar      string
-	AccessPolicyName string
+	ModelPascal string
+	ModelCamel  string
+
+	ModelStruct    string
+	CollectionType string
+	ResourceType   string
+	Projection     string
+
+	ResourceGetter       string
+	ColumnDefinitionsVar string
+	RelationshipBuilder  string
 }
 
 type TypeData struct {
-	DbType                   builderrepo.MsqlDataTypeName
+	DbType                   MsqlDataTypeName
 	GoTypeIdentifier         GoColType
 	QueryModelTypeIdentifier QueryModelType
 	AppType                  AppColType
@@ -148,7 +163,6 @@ type ColumnData struct {
 
 	All []*Column
 
-	// PrimaryKey is the primary key field for the table
 	PrimaryKey *Column
 
 	// NameColumn is the column used as the display name/label for a given record
@@ -165,6 +179,17 @@ type RelationshipData struct {
 
 	OneToManyRelationships []*Relationship
 	ManyToOneRelationships []*Relationship
+}
+
+type View struct {
+	FullyQualifiedName string
+	Columns            []string
+	ColumnMap          map[string]struct{}
+}
+
+type Views struct {
+	Public    *View
+	Protected *View
 }
 
 type Table struct {
@@ -192,6 +217,8 @@ type Table struct {
 	ColumnData       ColumnData
 	RelationshipData RelationshipData
 	Enums            map[string]*Enum
+
+	Views Views
 }
 
 type TableData struct {
@@ -223,23 +250,56 @@ type Schema struct {
 	EnumData  EnumData
 }
 
-func BuildModel(metadata *builderrepo.DatabaseSchema) (*Schema, error) {
+func BuildSchemaModel(
+	connectionString string,
+	doUseCache bool,
+) (*Schema, error) {
+
+	cachePath, err := filepath.Abs("tools/schemabuilder/_metadata_cache.json")
+	if err != nil {
+		return nil, err
+	}
+
+	repo, err := schemarepo.NewSchemaRepo(connectionString)
+	if err != nil {
+		return nil, err
+	}
+
+	tableData, err := repo.GetTableData(cachePath, doUseCache, schemarepo.SchemaNames{
+		Model:  "hg",
+		Enum:   "hg_enum",
+		System: "hg_system",
+		Api:    "hg_api",
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return buildModel(tableData)
+}
+
+func buildModel(metadata *schemarepo.DatabaseSchema) (*Schema, error) {
 	enumData := buildEnumData(metadata)
 
 	schema := &Schema{
 		TableData: TableData{
-			Map:     make(map[string]*Table, len(metadata.Tables)),
-			Ordered: make([]*Table, 0, len(metadata.Tables)),
+			Map:     make(map[string]*Table),
+			Ordered: make([]*Table, 0),
 		},
 		EnumData: enumData,
 	}
 
 	// Build Table
 	for _, tableData := range metadata.Tables {
-		table, err := buildTable(metadata, enumData, tableData)
+		table, err := buildTable(
+			metadata,
+			enumData,
+			tableData,
+		)
 		if err != nil {
 			return nil, err
 		}
+
 		schema.TableData.Map[table.Name] = table
 		schema.TableData.Ordered = append(schema.TableData.Ordered, table)
 	}
@@ -306,7 +366,7 @@ func (s Schema) enrichRelationshipData() error {
 	return nil
 }
 
-func buildEnumData(schema *builderrepo.DatabaseSchema) EnumData {
+func buildEnumData(schema *schemarepo.DatabaseSchema) EnumData {
 	data := EnumData{
 		DbNameMap:   make(map[string]*Enum, len(schema.Enums)),
 		TypeNameMap: make(map[string]*Enum, len(schema.Enums)),
@@ -348,9 +408,9 @@ func buildEnumData(schema *builderrepo.DatabaseSchema) EnumData {
 }
 
 func buildTable(
-	schema *builderrepo.DatabaseSchema,
+	schema *schemarepo.DatabaseSchema,
 	enumData EnumData,
-	tableData *builderrepo.TableMetadata,
+	tableData *schemarepo.TableSchemaData,
 ) (*Table, error) {
 
 	relationshipData, err := buildRelationshipData(
@@ -361,7 +421,12 @@ func buildTable(
 		return nil, err
 	}
 
-	columnData, err := buildColumnData(tableData, enumData, relationshipData)
+	views, err := buildViews(tableData)
+	if err != nil {
+		return nil, err
+	}
+
+	columnData, err := buildColumnData(tableData, views, enumData, relationshipData)
 	if err != nil {
 		return nil, err
 	}
@@ -372,8 +437,9 @@ func buildTable(
 	}
 
 	tableNamePascal := snakeToPascal(tableData.Name)
+	tableNameCamel := snakeToCamel(tableData.Name)
 
-	displayName := tableData.DisplayName
+	displayName := tableData.ResourceData.DisplayName
 	if displayName == "" {
 		return nil, fmt.Errorf(
 			"unable to build table '%s': display name is not set",
@@ -381,7 +447,7 @@ func buildTable(
 		)
 	}
 
-	pluralName := tableData.PluralName
+	pluralName := tableData.ResourceData.PluralName
 	if pluralName == "" {
 		return nil, fmt.Errorf(
 			"unable to build table '%s': plural name is not set",
@@ -389,7 +455,7 @@ func buildTable(
 		)
 	}
 
-	primaryColumnName := tableData.PrimaryColumn
+	primaryColumnName := tableData.ResourceData.PrimaryColumnName
 	if primaryColumnName == "" {
 		return nil, fmt.Errorf(
 			"unable to build table '%s': primary column is not set",
@@ -439,13 +505,20 @@ func buildTable(
 		PluralDisplayName: pluralName,
 		PrimaryColumn:     primaryColumn,
 
+		Views: views,
+
 		Identifiers: TableIdentifiers{
-			ModelStruct:      fmt.Sprintf("%sModel", tableNamePascal),
-			CollectionType:   fmt.Sprintf("%sModels", tableNamePascal),
-			Projection:       fmt.Sprintf("%sProjection", tableNamePascal),
-			MetadataVar:      fmt.Sprintf("%sMetadata", tableNamePascal),
-			Resource:         fmt.Sprintf("%sResource", tableNamePascal),
-			AccessPolicyName: fmt.Sprintf("%sAccessPolicy", tableNamePascal),
+			ModelPascal: tableNamePascal,
+			ModelCamel:  tableNameCamel,
+
+			ModelStruct:    fmt.Sprintf("%sModel", tableNamePascal),
+			CollectionType: fmt.Sprintf("%sModels", tableNamePascal),
+			Projection:     fmt.Sprintf("%sProjection", tableNamePascal),
+			ResourceType:   fmt.Sprintf("%sResource", tableNameCamel),
+
+			ResourceGetter:       fmt.Sprintf("get%sResource", tableNamePascal),
+			ColumnDefinitionsVar: fmt.Sprintf("%sColumns", tableNameCamel),
+			RelationshipBuilder:  fmt.Sprintf("build%sRelationships", tableNamePascal),
 		},
 
 		ColumnData:       columnData,
@@ -455,8 +528,8 @@ func buildTable(
 }
 
 func buildRelationshipData(
-	schema *builderrepo.DatabaseSchema,
-	table *builderrepo.TableMetadata,
+	schema *schemarepo.DatabaseSchema,
+	tableSchemaData *schemarepo.TableSchemaData,
 ) (RelationshipData, error) {
 	data := RelationshipData{
 		Map:                    map[string]*Relationship{},
@@ -467,12 +540,12 @@ func buildRelationshipData(
 
 	for _, metadata := range schema.Relationships {
 		// check table relates to the table
-		if metadata.ParentTable != table.Name &&
-			metadata.ReferencedTable != table.Name {
+		if metadata.ParentTable != tableSchemaData.Name &&
+			metadata.ReferencedTable != tableSchemaData.Name {
 			continue
 		}
 
-		relType, err := getRelationshipType(table, metadata)
+		relType, err := getRelationshipType(tableSchemaData, metadata)
 		if err != nil {
 			return data, err
 		}
@@ -487,7 +560,7 @@ func buildRelationshipData(
 			Name: expansionColName,
 			Identifiers: ColumnIdentifiers{
 				StructProperty: snakeToPascal(expansionColName),
-				Projection:     getColProjectionId(table.Name, metadata.Name),
+				Projection:     getColProjectionId(tableSchemaData.Name, metadata.Name),
 			},
 			DisplayName:       displayName,
 			IsExpansionColumn: true,
@@ -536,8 +609,49 @@ func buildRelationshipData(
 	return data, nil
 }
 
+func buildViews(
+	tableData *schemarepo.TableSchemaData,
+) (Views, error) {
+	o := Views{}
+
+	viewCount := len(tableData.Views)
+	if viewCount != 1 && viewCount != 2 {
+		return o, fmt.Errorf("unable to build views: invalid view count: %d", viewCount)
+	}
+
+	expectedPublicViewName := tableData.Name
+	expectedPrivateViewName := fmt.Sprintf("%s_protected", tableData.Name)
+
+	for _, rawView := range tableData.Views {
+		v := View{
+			FullyQualifiedName: fmt.Sprintf("%s.%s", rawView.Schema, rawView.Name),
+			Columns:            rawView.Columns,
+			ColumnMap:          map[string]struct{}{},
+		}
+
+		for _, col := range v.Columns {
+			v.ColumnMap[col] = struct{}{}
+		}
+
+		switch rawView.Name {
+		case expectedPublicViewName:
+			o.Public = &v
+		case expectedPrivateViewName:
+			o.Protected = &v
+		default:
+			return o, fmt.Errorf("unable to build views: invalid public view name: %s", rawView.Name)
+		}
+	}
+
+	if o.Public == nil {
+		return o, fmt.Errorf("unable to build views: a public view must be defined")
+	}
+	return o, nil
+}
+
 func buildColumnData(
-	tableData *builderrepo.TableMetadata,
+	tableData *schemarepo.TableSchemaData,
+	views Views,
 	enumData EnumData,
 	relationshipData RelationshipData,
 ) (ColumnData, error) {
@@ -547,22 +661,29 @@ func buildColumnData(
 		All:     make([]*Column, 0, len(tableData.Columns)),
 	}
 
-	for _, metadata := range tableData.Columns {
-		typeData, err := parseTypeData(relationshipData, enumData, metadata)
+	for _, columnMetadata := range tableData.Columns {
+		typeData, err := parseTypeData(relationshipData, enumData, columnMetadata)
 		if err != nil {
 			return columnData, err
 		}
 
-		displayName := snakeToDisplayName(metadata.Name)
-		if metadata.DisplayName != "" {
-			displayName = metadata.DisplayName
+		displayName := snakeToDisplayName(columnMetadata.Name)
+
+		accessLevel := ColumnAccessLevelSystem
+		if _, isPublic := views.Public.ColumnMap[columnMetadata.Name]; isPublic {
+			accessLevel = ColumnAccessLevelPublic
+		} else if views.Protected != nil {
+			if _, isProtected := views.Protected.ColumnMap[columnMetadata.Name]; isProtected {
+				accessLevel = ColumnAccessLevelProtected
+			}
 		}
 
 		col := &Column{
-			Name: metadata.Name,
+			Name:              columnMetadata.Name,
+			ColumnAccessLevel: accessLevel,
 			Identifiers: ColumnIdentifiers{
-				StructProperty: snakeToPascal(metadata.Name),
-				Projection:     getColProjectionId(tableData.Name, metadata.Name),
+				StructProperty: snakeToPascal(columnMetadata.Name),
+				Projection:     getColProjectionId(tableData.Name, columnMetadata.Name),
 			},
 			DisplayName: displayName,
 			TypeData:    *typeData,
@@ -572,9 +693,16 @@ func buildColumnData(
 		columnData.Ordered = append(columnData.Ordered, col)
 		columnData.All = append(columnData.All, col)
 
-		if metadata.PrimaryKey == 1 {
+		if columnMetadata.PrimaryKeyOrdinal > 0 {
+			if columnData.PrimaryKey != nil {
+				return columnData, fmt.Errorf(
+					"unable to build column data for %s.%s: multiple primary keys are not currently supported",
+					tableData.Name,
+					columnMetadata.Name,
+				)
+			}
+
 			columnData.PrimaryKey = col
-			col.IsPrimaryKey = true
 		}
 	}
 
@@ -613,37 +741,23 @@ func validateRelationshipData(relationshipData RelationshipData) error {
 				MsqlTypeUniqueIdentifier,
 			)
 		}
-
-		if !nToOneRel.RelatedColumn.IsPrimaryKey {
-			return fmt.Errorf(
-				"invalid relationship: '%s': foreign column must be a primary key",
-				nToOneRel.Id,
-			)
-		}
 	}
 
 	return nil
 }
 
 func validateColumnData(columnData ColumnData) error {
-	if columnData.PrimaryKey == nil {
-		return fmt.Errorf("invalid column data: unable to access the primary key")
-	}
-
-	if columnData.PrimaryKey.Name != "id" {
-		return fmt.Errorf("invalid column data: the primary key must be named \"id\"")
-	}
-
 	if columnData.PrimaryKey.TypeData.DbType != MsqlTypeUniqueIdentifier {
 		return fmt.Errorf(
-			"invalid column data: the primary key must be of type %s",
+			"invalid column data for %s: the primary key must be of type %s",
+			columnData.NameColumn.Name,
 			MsqlTypeUniqueIdentifier,
 		)
 	}
 
 	if len(columnData.All) > 64 {
 		return fmt.Errorf(
-			"model writer currently only supports tables with up to 64 columns",
+			"This app currently only supports tables with up to 64 columns",
 		)
 	}
 
@@ -653,24 +767,24 @@ func validateColumnData(columnData ColumnData) error {
 func parseTypeData(
 	relationships RelationshipData,
 	enumData EnumData,
-	columnData *builderrepo.ColumnMetadata,
+	columnSchemaData *schemarepo.ColumnSchemaData,
 ) (*TypeData, error) {
-	switch columnData.Type {
+	switch columnSchemaData.Type {
 
-	case MsqlTypeUniqueIdentifier:
-		return parseUniqueIdentifierType(relationships, columnData)
+	case schemarepo.MsqlTypeUniqueIdentifier:
+		return parseUniqueIdentifierType(relationships, columnSchemaData)
 
-	case MsqlTypeNvarchar:
+	case schemarepo.MsqlTypeNvarchar:
 		return &TypeData{
 			DbType:                   MsqlTypeNvarchar,
 			GoTypeIdentifier:         GoColTypeString,
 			QueryModelTypeIdentifier: QueryModelTypeString,
 			AppType: AppColTypeString{
-				MaxLenth: columnData.MaxLength / 2, // convert from bytes to chars(2 bytes)
+				MaxLenth: columnSchemaData.MaxLength / 2, // convert from bytes to chars(2 bytes)
 			},
 		}, nil
 
-	case MsqlTypeInt:
+	case schemarepo.MsqlTypeInt:
 		return &TypeData{
 			DbType:                   MsqlTypeInt,
 			GoTypeIdentifier:         GoColTypeInt64,
@@ -678,34 +792,13 @@ func parseTypeData(
 			AppType:                  AppColTypeInteger{},
 		}, nil
 
-	case MsqlTypeTinyInt:
-		if columnData.EnumName != "" {
-			enum, exists := enumData.DbNameMap[columnData.EnumName]
-			if !exists {
-				return nil, fmt.Errorf(
-					"unable to find enum definition for %s",
-					columnData.EnumName,
-				)
-			}
+	case schemarepo.MsqlTypeTinyInt:
+		return parseTinyIntType(
+			enumData,
+			columnSchemaData,
+		)
 
-			return &TypeData{
-				DbType:                   MsqlTypeTinyInt,
-				GoTypeIdentifier:         GoColType(enum.TypeName),
-				QueryModelTypeIdentifier: QueryModelTypeEnum,
-				AppType: AppColTypeEnum{
-					EnumData: enum,
-				},
-			}, nil
-		} else {
-			return &TypeData{
-				DbType:                   MsqlTypeTinyInt,
-				GoTypeIdentifier:         GoColTypeUInt8,
-				QueryModelTypeIdentifier: QueryModelTypeInt,
-				AppType:                  AppColTypeInteger{},
-			}, nil
-		}
-
-	case MsqlTypeDateTimeOffset:
+	case schemarepo.MsqlTypeDateTimeOffset:
 		return &TypeData{
 			DbType:                   MsqlTypeDateTimeOffset,
 			GoTypeIdentifier:         GoColTypeTime,
@@ -713,17 +806,50 @@ func parseTypeData(
 			AppType:                  AppColTypeDate{},
 		}, nil
 
-	case MsqlTypeGeography:
-		return parseGeographyType(columnData)
+	case schemarepo.MsqlTypeGeography:
+		return parseGeographyType(columnSchemaData)
 
 	default:
-		return nil, fmt.Errorf("unable to map '%s' to go type", columnData.Type)
+		return nil, fmt.Errorf("unable to map '%s' to go type", columnSchemaData.Type)
 	}
+}
+
+func parseTinyIntType(
+	enumData EnumData,
+	columnData *schemarepo.ColumnSchemaData,
+) (*TypeData, error) {
+
+	if columnData.EnumCheck == nil {
+		return &TypeData{
+			DbType:                   MsqlTypeTinyInt,
+			GoTypeIdentifier:         GoColTypeUInt8,
+			QueryModelTypeIdentifier: QueryModelTypeInt,
+			AppType:                  AppColTypeInteger{},
+		}, nil
+	}
+
+	enum, exists := enumData.DbNameMap[columnData.EnumCheck.EnumName]
+	if !exists {
+		return nil, fmt.Errorf(
+			"unable to parse column '%s': Unable to access enum '%s'",
+			columnData.Name,
+			columnData.EnumCheck.EnumName,
+		)
+	}
+
+	return &TypeData{
+		DbType:                   MsqlTypeTinyInt,
+		GoTypeIdentifier:         GoColType(enum.TypeName),
+		QueryModelTypeIdentifier: QueryModelTypeEnum,
+		AppType: AppColTypeEnum{
+			EnumData: enum,
+		},
+	}, nil
 }
 
 func parseUniqueIdentifierType(
 	relationships RelationshipData,
-	columnData *builderrepo.ColumnMetadata,
+	columnData *schemarepo.ColumnSchemaData,
 ) (*TypeData, error) {
 
 	if relationship, exists := relationships.Map[columnData.Name]; exists {
@@ -746,7 +872,7 @@ func parseUniqueIdentifierType(
 }
 
 func parseGeographyType(
-	columnData *builderrepo.ColumnMetadata,
+	columnData *schemarepo.ColumnSchemaData,
 ) (*TypeData, error) {
 
 	var geographyTypeRegex = regexp.MustCompile(
@@ -784,8 +910,8 @@ func parseGeographyType(
 }
 
 func getRelationshipType(
-	tableData *builderrepo.TableMetadata,
-	relationship *builderrepo.RelationshipMetadata,
+	tableData *schemarepo.TableSchemaData,
+	relationship *schemarepo.RelationshipSchemaData,
 ) (relationshipType, error) {
 	if relationship.ParentTable == tableData.Name {
 		return RelationshipManyToOne, nil
@@ -802,7 +928,7 @@ func getRelationshipType(
 
 func relationshipExpansionColumnName(
 	relationshipType relationshipType,
-	relationship *builderrepo.RelationshipMetadata,
+	relationship *schemarepo.RelationshipSchemaData,
 ) (string, error) {
 	switch relationshipType {
 	case RelationshipManyToOne:
@@ -825,7 +951,7 @@ func relationshipExpansionColumnName(
 	}
 }
 
-func relationshipId(relationship *builderrepo.RelationshipMetadata) string {
+func relationshipId(relationship *schemarepo.RelationshipSchemaData) string {
 	return fmt.Sprintf(
 		"%s_%s_%s_%s",
 		relationship.ParentTable,

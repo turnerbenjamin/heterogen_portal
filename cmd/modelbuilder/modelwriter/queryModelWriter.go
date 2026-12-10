@@ -5,10 +5,11 @@ import (
 	"fmt"
 	"go/format"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/turnerbenjamin/heterogen_portal/cmd/modelbuilder/builderrepo"
-	"github.com/turnerbenjamin/heterogen_portal/cmd/modelbuilder/schemamodel"
+	"github.com/turnerbenjamin/heterogen_portal/tools/schemabuilder"
 )
 
 const (
@@ -28,13 +29,19 @@ const (
 
 type queryModelWriter struct {
 	path     string
-	metadata *schemamodel.Schema
+	metadata *schemabuilder.Schema
+	wtr      *writer
+}
+
+type resourceWriter struct {
+	metadata *schemabuilder.Schema
+	table    *schemabuilder.Table
 	wtr      *writer
 }
 
 func NewQueryModelWriter(
 	path string,
-	metadata *schemamodel.Schema,
+	metadata *schemabuilder.Schema,
 ) *queryModelWriter {
 	return &queryModelWriter{
 		path:     path,
@@ -44,52 +51,70 @@ func NewQueryModelWriter(
 }
 
 func (w *queryModelWriter) Write() error {
-	w.writePackageAndStaticTypeDefinitions()
-	w.wtr.NewLine()
+	resourceDir := fmt.Sprintf("%s/resources", w.path)
+	if err := os.MkdirAll(filepath.Dir(resourceDir), 0o755); err != nil {
+		return err
+	}
 
-	w.writeSchemaDefinition()
+	err := writeResourceHelpers(w.metadata, resourceDir)
+	if err != nil {
+		return err
+	}
 
 	for _, table := range w.metadata.TableData.Ordered {
-		w.wtr.NewLine()
+		rw := &resourceWriter{
+			metadata: w.metadata,
+			table:    table,
+			wtr:      &writer{sb: &strings.Builder{}},
+		}
 
-		w.writeResourceDefinition(table)
-		w.wtr.NewLine()
+		writeResourcePackageDefinition(rw.wtr, table)
 
-		w.writeTableMetadataDefinition(table)
-		w.wtr.NewLine()
+		rw.WriteTableModel(table)
+		rw.wtr.NewLine()
 
-		err := w.WriteTableModel(table)
+		rw.writeResourceStructs(table)
+		rw.wtr.NewLine()
+
+		if err := rw.WriteTableModelFuncs(table); err != nil {
+			return err
+		}
+
+		rw.writeResourceDataAndFuncs(table)
+		rw.wtr.NewLine()
+
+		if err = rw.WriteTableModelProjection(table); err != nil {
+			return err
+		}
+
+		raw := rw.wtr.String()
+		formatted, err := format.Source([]byte(raw))
 		if err != nil {
 			return err
 		}
-		w.wtr.NewLine()
 
-		if err = w.WriteTableModelProjection(table); err != nil {
+		resourcePath := fmt.Sprintf("%s/%s.go", resourceDir, table.Name)
+		err = os.WriteFile(resourcePath, formatted, 0644)
+		if err != nil {
 			return err
 		}
 	}
-
-	w.wtr.NewLine()
-	w.writeTableAccessStructs()
-
-	raw := w.wtr.String()
-	formatted, err := format.Source([]byte(raw))
-	if err != nil {
-		return err
-	}
-
-	err = os.WriteFile(w.path, formatted, 0644)
-	if err != nil {
-		return err
-	}
-
 	return nil
 }
 
-func (w *queryModelWriter) writePackageAndStaticTypeDefinitions() {
-	w.wtr.Write(`//GENERATED CODE
+func writeResourcePackageDefinition(wtr *writer, resource *schemabuilder.Table) {
+
+	doImportEnums := false
+	for _, col := range resource.ColumnData.Ordered {
+		if col.TypeData.QueryModelTypeIdentifier == schemabuilder.QueryModelTypeEnum {
+			doImportEnums = true
+			break
+		}
+	}
+
+	wtr.Write(`//GENERATED CODE
 // see cmd/modelbuilder/
-package model
+package resources
 
 import (
 	"bytes"
@@ -97,10 +122,183 @@ import (
 	"fmt"
 	"time"
 
-	mssql "github.com/microsoft/go-mssqldb"
+	 mssql "github.com/microsoft/go-mssqldb"
+`)
+
+	if doImportEnums {
+		wtr.Write(`"github.com/turnerbenjamin/heterogen_portal/internal/model/enums"`)
+	}
+
+	wtr.Write(`
+	"github.com/turnerbenjamin/querystack/querymodel"
+)
+`)
+}
+
+func writeResourceHelpers(
+	metadata *schemabuilder.Schema,
+	resourceDir string,
+) error {
+	wtr := &writer{&strings.Builder{}}
+	wtr.Write(`//GENERATED CODE
+// see cmd/modelbuilder/
+package resources
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+
 	"github.com/turnerbenjamin/querystack/querymodel"
 )
 
+type TableAccess uint8
+
+const (
+	TableAccessPublic TableAccess = iota
+	TableAccessProtected
+)
+
+type columnDefinition struct {
+	requiredAccess TableAccess
+	metadata       querymodel.ColumnMetadata
+}
+
+type views[T querymodel.Resource] struct {
+	public    T
+	protected T
+}
+`)
+
+	// Entity Views struct
+	wtr.WriteLine("type entityViews struct {")
+	for _, t := range metadata.TableData.Ordered {
+		wtr.WriteLine("%s views[*%s]", t.Identifiers.ModelPascal, t.Identifiers.ResourceType)
+	}
+	wtr.WriteLine("}")
+	wtr.NewLine()
+
+	wtr.WriteLine("var resources *entityViews = nil")
+	wtr.NewLine()
+
+	// Entity View Getter Functions
+	for _, t := range metadata.TableData.Ordered {
+		wtr.WriteLine("func (v entityViews) get%sView(accessLevel TableAccess) (querymodel.TypedResource[*%s], error) {", t.Identifiers.ModelPascal, t.Identifiers.ModelStruct)
+		wtr.WriteLine("switch accessLevel {")
+		wtr.WriteLine("case TableAccessPublic:")
+		wtr.WriteLine("return v.%s.public, nil", t.Identifiers.ModelPascal)
+		wtr.WriteLine("case TableAccessProtected:")
+		wtr.WriteLine("return v.%s.protected, nil", t.Identifiers.ModelPascal)
+		wtr.WriteLine("default:")
+		wtr.WriteLine("return nil, fmt.Errorf(\"unable to get %s view. Invalid access level received\")", t.PluralDisplayName)
+		wtr.WriteLine("}")
+		wtr.WriteLine("}")
+		wtr.NewLine()
+	}
+
+	// Generic Resource Getter
+	wtr.WriteLine("func GetResource(resourceName string, accessLevel TableAccess) (querymodel.Resource, error) {")
+	wtr.WriteLine("switch resourceName {")
+	for _, t := range metadata.TableData.Ordered {
+		wtr.WriteLine("case %s:", strLit(t.Name))
+		wtr.WriteLine("return Get%sResource(accessLevel)", t.Identifiers.ModelPascal)
+	}
+	wtr.WriteLine("default:")
+	wtr.WriteLine("return nil, fmt.Errorf(\"unable to get resource: unrecognised resource name '%%s'\", resourceName)")
+	wtr.WriteLine("}")
+	wtr.WriteLine("}")
+	wtr.NewLine()
+
+	// Typed Resource Getters
+	for _, t := range metadata.TableData.Ordered {
+		wtr.WriteLine("func Get%sResource(accessLevel TableAccess) (querymodel.TypedResource[*%s], error){", t.Identifiers.ModelPascal, t.Identifiers.ModelStruct)
+		wtr.WriteLine("if resources == nil{")
+		wtr.WriteLine("if err := initResources(); err != nil{")
+		wtr.WriteLine("return nil, err")
+		wtr.WriteLine("}")
+		wtr.WriteLine("}")
+
+		wtr.WriteLine("if accessLevel == TableAccessPublic{")
+		wtr.WriteLine("return resources.%s.public, nil", t.Identifiers.ModelPascal)
+		wtr.WriteLine("}")
+		wtr.NewLine()
+
+		wtr.WriteLine("if accessLevel == TableAccessProtected{")
+		wtr.WriteLine("return resources.%s.protected, nil", t.Identifiers.ModelPascal)
+		wtr.WriteLine("}")
+
+		wtr.WriteLine("return nil, fmt.Errorf(\"unable to get resource: invalid access level\")")
+
+		wtr.WriteLine("}")
+		wtr.NewLine()
+	}
+
+	// Resource initialiser
+	wtr.WriteLine("func initResources () error {")
+	wtr.WriteLine("var err error = nil")
+	wtr.WriteLine("resources = &entityViews{}")
+
+	// Resource initialiser: Define resource
+	for _, t := range metadata.TableData.Ordered {
+		wtr.NewLine()
+		wtr.WriteLine("// %s - Public Resource - Definition", t.Identifiers.ModelPascal)
+		wtr.WriteLine("resources.%s.public, err = %s(TableAccessPublic)", t.Identifiers.ModelPascal, t.Identifiers.ResourceGetter)
+		wtr.WriteLine("if err != nil{")
+		wtr.WriteLine("return err")
+		wtr.WriteLine("}")
+		wtr.WriteLine("resources.%s.public.metadata.Columns = buildColumns(%s, TableAccessPublic)", t.Identifiers.ModelPascal, t.Identifiers.ColumnDefinitionsVar)
+
+		wtr.NewLine()
+		wtr.WriteLine("// %s - Protected Resource - Definition", t.Identifiers.ModelPascal)
+		wtr.WriteLine("resources.%s.protected, err = %s(TableAccessProtected)", t.Identifiers.ModelPascal, t.Identifiers.ResourceGetter)
+		wtr.WriteLine("if err != nil{")
+		wtr.WriteLine("return err")
+		wtr.WriteLine("}")
+		wtr.WriteLine("resources.%s.protected.metadata.Columns = buildColumns(%s, TableAccessProtected)", t.Identifiers.ModelPascal, t.Identifiers.ColumnDefinitionsVar)
+	}
+
+	// Resource initialiser: Populate relationships
+	for _, t := range metadata.TableData.Ordered {
+		wtr.NewLine()
+		wtr.WriteLine("// %s - Public Resource - Relationships", t.Identifiers.ModelPascal)
+		wtr.WriteLine("resources.%s.public.metadata.Relationships, err = %s(resources, TableAccessPublic)", t.Identifiers.ModelPascal, t.Identifiers.RelationshipBuilder)
+		wtr.WriteLine("if err != nil{")
+		wtr.WriteLine("return err")
+		wtr.WriteLine("}")
+
+		wtr.NewLine()
+		wtr.WriteLine("// %s - Protected Resource - Relationships", t.Identifiers.ModelPascal)
+		wtr.WriteLine("resources.%s.protected.metadata.Relationships, err = %s(resources, TableAccessProtected)", t.Identifiers.ModelPascal, t.Identifiers.RelationshipBuilder)
+		wtr.WriteLine("if err != nil{")
+		wtr.WriteLine("return err")
+		wtr.WriteLine("}")
+	}
+
+	wtr.WriteLine("return nil")
+	wtr.WriteLine("}")
+
+	wtr.Write(`
+func buildColumns(columns []columnDefinition, accessLevel TableAccess) map[string]querymodel.ColumnMetadata {
+	cols := map[string]querymodel.ColumnMetadata{}
+	for _, col := range columns {
+		if accessLevel == TableAccessPublic && col.requiredAccess == TableAccessPublic {
+			cols[col.metadata.Name] = col.metadata
+			continue
+		}
+
+		if accessLevel == TableAccessProtected &&
+			(col.requiredAccess == TableAccessPublic ||
+				col.requiredAccess == TableAccessProtected) {
+			cols[col.metadata.Name] = col.metadata
+			continue
+		}
+	}
+	return cols
+}
+
+`)
+
+	wtr.Write(`
 // marshalProperty is a helper method to marshal an attribute and value to a json string buffer
 func marshalProperty(buf *bytes.Buffer, isFirst bool, columnName string, value any) error {
 	if !isFirst {
@@ -119,284 +317,383 @@ func marshalProperty(buf *bytes.Buffer, isFirst bool, columnName string, value a
 	buf.Write(v)
 	return nil
 }
+
 `)
-}
 
-func (w *queryModelWriter) writeSchemaDefinition() {
-	w.wtr.WriteLine("type schema struct{}")
-	w.wtr.NewLine()
-
-	w.wtr.WriteLine("func NewSchema() schema{")
-	w.wtr.WriteLine("return schema{}")
-	w.wtr.WriteLine("}")
-	w.wtr.NewLine()
-
-	w.wtr.WriteLine("func (s schema) GetResource(resourceName string) (querymodel.Resource, bool){")
-	w.wtr.WriteLine("switch resourceName{")
-
-	for _, t := range w.metadata.TableData.Ordered {
-		w.wtr.WriteLine("case \"%s\":", t.Name)
-		w.wtr.WriteLine("return %s{}, true", t.Identifiers.Resource)
-	}
-	w.wtr.WriteLine("default:")
-	w.wtr.WriteLine("return nil, false")
-
-	w.wtr.WriteLine("}")
-	w.wtr.WriteLine("}\n")
-	w.wtr.NewLine()
-}
-
-func (w *queryModelWriter) writeResourceDefinition(tableData *schemamodel.Table) {
-	// Write resource type
-	w.wtr.WriteLine("type %s struct{}", tableData.Identifiers.Resource)
-	w.wtr.NewLine()
-
-	// Write funcs
-	w.writeResourceGetMetadataFunc(tableData)
-	w.wtr.NewLine()
-
-	w.writeResourceInitProjectionFunc(tableData)
-	w.wtr.NewLine()
-
-	w.WriteResourceSliceFromJSONFunction(tableData)
-	w.wtr.NewLine()
-
-	w.WriteResourceTypedSliceFromJSONFunction(tableData)
-	w.wtr.NewLine()
-}
-
-func (w *queryModelWriter) writeResourceGetMetadataFunc(
-	tableData *schemamodel.Table,
-) {
-	w.wtr.WriteLine(
-		"func (r %s) GetMetadata() querymodel.TableMetadata {",
-		tableData.Identifiers.Resource,
-	)
-
-	w.wtr.WriteLine("return %s", tableData.Identifiers.MetadataVar)
-	w.wtr.WriteLine("}")
-}
-
-func (w *queryModelWriter) writeResourceInitProjectionFunc(
-	tableData *schemamodel.Table,
-) {
-	w.wtr.WriteLine(
-		"func (r %s) InitProjection() querymodel.Projection {",
-		tableData.Identifiers.Resource,
-	)
-	w.wtr.WriteLine("return new(%s)", tableData.Identifiers.Projection)
-	w.wtr.WriteLine("}")
-}
-
-func (w *queryModelWriter) WriteResourceSliceFromJSONFunction(
-	tableData *schemamodel.Table,
-) {
-	w.wtr.WriteLine(
-		"// SliceFromJSON unmarshals a json array of %s and returns it as a slice",
-		tableData.Name,
-	)
-
-	w.wtr.WriteLine("func (m %s) SliceFromJSON(", tableData.Identifiers.Resource)
-	w.wtr.WriteLine("  jsonData []byte,")
-	w.wtr.WriteLine("  projectionNode *querymodel.ProjectionNode,")
-	w.wtr.WriteLine(") ([]querymodel.TableModel, error) {")
-
-	w.wtr.WriteLine("if len(jsonData) == 0 {")
-	w.wtr.WriteLine("return []querymodel.TableModel{}, nil")
-	w.wtr.WriteLine("}")
-	w.wtr.NewLine()
-
-	w.wtr.WriteLine("var concreteSlice []*%s", tableData.Identifiers.ModelStruct)
-
-	w.wtr.WriteLine("if err := json.Unmarshal(jsonData, &concreteSlice); err != nil {")
-	w.wtr.WriteLine("return nil, err")
-	w.wtr.WriteLine("}")
-
-	w.wtr.WriteLine("result := make([]querymodel.TableModel, len(concreteSlice))")
-	w.wtr.NewLine()
-
-	w.wtr.WriteLine("for i := range concreteSlice {")
-	w.wtr.WriteLine("if err := concreteSlice[i].SetProjection(projectionNode); err != nil{")
-	w.wtr.WriteLine("return nil, err")
-	w.wtr.WriteLine("}")
-	w.wtr.WriteLine("result[i] = concreteSlice[i]")
-	w.wtr.WriteLine("}")
-
-	w.wtr.WriteLine("return result, nil")
-	w.wtr.WriteLine("}")
-}
-
-func (w *queryModelWriter) WriteResourceTypedSliceFromJSONFunction(
-	tableData *schemamodel.Table,
-) {
-	w.wtr.WriteLine(
-		"// TypedSliceFromJSON unmarshals a json array of %s and returns it as a slice\n",
-		tableData.Name,
-	)
-
-	w.wtr.WriteLine("func (m %s) TypedSliceFromJSON(", tableData.Identifiers.Resource)
-	w.wtr.WriteLine("  jsonData []byte,")
-	w.wtr.WriteLine("  projectionNode *querymodel.ProjectionNode,")
-	w.wtr.WriteLine(") ([]*%s, error) {", tableData.Identifiers.ModelStruct)
-
-	w.wtr.WriteLine("if len(jsonData) == 0 {")
-	w.wtr.WriteLine("return []*%s{}, nil", tableData.Identifiers.ModelStruct)
-	w.wtr.WriteLine("}")
-	w.wtr.NewLine()
-
-	w.wtr.WriteLine("var results []*%s", tableData.Identifiers.ModelStruct)
-	w.wtr.WriteLine("if err := json.Unmarshal(jsonData, &results); err != nil {")
-	w.wtr.WriteLine("return nil, err")
-	w.wtr.WriteLine("}")
-
-	w.wtr.WriteLine("for _, result := range results {")
-	w.wtr.WriteLine("if err := result.SetProjection(projectionNode); err != nil{")
-	w.wtr.WriteLine("return nil, err")
-	w.wtr.WriteLine("}")
-	w.wtr.WriteLine("}")
-
-	w.wtr.WriteLine("return results, nil")
-	w.wtr.WriteLine("}")
-}
-
-func (w *queryModelWriter) writeTableMetadataDefinition(
-	tableData *schemamodel.Table,
-) {
-	columnMapValue := buildColumnMap(tableData)
-	relationshipMapValue := w.buildRelationshipMap(tableData)
-
-	w.wtr.WriteLine(
-		"// %s contains the database metadata for the %s table.",
-		tableData.Identifiers.MetadataVar,
-		tableData.FullyQualifiedName,
-	)
-
-	w.wtr.WriteLine("var %s = querymodel.TableMetadata{", tableData.Identifiers.MetadataVar)
-	w.wtr.WriteLine("Name: %s,", strLit(tableData.Name))
-	w.wtr.WriteLine("FullyQualifiedName: %s,", strLit(tableData.FullyQualifiedName))
-
-	w.wtr.WriteLine("PrimaryKeyColumn: querymodel.ColumnMetadata{")
-	w.wtr.WriteLine("Name: %s,", strLit(tableData.ColumnData.PrimaryKey.Name))
-	w.wtr.WriteLine("Type: querymodel.%s,", tableData.ColumnData.PrimaryKey.TypeData.QueryModelTypeIdentifier)
-	w.wtr.WriteLine("},")
-
-	w.wtr.WriteLine("Columns: %s,", columnMapValue)
-	w.wtr.WriteLine("Relationships: %s,", relationshipMapValue)
-	w.wtr.WriteLine("}")
-	w.wtr.NewLine()
-}
-
-func buildColumnMap(tableData *schemamodel.Table) string {
-	colMapWtr := &writer{sb: &strings.Builder{}}
-
-	colMapWtr.WriteLine("map[string]querymodel.ColumnMetadata{")
-
-	for _, col := range tableData.ColumnData.Ordered {
-		colMapWtr.WriteLine("\"%s\": {", col.Name)
-		colMapWtr.WriteLine("Name: \"%s\",", col.Name)
-		colMapWtr.WriteLine("Type: querymodel.%s,", col.TypeData.QueryModelTypeIdentifier)
-		colMapWtr.WriteLine("},")
-	}
-	colMapWtr.Write("}")
-
-	return colMapWtr.String()
-}
-
-func (w *queryModelWriter) buildRelationshipMap(
-	tableData *schemamodel.Table,
-) string {
-	relMapWtr := &writer{sb: &strings.Builder{}}
-
-	relMapWtr.WriteLine("map[string]querymodel.RelationshipMetadata{")
-
-	for _, relationship := range tableData.RelationshipData.Ordered {
-		relMapWtr.WriteLine("%s: {", strLit(relationship.ColumnName))
-		relMapWtr.WriteLine("Id: %s,", strLit(relationship.Id))
-		relMapWtr.WriteLine("Type: %s,", strLit(string(relationship.Type)))
-		relMapWtr.WriteLine("ColumnName: %s,", strLit(relationship.ColumnName))
-		relMapWtr.WriteLine("ExpansionColumnName: %s,", strLit(relationship.ExpansionColumn.Name))
-		relMapWtr.WriteLine("From: %s{},", tableData.Identifiers.Resource)
-		relMapWtr.WriteLine("To: %s{},", relationship.RelatedTable.Identifiers.Resource)
-
-		relMapWtr.WriteLine("FromColumn: querymodel.ColumnMetadata{")
-		relMapWtr.WriteLine("  Name: %s,", strLit(relationship.Column.Name))
-		relMapWtr.WriteLine("  Type: querymodel.DbTypeString,")
-		relMapWtr.WriteLine("},")
-
-		relMapWtr.WriteLine("ToColumn: querymodel.ColumnMetadata{")
-		relMapWtr.WriteLine("  Name: %s,", strLit(relationship.RelatedColumn.Name))
-		relMapWtr.WriteLine("  Type: querymodel.DbTypeString,")
-		relMapWtr.WriteLine("},")
-
-		relMapWtr.WriteLine("},")
-	}
-	relMapWtr.Write("}")
-
-	return relMapWtr.String()
-}
-
-func (w *queryModelWriter) WriteTableModel(tableData *schemamodel.Table) error {
-	w.wtr.WriteLine(
-		"// %s represents a row from the %s table.",
-		tableData.Identifiers.ModelStruct,
-		tableData.FullyQualifiedName,
-	)
-	w.wtr.WriteLine("type %s struct {", tableData.Identifiers.ModelStruct)
-
-	// All cols, including virtual columns
-	for _, col := range tableData.ColumnData.All {
-		identifier := snakeToPascal(col.Name)
-		tag := fmt.Sprintf("`json:%s`", strLit(col.Name))
-		w.wtr.WriteLine("%s %s %s", identifier, col.TypeData.GoTypeIdentifier, tag)
-	}
-
-	// projection column
-	w.wtr.WriteLine("projection %s `json:\"-\"`", tableData.Identifiers.Projection)
-
-	w.wtr.WriteLine("}")
-	w.wtr.NewLine()
-
-	w.wtr.WriteLine(
-		"type %s []*%s",
-		tableData.Identifiers.CollectionType,
-		tableData.Identifiers.ModelStruct,
-	)
-	w.wtr.NewLine()
-
-	w.WriteSetProjectionFunction(tableData)
-	w.wtr.NewLine()
-
-	w.WriteModelMarshalJSONFunction(tableData)
-	w.wtr.NewLine()
-
-	w.WriteGetValueExpressionFunction(tableData)
-	w.wtr.NewLine()
-
-	w.WriteGetRelatedEntityFunction(tableData)
-	w.wtr.NewLine()
-
-	err := w.WriteGetValueExpressionPrivateFunction(tableData)
+	raw := wtr.String()
+	formatted, err := format.Source([]byte(raw))
 	if err != nil {
 		return err
 	}
 
-	w.wtr.NewLine()
-
-	w.WriteProjectionFunction(tableData)
+	fn := fmt.Sprintf("%s/resources_common.go", resourceDir)
+	err = os.WriteFile(fn, formatted, 0644)
+	if err != nil {
+		return err
+	}
 
 	return nil
 }
 
-func (w *queryModelWriter) WriteSetProjectionFunction(
-	tableData *schemamodel.Table,
+func (rw *resourceWriter) writeResourceDataAndFuncs(tableData *schemabuilder.Table) {
+	// Write column definitions
+	rw.wtr.NewLine()
+	rw.writeResourceColumnDefinitions(tableData)
+	rw.wtr.NewLine()
+
+	// Write relationship definitions
+	rw.writeResourceRelationshipDefinitions(tableData)
+	rw.wtr.NewLine()
+
+	// Write funcs
+	rw.writeResourceGetMetadataFunc(tableData)
+	rw.wtr.NewLine()
+
+	rw.writeResourceInitProjectionFunc(tableData)
+	rw.wtr.NewLine()
+
+	rw.WriteResourceSliceFromJSONFunction(tableData)
+	rw.wtr.NewLine()
+
+	rw.WriteResourceTypedSliceFromJSONFunction(tableData)
+	rw.wtr.NewLine()
+}
+
+func (rw *resourceWriter) writeResourceColumnDefinitions(
+	tableData *schemabuilder.Table,
+) {
+	// Write full definitions
+	rw.wtr.WriteLine("var %s = []columnDefinition{", tableData.Identifiers.ColumnDefinitionsVar)
+	for _, col := range tableData.ColumnData.Ordered {
+		a := ""
+		if col.ColumnAccessLevel == schemabuilder.ColumnAccessLevelPublic {
+			a = "TableAccessPublic"
+		}
+		if col.ColumnAccessLevel == schemabuilder.ColumnAccessLevelProtected {
+			a = "TableAccessProtected"
+		}
+		if a == "" {
+			continue
+		}
+
+		rw.wtr.WriteLine("{")
+		rw.wtr.WriteLine("requiredAccess: %s,", a)
+		rw.wtr.WriteLine("metadata: querymodel.ColumnMetadata{")
+		rw.wtr.WriteLine("Name: \"%s\",", col.Name)
+		rw.wtr.WriteLine("Type: querymodel.%s,", col.TypeData.QueryModelTypeIdentifier)
+		rw.wtr.WriteLine("},")
+		rw.wtr.WriteLine("},")
+	}
+	rw.wtr.WriteLine("}")
+}
+
+func (rw *resourceWriter) writeResourceRelationshipDefinitions(
+	tableData *schemabuilder.Table,
+) {
+	// Write public relationship set
+	rw.wtr.WriteLine("func %s(resources *entityViews, _ TableAccess) (map[string]querymodel.RelationshipMetadata, error){", tableData.Identifiers.RelationshipBuilder)
+	rw.wtr.WriteLine("o := map[string]querymodel.RelationshipMetadata{}")
+
+	for i, relationship := range tableData.RelationshipData.Ordered {
+		rw.wtr.NewLine()
+		toId := fmt.Sprintf("to%d", i)
+		rw.wtr.WriteLine("%s, err := resources.get%sView(TableAccessPublic)", toId, relationship.RelatedTable.Identifiers.ModelPascal)
+		rw.wtr.WriteLine("if err != nil{")
+		rw.wtr.WriteLine("return nil, err")
+		rw.wtr.WriteLine("}")
+		rw.wtr.NewLine()
+
+		rw.wtr.WriteLine("o[%s] = querymodel.RelationshipMetadata{", strLit(relationship.ColumnName))
+		rw.wtr.WriteLine("Id: %s,", strLit(relationship.Id))
+		rw.wtr.WriteLine("Type: %s,", strLit(string(relationship.Type)))
+		rw.wtr.WriteLine("ColumnName: %s,", strLit(relationship.ColumnName))
+		rw.wtr.WriteLine("ExpansionColumnName: %s,", strLit(relationship.ExpansionColumn.Name))
+		rw.wtr.WriteLine("To: %s,", toId)
+
+		rw.wtr.WriteLine("FromColumn: querymodel.ColumnMetadata{")
+		rw.wtr.WriteLine("  Name: %s,", strLit(relationship.Column.Name))
+		rw.wtr.WriteLine("  Type: querymodel.DbTypeString,")
+		rw.wtr.WriteLine("},")
+
+		rw.wtr.WriteLine("ToColumn: querymodel.ColumnMetadata{")
+		rw.wtr.WriteLine("  Name: %s,", strLit(relationship.RelatedColumn.Name))
+		rw.wtr.WriteLine("  Type: querymodel.DbTypeString,")
+		rw.wtr.WriteLine("},")
+
+		rw.wtr.WriteLine("}")
+	}
+	rw.wtr.WriteLine("return o, nil")
+	rw.wtr.WriteLine("}")
+	rw.wtr.NewLine()
+}
+
+func (rw *resourceWriter) writeResourceStructs(
+	tableData *schemabuilder.Table,
+) {
+	// Write type
+	rw.wtr.WriteLine("type %s struct{", tableData.Identifiers.ResourceType)
+	rw.wtr.WriteLine("metadata querymodel.TableMetadata")
+	rw.wtr.WriteLine("}")
+	rw.wtr.NewLine()
+
+	rw.wtr.WriteLine("func %s(accessLevel TableAccess) (*%s, error){", tableData.Identifiers.ResourceGetter, tableData.Identifiers.ResourceType)
+	rw.wtr.WriteLine("o := %s{}", tableData.Identifiers.ResourceType)
+
+	rw.wtr.WriteLine("src := %s", strLit(""))
+	rw.wtr.WriteLine("switch accessLevel{")
+	rw.wtr.WriteLine("case TableAccessPublic:")
+	rw.wtr.WriteLine("src = %s", strLit(tableData.Views.Public.FullyQualifiedName))
+	rw.wtr.WriteLine("case TableAccessProtected:")
+	if tableData.Views.Protected != nil {
+		rw.wtr.WriteLine("src = %s", strLit(tableData.Views.Protected.FullyQualifiedName))
+	} else {
+		rw.wtr.WriteLine("src = %s", strLit(tableData.Views.Public.FullyQualifiedName))
+	}
+
+	rw.wtr.WriteLine("default:")
+	rw.wtr.WriteLine("return nil, fmt.Errorf(\"unable to get resource: invalid access level\")")
+	rw.wtr.WriteLine("}")
+
+	rw.wtr.WriteLine("o.metadata = querymodel.TableMetadata{")
+	rw.wtr.WriteLine(" Name: %s,", strLit(tableData.Name))
+	rw.wtr.WriteLine(" Source: src,")
+	rw.wtr.WriteLine(" PrimaryKeyColumn: querymodel.ColumnMetadata{")
+	rw.wtr.WriteLine("  Name: %s,", strLit(tableData.ColumnData.PrimaryKey.Name))
+	rw.wtr.WriteLine("  Type: querymodel.%s,", tableData.ColumnData.PrimaryKey.TypeData.QueryModelTypeIdentifier)
+	rw.wtr.WriteLine(" },")
+	rw.wtr.WriteLine("}")
+	rw.wtr.WriteLine("return &o, nil")
+	rw.wtr.WriteLine("}")
+}
+
+func (rw *resourceWriter) writeResourceGetMetadataFunc(
+	tableData *schemabuilder.Table,
+) {
+	rw.wtr.WriteLine(
+		"func (r %s) GetMetadata() querymodel.TableMetadata {",
+		tableData.Identifiers.ResourceType,
+	)
+
+	rw.wtr.WriteLine("return r.metadata")
+	rw.wtr.WriteLine("}")
+}
+
+func (rw *resourceWriter) writeResourceInitProjectionFunc(
+	tableData *schemabuilder.Table,
+) {
+	rw.wtr.WriteLine(
+		"func (r %s) InitProjection() querymodel.Projection {",
+		tableData.Identifiers.ResourceType,
+	)
+	rw.wtr.WriteLine("return new(%s)", tableData.Identifiers.Projection)
+	rw.wtr.WriteLine("}")
+}
+
+func (rw *resourceWriter) WriteResourceSliceFromJSONFunction(
+	tableData *schemabuilder.Table,
+) {
+	rw.wtr.WriteLine(
+		"// SliceFromJSON unmarshals a json array of %s and returns it as a slice",
+		tableData.Name,
+	)
+
+	rw.wtr.WriteLine("func (m %s) SliceFromJSON(", tableData.Identifiers.ResourceType)
+	rw.wtr.WriteLine("  jsonData []byte,")
+	rw.wtr.WriteLine("  projectionNode *querymodel.ProjectionNode,")
+	rw.wtr.WriteLine(") ([]querymodel.TableModel, error) {")
+
+	rw.wtr.WriteLine("if len(jsonData) == 0 {")
+	rw.wtr.WriteLine("return []querymodel.TableModel{}, nil")
+	rw.wtr.WriteLine("}")
+	rw.wtr.NewLine()
+
+	rw.wtr.WriteLine("var concreteSlice []*%s", tableData.Identifiers.ModelStruct)
+
+	rw.wtr.WriteLine("if err := json.Unmarshal(jsonData, &concreteSlice); err != nil {")
+	rw.wtr.WriteLine("return nil, err")
+	rw.wtr.WriteLine("}")
+
+	rw.wtr.WriteLine("result := make([]querymodel.TableModel, len(concreteSlice))")
+	rw.wtr.NewLine()
+
+	rw.wtr.WriteLine("for i := range concreteSlice {")
+	rw.wtr.WriteLine("if err := concreteSlice[i].SetProjection(projectionNode); err != nil{")
+	rw.wtr.WriteLine("return nil, err")
+	rw.wtr.WriteLine("}")
+	rw.wtr.WriteLine("result[i] = concreteSlice[i]")
+	rw.wtr.WriteLine("}")
+
+	rw.wtr.WriteLine("return result, nil")
+	rw.wtr.WriteLine("}")
+}
+
+func (rw *resourceWriter) WriteResourceTypedSliceFromJSONFunction(
+	tableData *schemabuilder.Table,
+) {
+	rw.wtr.WriteLine(
+		"// TypedSliceFromJSON unmarshals a json array of %s and returns it as a slice",
+		tableData.Name,
+	)
+
+	rw.wtr.WriteLine("func (m %s) TypedSliceFromJSON(", tableData.Identifiers.ResourceType)
+	rw.wtr.WriteLine("  jsonData []byte,")
+	rw.wtr.WriteLine("  projectionNode *querymodel.ProjectionNode,")
+	rw.wtr.WriteLine(") ([]*%s, error) {", tableData.Identifiers.ModelStruct)
+
+	rw.wtr.WriteLine("if len(jsonData) == 0 {")
+	rw.wtr.WriteLine("return []*%s{}, nil", tableData.Identifiers.ModelStruct)
+	rw.wtr.WriteLine("}")
+	rw.wtr.NewLine()
+
+	rw.wtr.WriteLine("var results []*%s", tableData.Identifiers.ModelStruct)
+	rw.wtr.WriteLine("if err := json.Unmarshal(jsonData, &results); err != nil {")
+	rw.wtr.WriteLine("return nil, err")
+	rw.wtr.WriteLine("}")
+
+	rw.wtr.WriteLine("for _, result := range results {")
+	rw.wtr.WriteLine("if err := result.SetProjection(projectionNode); err != nil{")
+	rw.wtr.WriteLine("return nil, err")
+	rw.wtr.WriteLine("}")
+	rw.wtr.WriteLine("}")
+
+	rw.wtr.WriteLine("return results, nil")
+	rw.wtr.WriteLine("}")
+}
+
+func (rw *resourceWriter) WriteTableModel(tableData *schemabuilder.Table) {
+	rw.wtr.WriteLine(
+		"type %s []*%s",
+		tableData.Identifiers.CollectionType,
+		tableData.Identifiers.ModelStruct,
+	)
+	rw.wtr.NewLine()
+
+	rw.wtr.WriteLine(
+		"// %s represents a row from the %s table.",
+		tableData.Identifiers.ModelStruct,
+		tableData.FullyQualifiedName,
+	)
+	rw.wtr.WriteLine("type %s struct {", tableData.Identifiers.ModelStruct)
+
+	writeCol := func(col *schemabuilder.Column) {
+		identifier := snakeToPascal(col.Name)
+		tag := fmt.Sprintf("`json:%s`", strLit(col.Name))
+		typeNS := ""
+		if col.TypeData.QueryModelTypeIdentifier == schemabuilder.QueryModelTypeEnum {
+			typeNS = "enums."
+		}
+
+		rw.wtr.WriteLine(
+			"%s %s%s %s",
+			identifier,
+			typeNS,
+			col.TypeData.GoTypeIdentifier,
+			tag,
+		)
+	}
+
+	publicColumns := []*schemabuilder.Column{}
+	protectedColumns := []*schemabuilder.Column{}
+	expansionColumns := []*schemabuilder.Column{}
+	systemColumns := []*schemabuilder.Column{}
+
+	for _, col := range tableData.ColumnData.All {
+		if col.ColumnAccessLevel == schemabuilder.ColumnAccessLevelPublic {
+			publicColumns = append(publicColumns, col)
+			continue
+		}
+
+		if col.ColumnAccessLevel == schemabuilder.ColumnAccessLevelProtected {
+			protectedColumns = append(protectedColumns, col)
+			continue
+		}
+
+		if col.IsExpansionColumn {
+			expansionColumns = append(expansionColumns, col)
+			continue
+		}
+
+		systemColumns = append(systemColumns, col)
+	}
+
+	// Public cols
+	rw.wtr.WriteLine("// public")
+	for _, col := range publicColumns {
+		writeCol(col)
+	}
+
+	// Protected cols
+	if len(protectedColumns) > 0 {
+		rw.wtr.NewLine()
+		rw.wtr.WriteLine("// protected")
+		for _, col := range protectedColumns {
+			writeCol(col)
+		}
+	}
+
+	// Expansion cols
+	if len(expansionColumns) > 0 {
+		rw.wtr.NewLine()
+		rw.wtr.WriteLine("// expansion")
+		for _, col := range expansionColumns {
+			writeCol(col)
+		}
+	}
+
+	// System cols
+	if len(systemColumns) > 0 {
+		rw.wtr.NewLine()
+		rw.wtr.WriteLine("// system")
+		for _, col := range systemColumns {
+			writeCol(col)
+		}
+	}
+
+	// projection column
+	rw.wtr.NewLine()
+	rw.wtr.WriteLine("// projection")
+	rw.wtr.WriteLine("projection %s `json:\"-\"`", tableData.Identifiers.Projection)
+
+	rw.wtr.WriteLine("}")
+	rw.wtr.NewLine()
+
+}
+
+func (rw *resourceWriter) WriteTableModelFuncs(tableData *schemabuilder.Table) error {
+	rw.WriteSetProjectionFunction(tableData)
+	rw.wtr.NewLine()
+
+	rw.WriteModelMarshalJSONFunction(tableData)
+	rw.wtr.NewLine()
+
+	rw.WriteGetValueExpressionFunction(tableData)
+	rw.wtr.NewLine()
+
+	rw.WriteGetRelatedEntityFunction(tableData)
+	rw.wtr.NewLine()
+
+	err := rw.WriteGetValueExpressionPrivateFunction(tableData)
+	if err != nil {
+		return err
+	}
+
+	rw.wtr.NewLine()
+
+	rw.WriteProjectionFunction(tableData)
+
+	return nil
+}
+
+func (rw *resourceWriter) WriteSetProjectionFunction(
+	tableData *schemabuilder.Table,
 ) {
 	writeDocComment := func() {
-		w.wtr.WriteLine("// SetProjection sets a projection node and sets projection for itself and any")
-		w.wtr.WriteLine("// child nodes")
+		rw.wtr.WriteLine("// SetProjection sets a projection node and sets projection for itself and any")
+		rw.wtr.WriteLine("// child nodes")
 	}
 
 	writeSignature := func(receiverParam string, typeName string) {
-		w.wtr.WriteLine(
+		rw.wtr.WriteLine(
 			"func (%s %s) SetProjection(projectionNode *querymodel.ProjectionNode) error {",
 			receiverParam,
 			typeName,
@@ -404,17 +701,17 @@ func (w *queryModelWriter) WriteSetProjectionFunction(
 	}
 
 	writeProjectionCast := func() {
-		w.wtr.WriteLine("projection := projectionNode.Projection")
-		w.wtr.NewLine()
+		rw.wtr.WriteLine("projection := projectionNode.Projection")
+		rw.wtr.NewLine()
 
-		w.wtr.WriteLine("var typedProjection *%s", tableData.Identifiers.Projection)
-		w.wtr.WriteLine("switch p := projection.(type){")
-		w.wtr.WriteLine("case *%s:", tableData.Identifiers.Projection)
-		w.wtr.WriteLine("typedProjection = p")
-		w.wtr.WriteLine("default:")
-		w.wtr.WriteLine("return fmt.Errorf(\"unable to create new slice: invalid projection type received\")")
-		w.wtr.WriteLine("}")
-		w.wtr.NewLine()
+		rw.wtr.WriteLine("var typedProjection *%s", tableData.Identifiers.Projection)
+		rw.wtr.WriteLine("switch p := projection.(type){")
+		rw.wtr.WriteLine("case *%s:", tableData.Identifiers.Projection)
+		rw.wtr.WriteLine("typedProjection = p")
+		rw.wtr.WriteLine("default:")
+		rw.wtr.WriteLine("return fmt.Errorf(\"unable to create new slice: invalid projection type received\")")
+		rw.wtr.WriteLine("}")
+		rw.wtr.NewLine()
 	}
 
 	concreteSetterIdentifier := fmt.Sprintf("set%s", tableData.Identifiers.Projection)
@@ -425,8 +722,8 @@ func (w *queryModelWriter) WriteSetProjectionFunction(
 	writeDocComment()
 	writeSignature(receiverParam, "*"+tableData.Identifiers.ModelStruct)
 	writeProjectionCast()
-	w.wtr.WriteLine("return m.%s(*typedProjection, projectionNode.Children)", concreteSetterIdentifier)
-	w.wtr.WriteLine("}")
+	rw.wtr.WriteLine("return m.%s(*typedProjection, projectionNode.Children)", concreteSetterIdentifier)
+	rw.wtr.WriteLine("}")
 
 	// write typing function for model collection
 	receiverParam = "ms"
@@ -435,99 +732,98 @@ func (w *queryModelWriter) WriteSetProjectionFunction(
 	writeSignature(receiverParam, tableData.Identifiers.CollectionType)
 	writeProjectionCast()
 
-	w.wtr.WriteLine("for _, m := range ms{")
-	w.wtr.WriteLine(
+	rw.wtr.WriteLine("for _, m := range ms{")
+	rw.wtr.WriteLine(
 		"if err := m.%s(*typedProjection, projectionNode.Children); err != nil{",
 		concreteSetterIdentifier,
 	)
-	w.wtr.WriteLine("return err")
-	w.wtr.WriteLine("}")
-	w.wtr.WriteLine("}")
-	w.wtr.WriteLine("return nil")
-	w.wtr.WriteLine("}")
+	rw.wtr.WriteLine("return err")
+	rw.wtr.WriteLine("}")
+	rw.wtr.WriteLine("}")
+	rw.wtr.WriteLine("return nil")
+	rw.wtr.WriteLine("}")
 
 	// write concrete setter function
-	w.wtr.WriteLine(
+	rw.wtr.WriteLine(
 		"// %s sets a projection node and sets projection for itself and any",
 		concreteSetterIdentifier,
 	)
-	w.wtr.WriteLine("// child nodes")
+	rw.wtr.WriteLine("// child nodes")
 
-	w.wtr.WriteLine(
+	rw.wtr.WriteLine(
 		"func (m *%s) %s(",
 		tableData.Identifiers.ModelStruct,
 		concreteSetterIdentifier,
 	)
 
-	w.wtr.WriteLine("projection %s,", tableData.Identifiers.Projection)
-	w.wtr.WriteLine("childNodes map[string]*querymodel.ProjectionNode,")
-	w.wtr.WriteLine(") error {")
+	rw.wtr.WriteLine("projection %s,", tableData.Identifiers.Projection)
+	rw.wtr.WriteLine("childNodes map[string]*querymodel.ProjectionNode,")
+	rw.wtr.WriteLine(") error {")
 
-	w.wtr.WriteLine("m.projection = projection")
+	rw.wtr.WriteLine("m.projection = projection")
 	for _, r := range tableData.RelationshipData.Ordered {
-
-		w.wtr.WriteLine("if node, exists := childNodes[%s]; exists {", strLit(r.ExpansionColumn.Name))
-		w.wtr.WriteLine("if m.%s != nil {", r.ExpansionColumn.Identifiers.StructProperty)
-		w.wtr.WriteLine("if err := m.%s.SetProjection(node); err != nil{", r.ExpansionColumn.Identifiers.StructProperty)
-		w.wtr.WriteLine("return err")
-		w.wtr.WriteLine("}")
-		w.wtr.Write("}")
+		rw.wtr.WriteLine("if node, exists := childNodes[%s]; exists {", strLit(r.ExpansionColumn.Name))
+		rw.wtr.WriteLine("if m.%s != nil {", r.ExpansionColumn.Identifiers.StructProperty)
+		rw.wtr.WriteLine("if err := m.%s.SetProjection(node); err != nil{", r.ExpansionColumn.Identifiers.StructProperty)
+		rw.wtr.WriteLine("return err")
+		rw.wtr.WriteLine("}")
+		rw.wtr.Write("}")
 
 		if r.Type == "querymodel.RelationshipOneToMany" {
-			w.wtr.WriteLine("else{")
-			w.wtr.WriteLine(
+			rw.wtr.WriteLine("else{")
+			rw.wtr.WriteLine(
 				"m.%s = %s{}",
 				r.ExpansionColumn.Identifiers.StructProperty,
 				tableData.Identifiers.CollectionType,
 			)
-			w.wtr.WriteLine("}")
+			rw.wtr.WriteLine("}")
 		} else {
-			w.wtr.NewLine()
+			rw.wtr.NewLine()
 		}
-		w.wtr.WriteLine("}")
-		w.wtr.NewLine()
+		rw.wtr.WriteLine("}")
+		rw.wtr.NewLine()
 	}
 
-	w.wtr.WriteLine("return nil")
-	w.wtr.WriteLine("}")
-	w.wtr.NewLine()
+	rw.wtr.WriteLine("return nil")
+	rw.wtr.WriteLine("}")
+	rw.wtr.NewLine()
 }
 
-func (w *queryModelWriter) WriteModelMarshalJSONFunction(
-	tableData *schemamodel.Table,
+func (rw *resourceWriter) WriteModelMarshalJSONFunction(
+	tableData *schemabuilder.Table,
 ) {
-	w.wtr.WriteLine(
+	rw.wtr.WriteLine(
 		"// MarshalJSON marshals %s to a json string based on the projection",
 		tableData.Identifiers.ModelStruct,
 	)
-	w.wtr.WriteLine(
+	rw.wtr.WriteLine(
 		"func (m *%s) MarshalJSON() ([]byte, error) {",
 		tableData.Identifiers.ModelStruct,
 	)
 
-	w.wtr.WriteLine("var buf bytes.Buffer")
-	w.wtr.WriteLine("buf.WriteByte('{')")
-	w.wtr.NewLine()
+	rw.wtr.WriteLine("var buf bytes.Buffer")
+	rw.wtr.WriteLine("buf.WriteByte('{')")
+	rw.wtr.NewLine()
 
-	w.wtr.WriteLine("isFirst := true")
+	rw.wtr.WriteLine("isFirst := true")
 
-	writeColumn := func(isLastItem bool, column *schemamodel.Column) {
-		w.wtr.WriteLine("if m.projection.Has(%s) {", column.Identifiers.Projection)
-		w.wtr.WriteLine(
+	writeColumn := func(isLastItem bool, column *schemabuilder.Column) {
+		rw.wtr.WriteLine("if m.projection.Has(%s) {", column.Identifiers.Projection)
+		rw.wtr.WriteLine(
 			"err := marshalProperty(&buf, isFirst, %s, m.%s)",
 			strLit(column.Name),
 			column.Identifiers.StructProperty,
 		)
-		w.wtr.WriteLine("if err != nil {")
-		w.wtr.WriteLine("return nil, err")
-		w.wtr.WriteLine("}")
+		rw.wtr.WriteLine("if err != nil {")
+		rw.wtr.WriteLine("return nil, err")
+		rw.wtr.WriteLine("}")
 
 		if !isLastItem {
-			w.wtr.WriteLine("isFirst = false")
+			rw.wtr.WriteLine("isFirst = false")
 		}
 
-		w.wtr.WriteLine("}")
-		w.wtr.NewLine()
+		rw.wtr.WriteLine("}")
+		rw.wtr.NewLine()
 	}
 
 	colCount := len(tableData.ColumnData.All)
@@ -536,151 +832,151 @@ func (w *queryModelWriter) WriteModelMarshalJSONFunction(
 		writeColumn(isLastItem, column)
 	}
 
-	w.wtr.WriteLine("buf.WriteByte('}')")
-	w.wtr.WriteLine("return buf.Bytes(), nil")
-	w.wtr.WriteLine("}")
+	rw.wtr.WriteLine("buf.WriteByte('}')")
+	rw.wtr.WriteLine("return buf.Bytes(), nil")
+	rw.wtr.WriteLine("}")
 }
 
-func (w *queryModelWriter) WriteGetValueExpressionFunction(
-	tableData *schemamodel.Table,
+func (rw *resourceWriter) WriteGetValueExpressionFunction(
+	tableData *schemabuilder.Table,
 ) {
-	w.wtr.WriteLine("// GetValue returns the value from a given path")
+	rw.wtr.WriteLine("// GetValue returns the value from a given path")
 
-	w.wtr.WriteLine("func (m *%s) GetValue(", tableData.Identifiers.ModelStruct)
-	w.wtr.WriteLine(" v querymodel.ValueBuilder,")
-	w.wtr.WriteLine(" path []*querymodel.TraversalStep,")
-	w.wtr.WriteLine(" columnName string,")
-	w.wtr.WriteLine(") (querymodel.Value, error){")
+	rw.wtr.WriteLine("func (m *%s) GetValue(", tableData.Identifiers.ModelStruct)
+	rw.wtr.WriteLine(" v querymodel.ValueBuilder,")
+	rw.wtr.WriteLine(" path []*querymodel.TraversalStep,")
+	rw.wtr.WriteLine(" columnName string,")
+	rw.wtr.WriteLine(") (querymodel.Value, error){")
 
-	w.wtr.WriteLine("if len(path) > 0 {")
+	rw.wtr.WriteLine("if len(path) > 0 {")
 
 	if len(tableData.RelationshipData.ManyToOneRelationships) > 0 {
-		w.wtr.WriteLine("nextStep := path[0]")
-		w.wtr.WriteLine("nextEntity, nextEntityIsNil, err := m.getRelatedEntity(nextStep.Relationship)")
+		rw.wtr.WriteLine("nextStep := path[0]")
+		rw.wtr.WriteLine("nextEntity, nextEntityIsNil, err := m.getRelatedEntity(nextStep.Relationship)")
 
-		w.wtr.WriteLine("if err != nil {")
-		w.wtr.WriteLine("return nil, err")
-		w.wtr.WriteLine("}")
+		rw.wtr.WriteLine("if err != nil {")
+		rw.wtr.WriteLine("return nil, err")
+		rw.wtr.WriteLine("}")
 
-		w.wtr.WriteLine("if nextEntityIsNil{")
-		w.wtr.WriteLine("return v.Null(), nil")
-		w.wtr.WriteLine("}")
+		rw.wtr.WriteLine("if nextEntityIsNil{")
+		rw.wtr.WriteLine("return v.Null(), nil")
+		rw.wtr.WriteLine("}")
 
-		w.wtr.WriteLine("return nextEntity.GetValue(v, path[1:], columnName)")
+		rw.wtr.WriteLine("return nextEntity.GetValue(v, path[1:], columnName)")
 	} else {
-		w.wtr.WriteLine("return nil, fmt.Errorf(\"unable to get value: invalid path\")")
+		rw.wtr.WriteLine("return nil, fmt.Errorf(\"unable to get value: invalid path\")")
 	}
 
-	w.wtr.WriteLine("}")
+	rw.wtr.WriteLine("}")
 
-	w.wtr.WriteLine("val, err := m.getValue(columnName, v)")
-	w.wtr.WriteLine("if err != nil {")
-	w.wtr.WriteLine("return nil, err")
-	w.wtr.WriteLine("}")
+	rw.wtr.WriteLine("val, err := m.getValue(columnName, v)")
+	rw.wtr.WriteLine("if err != nil {")
+	rw.wtr.WriteLine("return nil, err")
+	rw.wtr.WriteLine("}")
 
-	w.wtr.WriteLine("if val == nil{")
-	w.wtr.WriteLine("return v.Null(), nil")
-	w.wtr.WriteLine("}")
+	rw.wtr.WriteLine("if val == nil{")
+	rw.wtr.WriteLine("return v.Null(), nil")
+	rw.wtr.WriteLine("}")
 
-	w.wtr.WriteLine("return val, nil")
-	w.wtr.WriteLine("}")
+	rw.wtr.WriteLine("return val, nil")
+	rw.wtr.WriteLine("}")
 }
 
-func (w *queryModelWriter) WriteGetRelatedEntityFunction(
-	tableData *schemamodel.Table,
+func (rw *resourceWriter) WriteGetRelatedEntityFunction(
+	tableData *schemabuilder.Table,
 ) {
 	if len(tableData.RelationshipData.ManyToOneRelationships) == 0 {
 		return
 	}
 
-	w.wtr.WriteLine("// getRelatedEntity returns the value from N:1/1:1 relationships as a TableModel")
-	w.wtr.WriteLine("// It will return an error for invalid relationships and relationship types")
+	rw.wtr.WriteLine("// getRelatedEntity returns the value from N:1/1:1 relationships as a TableModel")
+	rw.wtr.WriteLine("// It will return an error for invalid relationships and relationship types")
 
-	w.wtr.WriteLine("func (m *%s) getRelatedEntity(", tableData.Identifiers.ModelStruct)
-	w.wtr.WriteLine(" relationship querymodel.RelationshipMetadata,")
-	w.wtr.WriteLine(") (querymodel.TableModel, bool, error) {")
+	rw.wtr.WriteLine("func (m *%s) getRelatedEntity(", tableData.Identifiers.ModelStruct)
+	rw.wtr.WriteLine(" relationship querymodel.RelationshipMetadata,")
+	rw.wtr.WriteLine(") (querymodel.TableModel, bool, error) {")
 
-	w.wtr.WriteLine("switch relationship.Id {")
+	rw.wtr.WriteLine("switch relationship.Id {")
 	for _, relationship := range tableData.RelationshipData.ManyToOneRelationships {
-		w.wtr.WriteLine("case %s:", strLit(relationship.Id))
-		w.wtr.WriteLine("v := m.%s", snakeToPascal(relationship.ExpansionColumn.Name))
-		w.wtr.WriteLine("return v, v == nil, nil")
+		rw.wtr.WriteLine("case %s:", strLit(relationship.Id))
+		rw.wtr.WriteLine("v := m.%s", snakeToPascal(relationship.ExpansionColumn.Name))
+		rw.wtr.WriteLine("return v, v == nil, nil")
 	}
 
-	w.wtr.WriteLine("default:")
-	w.wtr.WriteLine("return nil, true, fmt.Errorf(")
-	w.wtr.WriteLine("  \"unable to get related entity: unsupported relationship '%%s'\",")
-	w.wtr.WriteLine(" relationship.Id,")
-	w.wtr.WriteLine(")")
-	w.wtr.WriteLine("}")
-	w.wtr.WriteLine("}")
+	rw.wtr.WriteLine("default:")
+	rw.wtr.WriteLine("return nil, true, fmt.Errorf(")
+	rw.wtr.WriteLine("  \"unable to get related entity: unsupported relationship '%%s'\",")
+	rw.wtr.WriteLine(" relationship.Id,")
+	rw.wtr.WriteLine(")")
+	rw.wtr.WriteLine("}")
+	rw.wtr.WriteLine("}")
 }
 
-func (w *queryModelWriter) WriteGetValueExpressionPrivateFunction(
-	tableData *schemamodel.Table,
+func (rw *resourceWriter) WriteGetValueExpressionPrivateFunction(
+	tableData *schemabuilder.Table,
 ) error {
-	w.wtr.WriteLine("// getValue returns the value from a given column")
+	rw.wtr.WriteLine("// getValue returns the value from a given column")
 
-	w.wtr.WriteLine("func (m *%s) getValue(", tableData.Identifiers.ModelStruct)
-	w.wtr.WriteLine("  columnName string,")
-	w.wtr.WriteLine("  v querymodel.ValueBuilder,")
-	w.wtr.WriteLine(") (querymodel.Value, error) {")
+	rw.wtr.WriteLine("func (m *%s) getValue(", tableData.Identifiers.ModelStruct)
+	rw.wtr.WriteLine("  columnName string,")
+	rw.wtr.WriteLine("  v querymodel.ValueBuilder,")
+	rw.wtr.WriteLine(") (querymodel.Value, error) {")
 
-	w.wtr.WriteLine("switch columnName{")
+	rw.wtr.WriteLine("switch columnName{")
 	for _, column := range tableData.ColumnData.Ordered {
-		valueExpression, err := w.buildGetValueExpression(column)
+		valueExpression, err := rw.buildGetValueExpression(column)
 		if err != nil {
 			return err
 		}
 
-		w.wtr.WriteLine("case %s:", strLit(column.Name))
-		w.wtr.WriteLine("%s", valueExpression)
+		rw.wtr.WriteLine("case %s:", strLit(column.Name))
+		rw.wtr.WriteLine("%s", valueExpression)
 	}
 
-	w.wtr.WriteLine("default:")
-	w.wtr.WriteLine("return nil, fmt.Errorf(\"unsupported column: '%%s'\", columnName)")
-	w.wtr.WriteLine("}")
-	w.wtr.WriteLine("}")
+	rw.wtr.WriteLine("default:")
+	rw.wtr.WriteLine("return nil, fmt.Errorf(\"unsupported column: '%%s'\", columnName)")
+	rw.wtr.WriteLine("}")
+	rw.wtr.WriteLine("}")
 
 	return nil
 }
 
-func (w *queryModelWriter) WriteProjectionFunction(
-	tableData *schemamodel.Table,
+func (rw *resourceWriter) WriteProjectionFunction(
+	tableData *schemabuilder.Table,
 ) {
-	w.wtr.WriteLine("// Project adds a column to the model's projection set")
+	rw.wtr.WriteLine("// Project adds a column to the model's projection set")
 
-	w.wtr.WriteLine(
+	rw.wtr.WriteLine(
 		"func (m *%s) Project(columnName string) error {",
 		tableData.Identifiers.ModelStruct,
 	)
-	w.wtr.WriteLine("return (&m.projection).Add(columnName)")
-	w.wtr.WriteLine("}")
+	rw.wtr.WriteLine("return (&m.projection).Add(columnName)")
+	rw.wtr.WriteLine("}")
 }
 
-func (w *queryModelWriter) buildGetValueExpression(columnData *schemamodel.Column) (string, error) {
+func (rw *resourceWriter) buildGetValueExpression(columnData *schemabuilder.Column) (string, error) {
 	columnIdentifier := snakeToPascal(columnData.Name)
 
 	switch columnData.TypeData.AppType.(type) {
-	case schemamodel.AppColTypeEnum:
+	case schemabuilder.AppColTypeEnum:
 		return fmt.Sprintf("return v.Int(int64(m.%s)), nil", columnIdentifier), nil
 	}
 
 	switch columnData.TypeData.GoTypeIdentifier {
 
-	case schemamodel.GoColTypeId:
+	case schemabuilder.GoColTypeId:
 		return fmt.Sprintf("return v.String(m.%s.String()), nil", columnIdentifier), nil
 
-	case schemamodel.GoColTypeString:
+	case schemabuilder.GoColTypeString:
 		return fmt.Sprintf("return v.String(m.%s), nil", columnIdentifier), nil
 
-	case schemamodel.GoColTypeInt64:
+	case schemabuilder.GoColTypeInt64:
 		return fmt.Sprintf("return v.Int(m.%s), nil", columnIdentifier), nil
 
-	case schemamodel.GoColTypeTime:
+	case schemabuilder.GoColTypeTime:
 		return fmt.Sprintf("return v.DateTime(*m.%s), nil", columnIdentifier), nil
 
-	case schemamodel.GoColTypePoint:
+	case schemabuilder.GoColTypePoint:
 		return fmt.Sprintf(
 			"return v.Point(m.%s.Coordinates[0], m.%s.Coordinates[1]), nil",
 			columnIdentifier,
@@ -730,164 +1026,74 @@ func (p BusinessesProjection) Has(columnName string) bool {
 	}
 }
 
-func (w *queryModelWriter) WriteTableModelProjection(
-	tableData *schemamodel.Table,
+func (rw *resourceWriter) WriteTableModelProjection(
+	tableData *schemabuilder.Table,
 ) error {
 	if len(tableData.ColumnData.All) > 64 {
 		return fmt.Errorf("model writer currently only supports tables with up to 64 columns")
 	}
 
 	// Write the type
-	w.wtr.WriteLine(
+	rw.wtr.WriteLine(
 		"// %s represents column projection for the %s table.",
 		tableData.Identifiers.Projection,
 		tableData.Name,
 	)
-	w.wtr.WriteLine("type %s uint64", tableData.Identifiers.Projection)
-	w.wtr.NewLine()
+	rw.wtr.WriteLine("type %s uint64", tableData.Identifiers.Projection)
+	rw.wtr.NewLine()
 
 	// Write the constants
-	w.wtr.WriteLine("const (")
+	rw.wtr.WriteLine("const (")
 	for i, col := range tableData.ColumnData.All {
 		if i == 0 {
-			w.wtr.WriteLine(
+			rw.wtr.WriteLine(
 				"%s %s = 1 << iota",
 				col.Identifiers.Projection,
 				tableData.Identifiers.Projection,
 			)
 		} else {
-			w.wtr.WriteLine("%s", col.Identifiers.Projection)
+			rw.wtr.WriteLine("%s", col.Identifiers.Projection)
 		}
 	}
 
-	w.wtr.WriteLine(")")
-	w.wtr.NewLine()
+	rw.wtr.WriteLine(")")
+	rw.wtr.NewLine()
 
 	//Write setter
-	w.wtr.WriteLine("// Add includes a given column within the projection")
+	rw.wtr.WriteLine("// Add includes a given column within the projection")
 
-	w.wtr.WriteLine("func (p *%s) Add(columnName string) error {", tableData.Identifiers.Projection)
+	rw.wtr.WriteLine("func (p *%s) Add(columnName string) error {", tableData.Identifiers.Projection)
 
-	w.wtr.WriteLine("switch columnName{")
+	rw.wtr.WriteLine("switch columnName{")
 	for _, column := range tableData.ColumnData.All {
-		w.wtr.WriteLine("case %s:", strLit(column.Name))
-		w.wtr.WriteLine("*p |= %s", column.Identifiers.Projection)
+		rw.wtr.WriteLine("case %s:", strLit(column.Name))
+		rw.wtr.WriteLine("*p |= %s", column.Identifiers.Projection)
 	}
 
-	w.wtr.WriteLine("default:")
-	w.wtr.WriteLine("return fmt.Errorf(\"unsupported column: '%%s'\", columnName)")
-	w.wtr.WriteLine("}")
-	w.wtr.WriteLine("return nil")
-	w.wtr.WriteLine("}")
-	w.wtr.NewLine()
+	rw.wtr.WriteLine("default:")
+	rw.wtr.WriteLine("return fmt.Errorf(\"unsupported column: '%%s'\", columnName)")
+	rw.wtr.WriteLine("}")
+	rw.wtr.WriteLine("return nil")
+	rw.wtr.WriteLine("}")
+	rw.wtr.NewLine()
 
-	w.wtr.WriteLine("// Has is used to determine if a given column is in a projection")
+	rw.wtr.WriteLine("// Has is used to determine if a given column is in a projection")
 
-	w.wtr.WriteLine(
+	rw.wtr.WriteLine(
 		"func (p %s) Has(projection %s) bool {",
 		tableData.Identifiers.Projection,
 		tableData.Identifiers.Projection,
 	)
-	w.wtr.WriteLine("return p&projection != 0")
-	w.wtr.WriteLine("}")
-	w.wtr.NewLine()
+	rw.wtr.WriteLine("return p&projection != 0")
+	rw.wtr.WriteLine("}")
+	rw.wtr.NewLine()
 
 	// WRITE IS EMPTY
-	w.wtr.WriteLine("// IsEmpty is used to determine if there are no projections")
-	w.wtr.WriteLine("func (p %s) IsEmpty() bool {", tableData.Identifiers.Projection)
-	w.wtr.WriteLine("return p == 0")
-	w.wtr.WriteLine("}")
-	w.wtr.NewLine()
+	rw.wtr.WriteLine("// IsEmpty is used to determine if there are no projections")
+	rw.wtr.WriteLine("func (p %s) IsEmpty() bool {", tableData.Identifiers.Projection)
+	rw.wtr.WriteLine("return p == 0")
+	rw.wtr.WriteLine("}")
+	rw.wtr.NewLine()
 
 	return nil
-}
-
-func (w *queryModelWriter) writeTableAccessStructs() {
-	// Database Access Policy
-	w.wtr.WriteLine("// AccessPolicy defines the access policy for the database")
-
-	w.wtr.WriteLine("type DatabaseAccessPolicy struct {")
-	for _, t := range w.metadata.TableData.Ordered {
-		w.wtr.WriteLine("%s *%s", t.Identifiers.AccessPolicyName, t.Identifiers.AccessPolicyName)
-	}
-	w.wtr.WriteLine("}")
-	w.wtr.NewLine()
-
-	// Table access policy getter
-	w.wtr.WriteLine("// GetTableAccessPolicy returns an access policy for a given table for nil")
-	w.wtr.WriteLine("// if the table does not exist")
-
-	w.wtr.WriteLine("func (p *DatabaseAccessPolicy) GetTableAccessPolicy(")
-	w.wtr.WriteLine("  tableName string,")
-	w.wtr.WriteLine(") (querymodel.TableAccessPolicy, bool) {")
-
-	w.wtr.WriteLine("switch tableName {")
-
-	for _, t := range w.metadata.TableData.Ordered {
-		w.wtr.WriteLine("case %s:", strLit(t.Name))
-		w.wtr.WriteLine("return p.%s, true", t.Identifiers.AccessPolicyName)
-	}
-	w.wtr.WriteLine("default:")
-	w.wtr.WriteLine("return nil, false")
-	w.wtr.WriteLine("}")
-	w.wtr.WriteLine("}")
-	w.wtr.NewLine()
-
-	// Individual Table Access Policy struct definitions
-	for i, t := range w.metadata.TableData.Ordered {
-		if i != 0 {
-			w.wtr.NewLine()
-		}
-		w.writeTableAccessStruct(t)
-	}
-}
-
-func (w *queryModelWriter) writeTableAccessStruct(t *schemamodel.Table) {
-	// Access Policy Struct
-	w.wtr.WriteLine(
-		"// %s defines an access policy for the %s table",
-		t.Identifiers.AccessPolicyName,
-		t.Name,
-	)
-
-	w.wtr.WriteLine("type %s struct {", t.Identifiers.AccessPolicyName)
-	w.wtr.WriteLine("UserCanAccess bool")
-	for _, c := range t.ColumnData.Ordered {
-		w.wtr.WriteLine("%s bool", snakeToPascal(c.Name))
-	}
-	w.wtr.WriteLine("}")
-	w.wtr.NewLine()
-
-	// Can Access
-	w.wtr.WriteLine("// CanAccess defines, at the table level, if a user can perform any")
-	w.wtr.WriteLine("// operations on the %s table. Specific column access policies can restrict", t.Name)
-	w.wtr.WriteLine("// access given but cannot override access denied")
-
-	w.wtr.WriteLine("func (p *%s) CanAccess() bool {", t.Identifiers.AccessPolicyName)
-	w.wtr.WriteLine("return p.UserCanAccess")
-	w.wtr.WriteLine("}")
-	w.wtr.NewLine()
-
-	// GetColumn
-	w.wtr.WriteLine("// CanAccessColumn returns true if a column can be accessed else false. An error")
-	w.wtr.WriteLine("// is returned if the column does not exist on the table")
-
-	w.wtr.WriteLine("func (p *%s) CanAccessColumn(", t.Identifiers.AccessPolicyName)
-	w.wtr.WriteLine("  columnName string,")
-	w.wtr.WriteLine(") (bool, error) {")
-
-	w.wtr.WriteLine("switch columnName {")
-	for _, c := range t.ColumnData.Ordered {
-		w.wtr.WriteLine("case %s:", strLit(c.Name))
-		w.wtr.WriteLine("return p.%s, nil", snakeToPascal(c.Name))
-	}
-	w.wtr.WriteLine("default:")
-	w.wtr.WriteLine("return false, fmt.Errorf(")
-	w.wtr.WriteLine("  \"column %%s does not exists on the %s table\",", t.Name)
-	w.wtr.WriteLine("  columnName,")
-	w.wtr.WriteLine(")")
-	w.wtr.WriteLine("}")
-	w.wtr.WriteLine("}")
-	w.wtr.NewLine()
-
 }

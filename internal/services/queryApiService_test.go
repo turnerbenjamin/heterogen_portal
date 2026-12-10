@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/turnerbenjamin/heterogen_portal/internal/accesspolicies"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/resources"
 	"github.com/turnerbenjamin/querystack"
 	"github.com/turnerbenjamin/querystack/querymodel"
 )
@@ -15,6 +15,7 @@ import (
 func TestNewQueryApiService_ShouldConfigureTheExecutorFactoryCorrectly(t *testing.T) {
 	repo := NewMockRepository(t)
 	paginationTokenSigner := NewMockPayloadSigner(t)
+	resourceStore := NewMockResourceStore(t)
 	paginationTokenSecret := []byte("super-secret")
 	f := &mockQueryExecutorFactory{
 		t:             t,
@@ -23,6 +24,7 @@ func TestNewQueryApiService_ShouldConfigureTheExecutorFactoryCorrectly(t *testin
 
 	_, err := NewQueryApiService(
 		repo,
+		resourceStore,
 		f.builder,
 		paginationTokenSigner,
 		paginationTokenSecret,
@@ -31,7 +33,6 @@ func TestNewQueryApiService_ShouldConfigureTheExecutorFactoryCorrectly(t *testin
 	require.NoError(t, err)
 
 	assert.Equal(t, repo, f.repository)
-	assert.Equal(t, schema, f.schema)
 	assert.Equal(t, paginationTokenSigner, f.paginationtokenSigner)
 	assert.Equal(t, paginationTokenSecret, f.paginationTokenSecret)
 	assert.Equal(t, querymodel.SqlFlavorAzureSql, f.sqlFlavor)
@@ -43,6 +44,7 @@ func TestNewQueryApiService_ShouldConfigureTheExecutorFactoryCorrectly(t *testin
 func TestNewQueryApiService_ShouldReturnErrorsReturnedFromTheQueryExecutorFactory(t *testing.T) {
 	repo := NewMockRepository(t)
 	paginationTokenSigner := NewMockPayloadSigner(t)
+	resourceStore := NewMockResourceStore(t)
 	paginationTokenSecret := []byte("super-secret")
 
 	expectedErr := errors.New("query executor factory err")
@@ -55,6 +57,7 @@ func TestNewQueryApiService_ShouldReturnErrorsReturnedFromTheQueryExecutorFactor
 
 	_, err := NewQueryApiService(
 		repo,
+		resourceStore,
 		f.builder,
 		paginationTokenSigner,
 		paginationTokenSecret,
@@ -63,12 +66,19 @@ func TestNewQueryApiService_ShouldReturnErrorsReturnedFromTheQueryExecutorFactor
 	require.EqualError(t, err, expectedErr.Error())
 }
 
-func TestExecuteQuery_ShouldCallQueryExecutorWithTheAnonymousAccessPolicyAndReturnTheResults(t *testing.T) {
+func TestExecuteQuery_ShouldCallQueryExecutorAndReturnTheResults(t *testing.T) {
 	qe := NewMockQueryExecutor(t)
+	resourceName := "test_resource_name"
 
 	ctx := context.TODO()
-	resource := "test-resource"
+	resource := NewMockResource(t)
 	queryString := "test-query-string"
+
+	resourceStore := NewMockResourceStore(t)
+	resourceStore.
+		EXPECT().
+		GetResource(resourceName, resources.TableAccessPublic).
+		Return(resource, nil)
 
 	expectedResults := &querymodel.ExecuteResult{}
 	qe.
@@ -76,26 +86,57 @@ func TestExecuteQuery_ShouldCallQueryExecutorWithTheAnonymousAccessPolicyAndRetu
 		Execute(
 			ctx,
 			resource,
-			accesspolicies.AnonymousAccessPolicy,
 			queryString,
 		).
 		Return(expectedResults, nil)
 
 	s := QueryApiService{
+		resourceStore: resourceStore,
 		queryExecutor: qe,
 	}
-	r, err := s.ExecuteQuery(ctx, resource, queryString)
+	r, err := s.ExecuteQuery(ctx, resourceName, queryString)
 
 	require.NoError(t, err)
 	assert.Equal(t, expectedResults, r)
 }
 
+func TestExecuteQuery_ShouldHandleErrorsReturnedByTheResourceStore(t *testing.T) {
+	qe := NewMockQueryExecutor(t)
+	resourceName := "test_resource_name"
+
+	expectedErr := errors.New("query executor error")
+	ctx := context.TODO()
+	queryString := "test-query-string"
+
+	resourceStore := NewMockResourceStore(t)
+	resourceStore.
+		EXPECT().
+		GetResource(resourceName, resources.TableAccessPublic).
+		Return(nil, expectedErr)
+
+	s := QueryApiService{
+		resourceStore: resourceStore,
+		queryExecutor: qe,
+	}
+	r, err := s.ExecuteQuery(ctx, resourceName, queryString)
+
+	require.Nil(t, r)
+	assert.EqualError(t, err, expectedErr.Error())
+}
+
 func TestExecuteQuery_ShouldReturnErrorsFromTheQueryExecutor(t *testing.T) {
 	qe := NewMockQueryExecutor(t)
+	resourceName := "test_resource_name"
 
 	ctx := context.TODO()
-	resource := "test-resource"
+	resource := NewMockResource(t)
 	queryString := "test-query-string"
+
+	resourceStore := NewMockResourceStore(t)
+	resourceStore.
+		EXPECT().
+		GetResource(resourceName, resources.TableAccessPublic).
+		Return(resource, nil)
 
 	expectedErr := errors.New("query executor error")
 	qe.
@@ -103,15 +144,15 @@ func TestExecuteQuery_ShouldReturnErrorsFromTheQueryExecutor(t *testing.T) {
 		Execute(
 			ctx,
 			resource,
-			accesspolicies.AnonymousAccessPolicy,
 			queryString,
 		).
 		Return(nil, expectedErr)
 
 	s := QueryApiService{
+		resourceStore: resourceStore,
 		queryExecutor: qe,
 	}
-	r, err := s.ExecuteQuery(ctx, resource, queryString)
+	r, err := s.ExecuteQuery(ctx, resourceName, queryString)
 
 	require.Nil(t, r)
 	assert.EqualError(t, err, expectedErr.Error())
@@ -124,7 +165,6 @@ type mockQueryExecutorFactory struct {
 	builderErr error
 
 	repository            querymodel.Repository
-	schema                querymodel.Schema
 	paginationtokenSigner querymodel.PayloadSigner
 	paginationTokenSecret []byte
 	sqlFlavor             querymodel.SqlFlavour
@@ -133,7 +173,6 @@ type mockQueryExecutorFactory struct {
 
 func (f *mockQueryExecutorFactory) builder(
 	repository querymodel.Repository,
-	schema querymodel.Schema,
 	paginationTokenSigner querymodel.PayloadSigner,
 	paginationTokenSecret []byte,
 	sqlFlavor querymodel.SqlFlavour,
@@ -143,10 +182,6 @@ func (f *mockQueryExecutorFactory) builder(
 
 	if repository != nil {
 		f.repository = repository
-	}
-
-	if schema != nil {
-		f.schema = schema
 	}
 
 	if paginationTokenSigner != nil {

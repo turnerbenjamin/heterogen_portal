@@ -9,6 +9,7 @@ import (
 
 	"github.com/turnerbenjamin/heterogen_portal/internal/etc"
 	"github.com/turnerbenjamin/heterogen_portal/internal/model"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/resources"
 	"github.com/turnerbenjamin/heterogen_portal/internal/tables"
 	"github.com/turnerbenjamin/heterogen_portal/internal/templates"
 	"github.com/turnerbenjamin/querystack/querymodel"
@@ -18,16 +19,16 @@ type BusinessesService interface {
 	ExecuteQuery(
 		ctx context.Context,
 		queryString string,
-	) (*querymodel.TypedExecuteResult[*model.BusinessesModel], error)
+	) (*querymodel.TypedExecuteResult[*resources.BusinessesModel], error)
 }
 
 type BusinessesHandler struct {
 	templateStore     TemplateStore
 	businessesService BusinessesService
 
-	TableDefinition model.TableDefinition[*model.BusinessesModel]
+	TableDefinition model.TableDefinition[*resources.BusinessesModel]
 
-	defaultSelect tables.SelectQuery[*model.BusinessesModel]
+	defaultSelect tables.SelectQuery[*resources.BusinessesModel]
 }
 
 func NewBusinessesHandler(
@@ -40,7 +41,7 @@ func NewBusinessesHandler(
 
 		TableDefinition: model.BusinessesTable,
 
-		defaultSelect: tables.BuildSelectQuery([]model.TableColumn[*model.BusinessesModel]{
+		defaultSelect: tables.BuildSelectQuery([]model.TableColumn[*resources.BusinessesModel]{
 			model.BusinessesTradingNameColumn,
 			model.BusinessesReferenceColumn,
 			model.BusinessesBusinessTypeColumn,

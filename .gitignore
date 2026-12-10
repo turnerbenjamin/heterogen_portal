@@ -44,4 +44,5 @@ _notes
 *.out
 **/_*
 _*/
+**/bin/
 cmd/static/icons

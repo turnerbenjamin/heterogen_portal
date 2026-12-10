@@ -11,7 +11,7 @@ import (
 
 	mock "github.com/stretchr/testify/mock"
 	"github.com/turnerbenjamin/heterogen_portal/internal/etc"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/resources"
 	"github.com/turnerbenjamin/heterogen_portal/internal/services"
 	"github.com/turnerbenjamin/heterogen_portal/internal/tables"
 	"github.com/turnerbenjamin/heterogen_portal/internal/templates"
@@ -46,23 +46,23 @@ func (_m *MockBusinessesService) EXPECT() *MockBusinessesService_Expecter {
 }
 
 // ExecuteQuery provides a mock function for the type MockBusinessesService
-func (_mock *MockBusinessesService) ExecuteQuery(ctx context.Context, queryString string) (*querymodel.TypedExecuteResult[*model.BusinessesModel], error) {
+func (_mock *MockBusinessesService) ExecuteQuery(ctx context.Context, queryString string) (*querymodel.TypedExecuteResult[*resources.BusinessesModel], error) {
 	ret := _mock.Called(ctx, queryString)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ExecuteQuery")
 	}
 
-	var r0 *querymodel.TypedExecuteResult[*model.BusinessesModel]
+	var r0 *querymodel.TypedExecuteResult[*resources.BusinessesModel]
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (*querymodel.TypedExecuteResult[*model.BusinessesModel], error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (*querymodel.TypedExecuteResult[*resources.BusinessesModel], error)); ok {
 		return returnFunc(ctx, queryString)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) *querymodel.TypedExecuteResult[*model.BusinessesModel]); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) *querymodel.TypedExecuteResult[*resources.BusinessesModel]); ok {
 		r0 = returnFunc(ctx, queryString)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*querymodel.TypedExecuteResult[*model.BusinessesModel])
+			r0 = ret.Get(0).(*querymodel.TypedExecuteResult[*resources.BusinessesModel])
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
@@ -103,12 +103,12 @@ func (_c *MockBusinessesService_ExecuteQuery_Call) Run(run func(ctx context.Cont
 	return _c
 }
 
-func (_c *MockBusinessesService_ExecuteQuery_Call) Return(typedExecuteResult *querymodel.TypedExecuteResult[*model.BusinessesModel], err error) *MockBusinessesService_ExecuteQuery_Call {
+func (_c *MockBusinessesService_ExecuteQuery_Call) Return(typedExecuteResult *querymodel.TypedExecuteResult[*resources.BusinessesModel], err error) *MockBusinessesService_ExecuteQuery_Call {
 	_c.Call.Return(typedExecuteResult, err)
 	return _c
 }
 
-func (_c *MockBusinessesService_ExecuteQuery_Call) RunAndReturn(run func(ctx context.Context, queryString string) (*querymodel.TypedExecuteResult[*model.BusinessesModel], error)) *MockBusinessesService_ExecuteQuery_Call {
+func (_c *MockBusinessesService_ExecuteQuery_Call) RunAndReturn(run func(ctx context.Context, queryString string) (*querymodel.TypedExecuteResult[*resources.BusinessesModel], error)) *MockBusinessesService_ExecuteQuery_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -535,27 +535,27 @@ func (_c *MockAuthService_ParseUserJwtCookie_Call) RunAndReturn(run func(tokenSt
 }
 
 // RetrieveUserById provides a mock function for the type MockAuthService
-func (_mock *MockAuthService) RetrieveUserById(userId string) (*model.UsersModel, error) {
-	ret := _mock.Called(userId)
+func (_mock *MockAuthService) RetrieveUserById(ctx context.Context, userId string) (*resources.UsersModel, error) {
+	ret := _mock.Called(ctx, userId)
 
 	if len(ret) == 0 {
 		panic("no return value specified for RetrieveUserById")
 	}
 
-	var r0 *model.UsersModel
+	var r0 *resources.UsersModel
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(string) (*model.UsersModel, error)); ok {
-		return returnFunc(userId)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (*resources.UsersModel, error)); ok {
+		return returnFunc(ctx, userId)
 	}
-	if returnFunc, ok := ret.Get(0).(func(string) *model.UsersModel); ok {
-		r0 = returnFunc(userId)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) *resources.UsersModel); ok {
+		r0 = returnFunc(ctx, userId)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*model.UsersModel)
+			r0 = ret.Get(0).(*resources.UsersModel)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(string) error); ok {
-		r1 = returnFunc(userId)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
+		r1 = returnFunc(ctx, userId)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -568,30 +568,36 @@ type MockAuthService_RetrieveUserById_Call struct {
 }
 
 // RetrieveUserById is a helper method to define mock.On call
+//   - ctx context.Context
 //   - userId string
-func (_e *MockAuthService_Expecter) RetrieveUserById(userId any) *MockAuthService_RetrieveUserById_Call {
-	return &MockAuthService_RetrieveUserById_Call{Call: _e.mock.On("RetrieveUserById", userId)}
+func (_e *MockAuthService_Expecter) RetrieveUserById(ctx any, userId any) *MockAuthService_RetrieveUserById_Call {
+	return &MockAuthService_RetrieveUserById_Call{Call: _e.mock.On("RetrieveUserById", ctx, userId)}
 }
 
-func (_c *MockAuthService_RetrieveUserById_Call) Run(run func(userId string)) *MockAuthService_RetrieveUserById_Call {
+func (_c *MockAuthService_RetrieveUserById_Call) Run(run func(ctx context.Context, userId string)) *MockAuthService_RetrieveUserById_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 string
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(string)
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
 		}
 		run(
 			arg0,
+			arg1,
 		)
 	})
 	return _c
 }
 
-func (_c *MockAuthService_RetrieveUserById_Call) Return(usersModel *model.UsersModel, err error) *MockAuthService_RetrieveUserById_Call {
+func (_c *MockAuthService_RetrieveUserById_Call) Return(usersModel *resources.UsersModel, err error) *MockAuthService_RetrieveUserById_Call {
 	_c.Call.Return(usersModel, err)
 	return _c
 }
 
-func (_c *MockAuthService_RetrieveUserById_Call) RunAndReturn(run func(userId string) (*model.UsersModel, error)) *MockAuthService_RetrieveUserById_Call {
+func (_c *MockAuthService_RetrieveUserById_Call) RunAndReturn(run func(ctx context.Context, userId string) (*resources.UsersModel, error)) *MockAuthService_RetrieveUserById_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -714,19 +720,19 @@ func (_m *MockUserState) EXPECT() *MockUserState_Expecter {
 }
 
 // GetUser provides a mock function for the type MockUserState
-func (_mock *MockUserState) GetUser() *model.UsersModel {
+func (_mock *MockUserState) GetUser() *resources.UsersModel {
 	ret := _mock.Called()
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetUser")
 	}
 
-	var r0 *model.UsersModel
-	if returnFunc, ok := ret.Get(0).(func() *model.UsersModel); ok {
+	var r0 *resources.UsersModel
+	if returnFunc, ok := ret.Get(0).(func() *resources.UsersModel); ok {
 		r0 = returnFunc()
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*model.UsersModel)
+			r0 = ret.Get(0).(*resources.UsersModel)
 		}
 	}
 	return r0
@@ -749,18 +755,18 @@ func (_c *MockUserState_GetUser_Call) Run(run func()) *MockUserState_GetUser_Cal
 	return _c
 }
 
-func (_c *MockUserState_GetUser_Call) Return(usersModel *model.UsersModel) *MockUserState_GetUser_Call {
+func (_c *MockUserState_GetUser_Call) Return(usersModel *resources.UsersModel) *MockUserState_GetUser_Call {
 	_c.Call.Return(usersModel)
 	return _c
 }
 
-func (_c *MockUserState_GetUser_Call) RunAndReturn(run func() *model.UsersModel) *MockUserState_GetUser_Call {
+func (_c *MockUserState_GetUser_Call) RunAndReturn(run func() *resources.UsersModel) *MockUserState_GetUser_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SetUser provides a mock function for the type MockUserState
-func (_mock *MockUserState) SetUser(v *model.UsersModel) {
+func (_mock *MockUserState) SetUser(v *resources.UsersModel) {
 	_mock.Called(v)
 	return
 }
@@ -771,16 +777,16 @@ type MockUserState_SetUser_Call struct {
 }
 
 // SetUser is a helper method to define mock.On call
-//   - v *model.UsersModel
+//   - v *resources.UsersModel
 func (_e *MockUserState_Expecter) SetUser(v any) *MockUserState_SetUser_Call {
 	return &MockUserState_SetUser_Call{Call: _e.mock.On("SetUser", v)}
 }
 
-func (_c *MockUserState_SetUser_Call) Run(run func(v *model.UsersModel)) *MockUserState_SetUser_Call {
+func (_c *MockUserState_SetUser_Call) Run(run func(v *resources.UsersModel)) *MockUserState_SetUser_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *model.UsersModel
+		var arg0 *resources.UsersModel
 		if args[0] != nil {
-			arg0 = args[0].(*model.UsersModel)
+			arg0 = args[0].(*resources.UsersModel)
 		}
 		run(
 			arg0,
@@ -794,7 +800,7 @@ func (_c *MockUserState_SetUser_Call) Return() *MockUserState_SetUser_Call {
 	return _c
 }
 
-func (_c *MockUserState_SetUser_Call) RunAndReturn(run func(v *model.UsersModel)) *MockUserState_SetUser_Call {
+func (_c *MockUserState_SetUser_Call) RunAndReturn(run func(v *resources.UsersModel)) *MockUserState_SetUser_Call {
 	_c.Run(run)
 	return _c
 }
@@ -1001,7 +1007,7 @@ func (_m *MockTemplateStore) EXPECT() *MockTemplateStore_Expecter {
 }
 
 // ExecutePageApp provides a mock function for the type MockTemplateStore
-func (_mock *MockTemplateStore) ExecutePageApp(ctx context.Context, w io.Writer, pageConfig templates.PageConfig, user *model.UsersModel) error {
+func (_mock *MockTemplateStore) ExecutePageApp(ctx context.Context, w io.Writer, pageConfig templates.PageConfig, user *resources.UsersModel) error {
 	ret := _mock.Called(ctx, w, pageConfig, user)
 
 	if len(ret) == 0 {
@@ -1009,7 +1015,7 @@ func (_mock *MockTemplateStore) ExecutePageApp(ctx context.Context, w io.Writer,
 	}
 
 	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, io.Writer, templates.PageConfig, *model.UsersModel) error); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, io.Writer, templates.PageConfig, *resources.UsersModel) error); ok {
 		r0 = returnFunc(ctx, w, pageConfig, user)
 	} else {
 		r0 = ret.Error(0)
@@ -1026,12 +1032,12 @@ type MockTemplateStore_ExecutePageApp_Call struct {
 //   - ctx context.Context
 //   - w io.Writer
 //   - pageConfig templates.PageConfig
-//   - user *model.UsersModel
+//   - user *resources.UsersModel
 func (_e *MockTemplateStore_Expecter) ExecutePageApp(ctx any, w any, pageConfig any, user any) *MockTemplateStore_ExecutePageApp_Call {
 	return &MockTemplateStore_ExecutePageApp_Call{Call: _e.mock.On("ExecutePageApp", ctx, w, pageConfig, user)}
 }
 
-func (_c *MockTemplateStore_ExecutePageApp_Call) Run(run func(ctx context.Context, w io.Writer, pageConfig templates.PageConfig, user *model.UsersModel)) *MockTemplateStore_ExecutePageApp_Call {
+func (_c *MockTemplateStore_ExecutePageApp_Call) Run(run func(ctx context.Context, w io.Writer, pageConfig templates.PageConfig, user *resources.UsersModel)) *MockTemplateStore_ExecutePageApp_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1045,9 +1051,9 @@ func (_c *MockTemplateStore_ExecutePageApp_Call) Run(run func(ctx context.Contex
 		if args[2] != nil {
 			arg2 = args[2].(templates.PageConfig)
 		}
-		var arg3 *model.UsersModel
+		var arg3 *resources.UsersModel
 		if args[3] != nil {
-			arg3 = args[3].(*model.UsersModel)
+			arg3 = args[3].(*resources.UsersModel)
 		}
 		run(
 			arg0,
@@ -1064,13 +1070,13 @@ func (_c *MockTemplateStore_ExecutePageApp_Call) Return(err error) *MockTemplate
 	return _c
 }
 
-func (_c *MockTemplateStore_ExecutePageApp_Call) RunAndReturn(run func(ctx context.Context, w io.Writer, pageConfig templates.PageConfig, user *model.UsersModel) error) *MockTemplateStore_ExecutePageApp_Call {
+func (_c *MockTemplateStore_ExecutePageApp_Call) RunAndReturn(run func(ctx context.Context, w io.Writer, pageConfig templates.PageConfig, user *resources.UsersModel) error) *MockTemplateStore_ExecutePageApp_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ExecutePageBusinesses provides a mock function for the type MockTemplateStore
-func (_mock *MockTemplateStore) ExecutePageBusinesses(ctx context.Context, w io.Writer, pageConfig templates.PageConfig, tableData *tables.TableData[*model.BusinessesModel], resourceEndpoint string) error {
+func (_mock *MockTemplateStore) ExecutePageBusinesses(ctx context.Context, w io.Writer, pageConfig templates.PageConfig, tableData *tables.TableData[*resources.BusinessesModel], resourceEndpoint string) error {
 	ret := _mock.Called(ctx, w, pageConfig, tableData, resourceEndpoint)
 
 	if len(ret) == 0 {
@@ -1078,7 +1084,7 @@ func (_mock *MockTemplateStore) ExecutePageBusinesses(ctx context.Context, w io.
 	}
 
 	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, io.Writer, templates.PageConfig, *tables.TableData[*model.BusinessesModel], string) error); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, io.Writer, templates.PageConfig, *tables.TableData[*resources.BusinessesModel], string) error); ok {
 		r0 = returnFunc(ctx, w, pageConfig, tableData, resourceEndpoint)
 	} else {
 		r0 = ret.Error(0)
@@ -1095,13 +1101,13 @@ type MockTemplateStore_ExecutePageBusinesses_Call struct {
 //   - ctx context.Context
 //   - w io.Writer
 //   - pageConfig templates.PageConfig
-//   - tableData *tables.TableData[*model.BusinessesModel]
+//   - tableData *tables.TableData[*resources.BusinessesModel]
 //   - resourceEndpoint string
 func (_e *MockTemplateStore_Expecter) ExecutePageBusinesses(ctx any, w any, pageConfig any, tableData any, resourceEndpoint any) *MockTemplateStore_ExecutePageBusinesses_Call {
 	return &MockTemplateStore_ExecutePageBusinesses_Call{Call: _e.mock.On("ExecutePageBusinesses", ctx, w, pageConfig, tableData, resourceEndpoint)}
 }
 
-func (_c *MockTemplateStore_ExecutePageBusinesses_Call) Run(run func(ctx context.Context, w io.Writer, pageConfig templates.PageConfig, tableData *tables.TableData[*model.BusinessesModel], resourceEndpoint string)) *MockTemplateStore_ExecutePageBusinesses_Call {
+func (_c *MockTemplateStore_ExecutePageBusinesses_Call) Run(run func(ctx context.Context, w io.Writer, pageConfig templates.PageConfig, tableData *tables.TableData[*resources.BusinessesModel], resourceEndpoint string)) *MockTemplateStore_ExecutePageBusinesses_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1115,9 +1121,9 @@ func (_c *MockTemplateStore_ExecutePageBusinesses_Call) Run(run func(ctx context
 		if args[2] != nil {
 			arg2 = args[2].(templates.PageConfig)
 		}
-		var arg3 *tables.TableData[*model.BusinessesModel]
+		var arg3 *tables.TableData[*resources.BusinessesModel]
 		if args[3] != nil {
-			arg3 = args[3].(*tables.TableData[*model.BusinessesModel])
+			arg3 = args[3].(*tables.TableData[*resources.BusinessesModel])
 		}
 		var arg4 string
 		if args[4] != nil {
@@ -1139,7 +1145,7 @@ func (_c *MockTemplateStore_ExecutePageBusinesses_Call) Return(err error) *MockT
 	return _c
 }
 
-func (_c *MockTemplateStore_ExecutePageBusinesses_Call) RunAndReturn(run func(ctx context.Context, w io.Writer, pageConfig templates.PageConfig, tableData *tables.TableData[*model.BusinessesModel], resourceEndpoint string) error) *MockTemplateStore_ExecutePageBusinesses_Call {
+func (_c *MockTemplateStore_ExecutePageBusinesses_Call) RunAndReturn(run func(ctx context.Context, w io.Writer, pageConfig templates.PageConfig, tableData *tables.TableData[*resources.BusinessesModel], resourceEndpoint string) error) *MockTemplateStore_ExecutePageBusinesses_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1271,7 +1277,7 @@ func (_c *MockTemplateStore_ExecutePageUserSignedOut_Call) RunAndReturn(run func
 }
 
 // ExecutePageUsers provides a mock function for the type MockTemplateStore
-func (_mock *MockTemplateStore) ExecutePageUsers(ctx context.Context, w io.Writer, pageConfig templates.PageConfig, tableData *tables.TableData[*model.UsersModel], resourceEndpoint string) error {
+func (_mock *MockTemplateStore) ExecutePageUsers(ctx context.Context, w io.Writer, pageConfig templates.PageConfig, tableData *tables.TableData[*resources.UsersModel], resourceEndpoint string) error {
 	ret := _mock.Called(ctx, w, pageConfig, tableData, resourceEndpoint)
 
 	if len(ret) == 0 {
@@ -1279,7 +1285,7 @@ func (_mock *MockTemplateStore) ExecutePageUsers(ctx context.Context, w io.Write
 	}
 
 	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, io.Writer, templates.PageConfig, *tables.TableData[*model.UsersModel], string) error); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, io.Writer, templates.PageConfig, *tables.TableData[*resources.UsersModel], string) error); ok {
 		r0 = returnFunc(ctx, w, pageConfig, tableData, resourceEndpoint)
 	} else {
 		r0 = ret.Error(0)
@@ -1296,13 +1302,13 @@ type MockTemplateStore_ExecutePageUsers_Call struct {
 //   - ctx context.Context
 //   - w io.Writer
 //   - pageConfig templates.PageConfig
-//   - tableData *tables.TableData[*model.UsersModel]
+//   - tableData *tables.TableData[*resources.UsersModel]
 //   - resourceEndpoint string
 func (_e *MockTemplateStore_Expecter) ExecutePageUsers(ctx any, w any, pageConfig any, tableData any, resourceEndpoint any) *MockTemplateStore_ExecutePageUsers_Call {
 	return &MockTemplateStore_ExecutePageUsers_Call{Call: _e.mock.On("ExecutePageUsers", ctx, w, pageConfig, tableData, resourceEndpoint)}
 }
 
-func (_c *MockTemplateStore_ExecutePageUsers_Call) Run(run func(ctx context.Context, w io.Writer, pageConfig templates.PageConfig, tableData *tables.TableData[*model.UsersModel], resourceEndpoint string)) *MockTemplateStore_ExecutePageUsers_Call {
+func (_c *MockTemplateStore_ExecutePageUsers_Call) Run(run func(ctx context.Context, w io.Writer, pageConfig templates.PageConfig, tableData *tables.TableData[*resources.UsersModel], resourceEndpoint string)) *MockTemplateStore_ExecutePageUsers_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1316,9 +1322,9 @@ func (_c *MockTemplateStore_ExecutePageUsers_Call) Run(run func(ctx context.Cont
 		if args[2] != nil {
 			arg2 = args[2].(templates.PageConfig)
 		}
-		var arg3 *tables.TableData[*model.UsersModel]
+		var arg3 *tables.TableData[*resources.UsersModel]
 		if args[3] != nil {
-			arg3 = args[3].(*tables.TableData[*model.UsersModel])
+			arg3 = args[3].(*tables.TableData[*resources.UsersModel])
 		}
 		var arg4 string
 		if args[4] != nil {
@@ -1340,7 +1346,7 @@ func (_c *MockTemplateStore_ExecutePageUsers_Call) Return(err error) *MockTempla
 	return _c
 }
 
-func (_c *MockTemplateStore_ExecutePageUsers_Call) RunAndReturn(run func(ctx context.Context, w io.Writer, pageConfig templates.PageConfig, tableData *tables.TableData[*model.UsersModel], resourceEndpoint string) error) *MockTemplateStore_ExecutePageUsers_Call {
+func (_c *MockTemplateStore_ExecutePageUsers_Call) RunAndReturn(run func(ctx context.Context, w io.Writer, pageConfig templates.PageConfig, tableData *tables.TableData[*resources.UsersModel], resourceEndpoint string) error) *MockTemplateStore_ExecutePageUsers_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1436,23 +1442,23 @@ func (_m *MockUsersService) EXPECT() *MockUsersService_Expecter {
 }
 
 // ExecuteQuery provides a mock function for the type MockUsersService
-func (_mock *MockUsersService) ExecuteQuery(ctx context.Context, queryString string) (*querymodel.TypedExecuteResult[*model.UsersModel], error) {
+func (_mock *MockUsersService) ExecuteQuery(ctx context.Context, queryString string) (*querymodel.TypedExecuteResult[*resources.UsersModel], error) {
 	ret := _mock.Called(ctx, queryString)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ExecuteQuery")
 	}
 
-	var r0 *querymodel.TypedExecuteResult[*model.UsersModel]
+	var r0 *querymodel.TypedExecuteResult[*resources.UsersModel]
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (*querymodel.TypedExecuteResult[*model.UsersModel], error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (*querymodel.TypedExecuteResult[*resources.UsersModel], error)); ok {
 		return returnFunc(ctx, queryString)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) *querymodel.TypedExecuteResult[*model.UsersModel]); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) *querymodel.TypedExecuteResult[*resources.UsersModel]); ok {
 		r0 = returnFunc(ctx, queryString)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*querymodel.TypedExecuteResult[*model.UsersModel])
+			r0 = ret.Get(0).(*querymodel.TypedExecuteResult[*resources.UsersModel])
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
@@ -1493,12 +1499,12 @@ func (_c *MockUsersService_ExecuteQuery_Call) Run(run func(ctx context.Context, 
 	return _c
 }
 
-func (_c *MockUsersService_ExecuteQuery_Call) Return(typedExecuteResult *querymodel.TypedExecuteResult[*model.UsersModel], err error) *MockUsersService_ExecuteQuery_Call {
+func (_c *MockUsersService_ExecuteQuery_Call) Return(typedExecuteResult *querymodel.TypedExecuteResult[*resources.UsersModel], err error) *MockUsersService_ExecuteQuery_Call {
 	_c.Call.Return(typedExecuteResult, err)
 	return _c
 }
 
-func (_c *MockUsersService_ExecuteQuery_Call) RunAndReturn(run func(ctx context.Context, queryString string) (*querymodel.TypedExecuteResult[*model.UsersModel], error)) *MockUsersService_ExecuteQuery_Call {
+func (_c *MockUsersService_ExecuteQuery_Call) RunAndReturn(run func(ctx context.Context, queryString string) (*querymodel.TypedExecuteResult[*resources.UsersModel], error)) *MockUsersService_ExecuteQuery_Call {
 	_c.Call.Return(run)
 	return _c
 }

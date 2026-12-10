@@ -17,19 +17,28 @@ var (
 	ErrUnableToReadAppJwtSecret           = errors.New("unable to read app jwt secret")
 	ErrUnableToReadOidcStateSecret        = errors.New("unable to read oidc state secret")
 	ErrUnableToReadQueryTokenSecret       = errors.New("unable to read query token secret")
-	ErrUnableToReadDbConnectionString     = errors.New("unable to read db connection string")
+	ErrUnableToReadDbAddress              = errors.New("unable to read db address")
+	ErrUnableToReadDbName                 = errors.New("unable to read db name")
+	ErrUnableToReadStandardAppUmi         = errors.New("unable to read standard app identity")
+	ErrUnableToReadPrivilegedAppUmi       = errors.New("unable to read privileged app identity")
 	ErrUnableToReadUserPortalClientId     = errors.New("unable to read user portal client id")
 	ErrUnableToReadUserPortalClientSecret = errors.New("unable to read user portal client secret")
 	ErrUnableToReadUserPortalIssuerUrl    = errors.New("unable to read user portal issuer url")
 )
 
 type AppSettings struct {
-	IsRunningLocally       bool
-	AppUrlBase             string
-	AppJwtSecret           []byte
-	OidcStateSecret        []byte
-	QueryTokenSecret       []byte
-	SqlServerDsn           string
+	IsRunningLocally bool
+	AppUrlBase       string
+	AppJwtSecret     []byte
+	OidcStateSecret  []byte
+	QueryTokenSecret []byte
+
+	SqlServerAddress      string
+	SqlServerDatabaseName string
+
+	StandardAppUmi   string
+	PrivilegedAppUmi string
+
 	UserPortalClientId     string
 	UserPortalClientSecret string
 	UserPortalIssuerUrl    string
@@ -74,8 +83,22 @@ func GetAppSettings(
 	}
 	settings.QueryTokenSecret = []byte(queryTokenSecret)
 
-	if settings.SqlServerDsn, ok = os.LookupEnv("SQL_SERVER_DSN"); !ok {
-		return nil, ErrUnableToReadDbConnectionString
+	if settings.SqlServerAddress, ok = os.LookupEnv("SQL_SERVER_ADDRESS"); !ok {
+		return nil, ErrUnableToReadDbAddress
+	}
+
+	if settings.SqlServerDatabaseName, ok = os.LookupEnv("SQL_SERVER_DATABASE_NAME"); !ok {
+		return nil, ErrUnableToReadDbName
+	}
+
+	if !settings.IsRunningLocally {
+		if settings.StandardAppUmi, ok = os.LookupEnv("STANDARD_APP_UMI"); !ok {
+			return nil, ErrUnableToReadStandardAppUmi
+		}
+
+		if settings.PrivilegedAppUmi, ok = os.LookupEnv("PRIVILEGED_APP_UMI"); !ok {
+			return nil, ErrUnableToReadPrivilegedAppUmi
+		}
 	}
 
 	if settings.UserPortalClientId, ok = os.LookupEnv("USER_PORTAL_CLIENT_ID"); !ok {
@@ -107,7 +130,12 @@ func parseDotEnv(filepath string) error {
 
 	s := bufio.NewScanner(file)
 	for s.Scan() {
-		words := strings.SplitN(s.Text(), "=", 2)
+		line := s.Text()
+		if strings.TrimSpace(line) == "" {
+			continue
+		}
+
+		words := strings.SplitN(line, "=", 2)
 		if len(words) != 2 {
 			return ErrInvalidDotenvFile
 		}

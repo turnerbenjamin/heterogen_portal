@@ -4,19 +4,20 @@ import (
 	"go/format"
 	"log"
 	"os"
+	"path/filepath"
 
-	"github.com/turnerbenjamin/heterogen_portal/cmd/modelbuilder/schemamodel"
+	"github.com/turnerbenjamin/heterogen_portal/tools/schemabuilder"
 )
 
 type enumWriter struct {
 	path     string
 	wtr      writer
-	enumData schemamodel.EnumData
+	enumData schemabuilder.EnumData
 }
 
 func NewEnumWriter(
 	path string,
-	enumData schemamodel.EnumData,
+	enumData schemabuilder.EnumData,
 ) *enumWriter {
 	return &enumWriter{
 		path:     path,
@@ -26,6 +27,10 @@ func NewEnumWriter(
 }
 
 func (w *enumWriter) Write() {
+	if err := os.MkdirAll(filepath.Dir(w.path), 0o755); err != nil {
+		log.Fatal(err)
+	}
+
 	w.writePackageDefinition()
 
 	for i, enum := range w.enumData.Ordered {
@@ -50,7 +55,7 @@ func (w *enumWriter) Write() {
 func (w *enumWriter) writePackageDefinition() {
 	w.wtr.Write(`//GENERATED CODE
 // see cmd/modelbuilder/
-package model
+package enums
 
 type EnumOption struct {
 	DisplayName string
@@ -65,7 +70,7 @@ type Enum interface {
 `)
 }
 
-func (w *enumWriter) writeEnum(enum *schemamodel.Enum) {
+func (w *enumWriter) writeEnum(enum *schemabuilder.Enum) {
 	// Type
 	w.wtr.WriteLine("type %s uint8", enum.TypeName)
 	w.wtr.NewLine()

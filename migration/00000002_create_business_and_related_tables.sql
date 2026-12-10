@@ -1,7 +1,7 @@
 -- +goose Up
 
-EXEC('CREATE SCHEMA hg_enum');
-
+--** ENUM: BUSINESS TYPE **--
+-- +goose StatementBegin
 CREATE TABLE hg_enum.businesses_business_type (
     enum_value TINYINT NOT NULL,
     display_name NVARCHAR(255) NOT NULL,
@@ -20,6 +20,12 @@ INSERT INTO hg_enum.businesses_business_type (
 VALUES
     (1, N'Merchant'),
     (2, N'Grower');
+-- +goose StatementEnd
+
+
+--** ENTITY: BUSINESSES **--
+INSERT hg_system.resources (id, schema_name, table_name, display_name, plural_name, primary_column_name)
+VALUES ('00000000-0000-0000-0000-000000000002', N'hg', N'businesses', N'Business', N'Businesses', 'trading_name');
 
 CREATE TABLE hg.businesses (
     id UNIQUEIDENTIFIER NOT NULL PRIMARY KEY DEFAULT (NEWID()),
@@ -27,13 +33,12 @@ CREATE TABLE hg.businesses (
     reference NVARCHAR(8) NOT NULL UNIQUE,
     trading_name NVARCHAR(255) NOT NULL UNIQUE,
 
-    logo_url NVARCHAR(2048) NULL,
+    business_type TINYINT NOT NULL,
+    cph_number NVARCHAR(11) NULL,
 
+    logo_url NVARCHAR(2048) NULL,
     description NVARCHAR(4000) NULL,
 
-    business_type TINYINT NOT NULL,
-
-    cph_number NVARCHAR(11) NULL,
     email_address NVARCHAR(320) NULL,
     contact_number NVARCHAR(50) NULL,
     website_url NVARCHAR(2048) NULL,
@@ -67,49 +72,132 @@ CREATE TABLE hg.businesses (
         REFERENCES hg.users(id)
 );
 
-EXEC sys.sp_addextendedproperty
-    @name = N'Enum',
-    @value = N'businesses_business_type',
-    @level0type = N'SCHEMA',
-    @level0name = N'hg',
-    @level1type = N'TABLE',
-    @level1name = N'businesses',
-    @level2type = N'COLUMN',
-    @level2name = N'business_type';
+CREATE SPATIAL INDEX SIX_businesses_location
+ON hg.businesses(location);
 
-EXEC sys.sp_addextendedproperty
-    @name = N'DisplayName',
-    @value = N'CPH Number',
-    @level0type = N'SCHEMA',
-    @level0name = N'hg',
-    @level1type = N'TABLE',
-    @level1name = N'businesses',
-    @level2type = N'COLUMN',
-    @level2name = N'cph_number';
 
-EXEC sys.sp_addextendedproperty
-    @name = N'DisplayName',
-    @value = N'Business',
-    @level0type = N'SCHEMA',
-    @level0name = N'hg',
-    @level1type = N'TABLE',
-    @level1name = N'businesses';
+--** RLS_DEFINITION: BUSINESSES **--
+-- +goose StatementBegin
+INSERT hg_system.resource_permissions (display_name, resource, verb, scope)
+VALUES (N'Read Businesses [Global]', '00000000-0000-0000-0000-000000000002', 1, 1),
+       (N'Read Businesses [Record]', '00000000-0000-0000-0000-000000000002', 1, 2);
+-- +goose StatementEnd
 
-EXEC sys.sp_addextendedproperty
-    @name = N'PluralName',
-    @value = N'Businesses',
-    @level0type = N'SCHEMA',
-    @level0name = N'hg',
-    @level1type = N'TABLE',
-    @level1name = N'businesses';
+-- +goose StatementBegin
+CREATE OR ALTER FUNCTION hg.fn_businesses_read(@id UNIQUEIDENTIFIER)
+RETURNS TABLE WITH SCHEMABINDING AS
+RETURN SELECT access_result FROM hg.fn_resource_access(
+    '00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000002', @id, 1, 1);
+-- +goose StatementEnd
 
-EXEC sys.sp_addextendedproperty
-    @name = N'PrimaryColumn',
-    @value = N'trading_name',
-    @level0type = N'SCHEMA',
-    @level0name = N'hg',
-    @level1type = N'TABLE',
-    @level1name = N'businesses';
+
+-- +goose StatementBegin
+INSERT hg_system.resource_permissions (display_name, resource, verb, scope)
+VALUES (N'Create Businesses [Global]', '00000000-0000-0000-0000-000000000002', 2, 1);
+-- +goose StatementEnd
+
+-- +goose StatementBegin
+CREATE OR ALTER FUNCTION hg.fn_businesses_create(@id UNIQUEIDENTIFIER)
+RETURNS TABLE WITH SCHEMABINDING AS
+RETURN SELECT access_result FROM hg.fn_resource_access(
+    '00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000002', @id, 2, 0);
+-- +goose StatementEnd
+
+-- +goose StatementBegin
+INSERT hg_system.resource_permissions (display_name, resource, verb, scope)
+VALUES (N'Update Businesses [Global]', '00000000-0000-0000-0000-000000000002', 3, 1),
+       (N'Update Businesses [Record]', '00000000-0000-0000-0000-000000000002', 3, 2);
+-- +goose StatementEnd
+
+-- +goose StatementBegin
+CREATE OR ALTER FUNCTION hg.fn_businesses_update(@id UNIQUEIDENTIFIER)
+RETURNS TABLE WITH SCHEMABINDING AS
+RETURN SELECT access_result FROM hg.fn_resource_access(
+    '00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000002', @id, 3, 1);
+-- +goose StatementEnd
+
+-- +goose StatementBegin
+INSERT hg_system.resource_permissions (display_name, resource, verb, scope)
+VALUES (N'Delete Businesses [Global]', '00000000-0000-0000-0000-000000000002', 4, 1),
+       (N'Delete Businesses [Record]', '00000000-0000-0000-0000-000000000002', 4, 2);
+-- +goose StatementEnd
+
+-- +goose StatementBegin
+CREATE OR ALTER FUNCTION hg.fn_businesses_delete(@id UNIQUEIDENTIFIER)
+RETURNS TABLE WITH SCHEMABINDING AS
+RETURN SELECT access_result FROM hg.fn_resource_access(
+    '00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000002', @id, 4, 1);
+-- +goose StatementEnd
+
+-- +goose StatementBegin
+CREATE SECURITY POLICY hg.businesses_policy
+    ADD BLOCK PREDICATE hg.fn_businesses_create(id) ON hg.businesses AFTER INSERT,
+    ADD BLOCK PREDICATE hg.fn_businesses_update(id) ON hg.businesses BEFORE UPDATE,
+    ADD BLOCK PREDICATE hg.fn_businesses_update(id) ON hg.businesses AFTER UPDATE,
+    ADD BLOCK PREDICATE hg.fn_businesses_delete(id) ON hg.businesses BEFORE DELETE
+WITH (STATE = ON);
+-- +goose StatementEnd
+
+--** APP VIEW: BUSINESSES (PUBLIC) **--
+-- +goose StatementBegin
+CREATE OR ALTER VIEW hg_api.businesses AS
+SELECT b.id,
+       b.reference,
+       b.trading_name,
+       b.business_type,
+       b.cph_number,
+       b.logo_url,
+       b.description,
+       b.website_url,
+       b.address_line_1,
+       b.address_line_2,
+       b.town,
+       b.county,
+       b.country,
+       b.postcode,
+       b.location,
+       b.created_at,
+       b.created_by_id,
+       b.modified_at,
+       b.modified_by_id
+FROM hg.businesses AS b;
+-- +goose StatementEnd
+
+--** APP VIEW: BUSINESSES (PROTECTED) **--
+-- +goose StatementBegin
+CREATE OR ALTER VIEW hg_api.businesses_protected AS
+SELECT b.id,
+       b.reference,
+       b.trading_name,
+       b.business_type,
+       b.cph_number,
+       b.logo_url,
+       b.description,
+       b.website_url,
+       b.address_line_1,
+       b.address_line_2,
+       b.town,
+       b.county,
+       b.country,
+       b.postcode,
+       b.location,
+       b.created_at,
+       b.created_by_id,
+       b.modified_at,
+       b.modified_by_id,
+
+       -- protected
+       b.email_address,
+       b.contact_number
+FROM hg.businesses AS b
+CROSS APPLY hg.fn_businesses_read(b.id) AS a;
+-- +goose StatementEnd
+
+
+--** ENTITY: FARM FIELDS **--
+-- +goose StatementBegin
+INSERT hg_system.resources (id, schema_name, table_name, display_name, plural_name, primary_column_name, agency_resource_id, agency_column_name)
+VALUES ('00000000-0000-0000-0000-000000000003', N'hg', N'farm_fields', N'Field', N'Fields', 'reference', '00000000-0000-0000-0000-000000000002', 'business_id');
 
 CREATE TABLE hg.farm_fields (
     id UNIQUEIDENTIFIER NOT NULL PRIMARY KEY DEFAULT (NEWID()),
@@ -141,45 +229,111 @@ CREATE TABLE hg.farm_fields (
         REFERENCES hg.users(id)
 );
 
-EXEC sys.sp_addextendedproperty
-    @name = N'DisplayName',
-    @value = N'Field',
-    @level0type = N'SCHEMA',
-    @level0name = N'hg',
-    @level1type = N'TABLE',
-    @level1name = N'farm_fields';
-
-EXEC sys.sp_addextendedproperty
-    @name = N'PluralName',
-    @value = N'Fields',
-    @level0type = N'SCHEMA',
-    @level0name = N'hg',
-    @level1type = N'TABLE',
-    @level1name = N'farm_fields';
-
-EXEC sys.sp_addextendedproperty
-    @name = N'PrimaryColumn',
-    @value = N'reference',
-    @level0type = N'SCHEMA',
-    @level0name = N'hg',
-    @level1type = N'TABLE',
-    @level1name = N'farm_fields';
-
-CREATE INDEX IX_businesses_trading_name
-    ON hg.businesses(trading_name);
-
 CREATE INDEX IX_farm_fields_business
     ON hg.farm_fields(business_id);
-
-CREATE SPATIAL INDEX SIX_businesses_location
-ON hg.businesses(location);
 
 CREATE SPATIAL INDEX SIX_farm_fields_location
 ON hg.farm_fields(location);
 
--- +goose Down
+-- +goose StatementEnd
 
+--** RLS_DEFINITION: FARM FIELDS **--
+-- +goose StatementBegin
+INSERT hg_system.resource_permissions (display_name, resource, verb, scope)
+VALUES (N'Read Fields [Global]', '00000000-0000-0000-0000-000000000003', 1, 1),
+       (N'Read Fields [Record]', '00000000-0000-0000-0000-000000000003', 1, 2);
+-- +goose StatementEnd
+
+-- +goose StatementBegin
+INSERT hg_system.resource_permissions (display_name, resource, verb, scope)
+VALUES (N'Create Fields [Global]', '00000000-0000-0000-0000-000000000003', 2, 1),
+       (N'Create Fields [Record]', '00000000-0000-0000-0000-000000000003', 2, 2);
+-- +goose StatementEnd
+
+-- +goose StatementBegin
+CREATE OR ALTER FUNCTION hg.fn_farm_fields_create(@business_id UNIQUEIDENTIFIER)
+RETURNS TABLE WITH SCHEMABINDING AS
+RETURN SELECT access_result FROM hg.fn_resource_access(
+    '00000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000002', @business_id, 2, 1);
+-- +goose StatementEnd
+
+-- +goose StatementBegin
+INSERT hg_system.resource_permissions (display_name, resource, verb, scope)
+VALUES (N'Update Fields [Global]', '00000000-0000-0000-0000-000000000003', 3, 1),
+       (N'Update Fields [Record]', '00000000-0000-0000-0000-000000000003', 3, 2);
+-- +goose StatementEnd
+
+-- +goose StatementBegin
+CREATE OR ALTER FUNCTION hg.fn_farm_fields_update(@business_id UNIQUEIDENTIFIER)
+RETURNS TABLE WITH SCHEMABINDING AS
+RETURN SELECT access_result FROM hg.fn_resource_access(
+    '00000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000002', @business_id, 3, 1);
+-- +goose StatementEnd
+
+-- +goose StatementBegin
+INSERT hg_system.resource_permissions (display_name, resource, verb, scope)
+VALUES (N'Delete Fields [Global]', '00000000-0000-0000-0000-000000000003', 4, 1),
+       (N'Delete Fields [Record]', '00000000-0000-0000-0000-000000000003', 4, 2);
+-- +goose StatementEnd
+
+-- +goose StatementBegin
+CREATE OR ALTER FUNCTION hg.fn_farm_fields_delete(@business_id UNIQUEIDENTIFIER)
+RETURNS TABLE WITH SCHEMABINDING AS
+RETURN SELECT access_result FROM hg.fn_resource_access(
+    '00000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000002', @business_id, 4, 1);
+-- +goose StatementEnd
+
+-- +goose StatementBegin
+CREATE SECURITY POLICY hg.farm_fields_policy
+    ADD BLOCK PREDICATE hg.fn_farm_fields_create(business_id) ON hg.farm_fields AFTER INSERT,
+    ADD BLOCK PREDICATE hg.fn_farm_fields_update(business_id) ON hg.farm_fields BEFORE UPDATE,
+    ADD BLOCK PREDICATE hg.fn_farm_fields_update(business_id) ON hg.farm_fields AFTER UPDATE,
+    ADD BLOCK PREDICATE hg.fn_farm_fields_delete(business_id) ON hg.farm_fields BEFORE DELETE
+WITH (STATE = ON);
+-- +goose StatementEnd
+
+--** APP VIEW: FARM FIELDS **--
+-- +goose StatementBegin
+CREATE OR ALTER VIEW hg_api.farm_fields AS
+SELECT ff.id,
+       ff.reference,
+       ff.business_id,
+       ff.location,
+       ff.created_at,
+       ff.created_by_id,
+       ff.modified_at,
+       ff.modified_by_id
+FROM hg.farm_fields AS ff;
+-- +goose StatementEnd
+
+
+-- +goose Down
+-- ** DROP: SECURITY POLICIES **--
+DROP SECURITY POLICY IF EXISTS hg.businesses_policy;
+DROP FUNCTION IF EXISTS hg.fn_businesses_read;
+DROP FUNCTION IF EXISTS hg.fn_businesses_delete;
+DROP FUNCTION IF EXISTS hg.fn_businesses_update;
+DROP FUNCTION IF EXISTS hg.fn_businesses_create;
+
+DROP SECURITY POLICY IF EXISTS hg.farm_fields_policy;
+DROP FUNCTION IF EXISTS hg.fn_farm_fields_delete;
+DROP FUNCTION IF EXISTS hg.fn_farm_fields_update;
+DROP FUNCTION IF EXISTS hg.fn_farm_fields_create;
+
+-- ** DROP: VIEWS
+DROP VIEW IF EXISTS hg_api.businesses;
+DROP VIEW IF EXISTS hg_api.farm_fields;
+
+-- ** DROP: ENTITIES ** --
 DROP TABLE IF EXISTS hg.farm_fields;
 DROP TABLE IF EXISTS hg.businesses;
+
+-- ** DROP: RESOURCES ** --
+EXEC hg_system.remove_resource '00000000-0000-0000-0000-000000000003';  -- farm_fields
+EXEC hg_system.remove_resource '00000000-0000-0000-0000-000000000002';  -- businesses
+
+-- ** DROP: ENUMS **--
 DROP TABLE IF EXISTS hg_enum.businesses_business_type;
-EXEC('DROP SCHEMA hg_enum');
+
+
+
