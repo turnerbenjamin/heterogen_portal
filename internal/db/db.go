@@ -96,12 +96,12 @@ func SetUpDB(appSettings *etc.AppSettings) (*Database, error) {
 func buildUmiConnectionString(
 	serverAddress string,
 	dbName string,
-	identity string,
+	clientId string,
 ) string {
 	params := url.Values{}
 	params.Set("database", dbName)
 	params.Set("fedauth", "ActiveDirectoryManagedIdentity")
-	params.Set("user id", identity)
+	params.Set("user id", clientId)
 	params.Set("encrypt", "true")
 	params.Set("TrustServerCertificate", "false")
 

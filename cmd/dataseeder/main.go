@@ -22,17 +22,22 @@ func main() {
 		log.Fatalf("unable to connect to database: %v", err)
 	}
 
+	err = setUpAppUsers(repo, config.AppUserUmis)
+	if err != nil {
+		log.Fatal(err)
+	}
+
 	seedUserId, err := seedUser(repo, config.SeedUser)
 	if err != nil {
 		log.Fatal(err)
 	}
 
-	testUser1Id, err := seedTestUser(repo, "Test User 1", config.TestUser1Oid)
+	testUser1Id, err := seedTestUser(repo, "Test User 1", config.TestUserOids.TestUser1)
 	if err != nil {
 		log.Fatal(err)
 	}
 
-	testUser2Id, err := seedTestUser(repo, "Test User 2", config.TestUser2Oid)
+	testUser2Id, err := seedTestUser(repo, "Test User 2", config.TestUserOids.TestUser2)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -53,12 +58,36 @@ func main() {
 	}
 }
 
+func setUpAppUsers(repo *db.Repo, appUserUmis config.AppUserUmis) error {
+	fmt.Printf("setting up app users\n")
+
+	_, err := repo.Users.UpsertAppUser(
+		context.TODO(),
+		appUserUmis.Standard,
+		"standard_app_user",
+	)
+	if err != nil {
+		return err
+	}
+	_, err = repo.Users.UpsertAppUser(
+		context.TODO(),
+		appUserUmis.Privileged,
+		"privileged_app_user",
+	)
+	if err != nil {
+		return err
+	}
+
+	fmt.Printf("successfully set up app users\n")
+	return nil
+}
+
 func seedUser(repo *db.Repo, seedUser model.User) (uuid.UUID, error) {
 	fmt.Printf("upserting seed user\n")
 
 	id, err := repo.Users.UpsertUser(
 		context.TODO(),
-		seedUser.Oid.String(),
+		uuid.UUID(seedUser.Oid),
 		seedUser.GivenName,
 		seedUser.FamilyName,
 		seedUser.DisplayName,
@@ -72,7 +101,7 @@ func seedUser(repo *db.Repo, seedUser model.User) (uuid.UUID, error) {
 	return id, nil
 }
 
-func seedTestUser(repo *db.Repo, displayName string, testUser1Oid string) (uuid.UUID, error) {
+func seedTestUser(repo *db.Repo, displayName string, testUser1Oid uuid.UUID) (uuid.UUID, error) {
 	fmt.Printf("upserting test user\n")
 
 	id, err := repo.Users.UpsertUser(

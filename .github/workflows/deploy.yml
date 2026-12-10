@@ -4,14 +4,13 @@ name: Trigger auto deployment for heterogen-portal-app-dev
 on:
   # Automatically trigger it when detected changes in repo
   push:
-    branches: 
-      [ main ]
+    branches: [main]
     paths:
-    - '**'
-    - '.github/workflows/deploy.yml'
+      - "**"
+      - ".github/workflows/deploy.yml"
 
-  # Allow manual trigger 
-  workflow_dispatch:      
+  # Allow manual trigger
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -19,7 +18,7 @@ permissions:
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
-    permissions: 
+    permissions:
       id-token: write #This is required for requesting the OIDC JWT Token
       contents: read #Required when GH token is used to authenticate with private repo
 
@@ -30,13 +29,13 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
-          go-version: '1.27.0'
+          go-version: "1.27.0"
 
       - name: Build goose-azuresql
         run: |
           mkdir -p bin
           GOOS=linux GOARCH=amd64 go build -o ./bin/goose-azuresql ./cmd/goose-azuresql
-    
+
       - name: Azure Login
         uses: azure/login@v3
         with:
@@ -54,6 +53,38 @@ jobs:
           SQL_SERVER_DSN: ${{ secrets.HETEROGENPORTALAPPDEV_SQL_SERVER_DSN }}
         run: |
           ./bin/goose-azuresql -dir ./migration azuresql "$SQL_SERVER_DSN" up
+
+      - name: Build data seeder
+        run: |
+          mkdir -p ./cmd/dataseeder/bin
+          GOOS=linux GOARCH=amd64 go build \
+            -o ./cmd/dataseeder/bin/dataseeder \
+            ./cmd/dataseeder/main.go
+
+      - name: Run data seeder
+        env:
+          SQL_SERVER_DSN: ${{ secrets.HETEROGENPORTALAPPDEV_SQL_SERVER_DSN }}
+          TEST_USER_1_OID: ${{ vars.TEST_USER_1_OID }}
+          TEST_USER_2_OID: ${{ vars.TEST_USER_2_OID }}
+          SEED_USER_OID: ${{ vars.SEED_USER_OID }}
+          SEED_USER_GIVEN_NAME: ${{ vars.SEED_USER_GIVEN_NAME }}
+          SEED_USER_FAMILY_NAME: ${{ vars.SEED_USER_FAMILY_NAME }}
+          SEED_USER_EMAIL: ${{ vars.SEED_USER_EMAIL }}
+          SEED_USER_DISPLAY_NAME: ${{ vars.SEED_USER_DISPLAY_NAME }}
+          STANDARD_APP_USER_UMI: ${{ vars.STANDARD_APP_USER_UMI }}
+          PRIVILEGED_APP_USER_UMI: ${{ vars.PRIVILEGED_APP_USER_UMI }}
+        run: |
+          ./cmd/dataseeder/bin/dataseeder \
+            -server-dsn "$SQL_SERVER_DSN" \
+            -test-user-1-oid "$TEST_USER_1_OID" \
+            -test-user-2-oid "$TEST_USER_2_OID" \
+            -seed-user-oid "$SEED_USER_OID" \
+            -seed-user-given-name "$SEED_USER_GIVEN_NAME" \
+            -seed-user-family-name "$SEED_USER_FAMILY_NAME" \
+            -seed-user-email "$SEED_USER_EMAIL" \
+            -seed-user-display-name "$SEED_USER_DISPLAY_NAME" \
+            -standard-app-user-umi "$STANDARD_APP_USER_UMI" \
+            -privileged-app-user-umi "$PRIVILEGED_APP_USER_UMI"
 
       - name: Azure Login
         uses: azure/login@v3
