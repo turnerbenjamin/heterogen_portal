@@ -10,6 +10,7 @@ import (
 
 	"github.com/turnerbenjamin/heterogen_portal/cmd/modelbuilder/builderconfig"
 	"github.com/turnerbenjamin/heterogen_portal/tools/schemabuilder"
+	"github.com/turnerbenjamin/heterogen_portal/tools/writer"
 )
 
 type EnumOption struct {
@@ -37,7 +38,7 @@ type tableDefinitionWriter struct {
 	config   builderconfig.BuilderConfig
 	path     string
 	metadata *schemabuilder.Schema
-	wtr      *writer
+	wtr      *writer.Writer
 }
 
 func NewTableDefinitionWriter(
@@ -49,7 +50,7 @@ func NewTableDefinitionWriter(
 		config:   config,
 		path:     path,
 		metadata: metadata,
-		wtr:      &writer{sb: &strings.Builder{}},
+		wtr:      writer.New(),
 	}
 }
 
@@ -293,11 +294,11 @@ func (w *tableDefinitionWriter) writeTableDefinition(
 	// write table column definition
 	w.wtr.WriteLine(
 		"var %sTable = TableDefinition[*resources.%s]{",
-		snakeToPascal(table.Name),
+		writer.SnakeToPascal(table.Name),
 		table.Identifiers.ModelStruct,
 	)
-	w.wtr.WriteLine("DisplayName: %s,", strLit(table.DisplayName))
-	w.wtr.WriteLine("PluralDisplayName: %s,", strLit(table.PluralDisplayName))
+	w.wtr.WriteLine("DisplayName: %s,", writer.StrLit(table.DisplayName))
+	w.wtr.WriteLine("PluralDisplayName: %s,", writer.StrLit(table.PluralDisplayName))
 	w.wtr.WriteLine(
 		"MainGridColumns: []TableColumn[*resources.%s]{",
 		table.Identifiers.ModelStruct,
@@ -317,13 +318,13 @@ func (w *tableDefinitionWriter) writeTableDefinition(
 		if _, exists := excludeFromMainGrid[col.ValuePath]; exists {
 			continue
 		}
-		w.wtr.WriteLine("%s: %s,", strLit(col.ValuePath), col.Identifier)
+		w.wtr.WriteLine("%s: %s,", writer.StrLit(col.ValuePath), col.Identifier)
 	}
 	w.wtr.WriteLine("},")
 	w.wtr.WriteLine("EnumTypes: []AppColTypeEnum{")
 	for _, e := range table.Enums {
 		w.wtr.WriteLine("{")
-		w.wtr.WriteLine("TypeName: %s,", strLit(e.TypeName))
+		w.wtr.WriteLine("TypeName: %s,", writer.StrLit(e.TypeName))
 		w.wtr.WriteLine("Options: enums.%s,", e.OptionSetName)
 		w.wtr.Write("}")
 	}
@@ -344,12 +345,12 @@ func (w *tableDefinitionWriter) writeTableDefinition(
 			return err
 		}
 
-		w.wtr.WriteLine("DisplayName: %s,", strLit(colDef.DisplayName))
-		w.wtr.WriteLine("Path: %s,", strLit(colDef.ValuePath))
+		w.wtr.WriteLine("DisplayName: %s,", writer.StrLit(colDef.DisplayName))
+		w.wtr.WriteLine("Path: %s,", writer.StrLit(colDef.ValuePath))
 		if colDef.Expansion != nil {
 			w.wtr.WriteLine("Expansion: &Expansion{")
-			w.wtr.WriteLine("  Path: %s,", strLit(colDef.Expansion.Path))
-			w.wtr.WriteLine("  Select: %s,", strLit(colDef.Expansion.Select))
+			w.wtr.WriteLine("  Path: %s,", writer.StrLit(colDef.Expansion.Path))
+			w.wtr.WriteLine("  Select: %s,", writer.StrLit(colDef.Expansion.Select))
 			w.wtr.WriteLine("},")
 		}
 		w.wtr.WriteLine("Type: %s,", appType)
@@ -365,7 +366,7 @@ func (w *tableDefinitionWriter) writeTableDefinition(
 func (w *tableDefinitionWriter) writeTypeData(
 	appColType schemabuilder.AppColType,
 ) (string, error) {
-	twtr := writer{&strings.Builder{}}
+	twtr := writer.New()
 
 	switch t := appColType.(type) {
 
@@ -388,13 +389,13 @@ func (w *tableDefinitionWriter) writeTypeData(
 
 	case schemabuilder.AppColTypeEnum:
 		twtr.WriteLine("AppColTypeEnum {")
-		twtr.WriteLine("TypeName: %s,", strLit(t.EnumData.TypeName))
+		twtr.WriteLine("TypeName: %s,", writer.StrLit(t.EnumData.TypeName))
 		twtr.WriteLine("Options: enums.%s,", t.EnumData.OptionSetName)
 		twtr.Write("}")
 
 	case schemabuilder.AppColTypeLookup:
 		twtr.WriteLine("AppColTypeLookup {")
-		twtr.WriteLine("TableName: %s,", strLit(t.Relationship.RelatedTable.Name))
+		twtr.WriteLine("TableName: %s,", writer.StrLit(t.Relationship.RelatedTable.Name))
 		twtr.Write("}")
 	}
 
@@ -472,8 +473,8 @@ func (w *tableDefinitionWriter) buildTableConfig(
 	return &TableColumnDef{
 		Identifier: fmt.Sprintf(
 			"%s%sColumn",
-			snakeToPascal(table.Name),
-			snakeToPascal(strings.ReplaceAll(columnPath, "/", "_")),
+			writer.SnakeToPascal(table.Name),
+			writer.SnakeToPascal(strings.ReplaceAll(columnPath, "/", "_")),
 		),
 		DisplayName:        buildColumnDisplayName(traversalSteps, colData),
 		PropertyName:       colData.Identifiers.StructProperty,
@@ -518,7 +519,7 @@ func generateBuilderFunc(
 	column *schemabuilder.Column,
 	builderTypeName string,
 	writeCallToBuilder func(
-		w *writer,
+		w *writer.Writer,
 		builderIdentifier string,
 		valueIdentifier string,
 		column *schemabuilder.Column,
@@ -531,7 +532,7 @@ func generateBuilderFunc(
 		column = c.Relationship.RelatedTable.PrimaryColumn
 	}
 
-	fwtr := &writer{&strings.Builder{}}
+	fwtr := writer.New()
 
 	resourceId := "r"
 	builderId := "b"
@@ -589,7 +590,7 @@ func generateBuilderFunc(
 }
 
 func writeCallInputBuilder(
-	w *writer,
+	w *writer.Writer,
 	builderIdentifier string,
 	valueIdentifier string,
 	column *schemabuilder.Column,
@@ -621,7 +622,7 @@ func writeCallInputBuilder(
 			w.WriteLine(
 				" return %s.EnumInput(%s, enums.%s, nil)",
 				builderIdentifier,
-				strLit(c.EnumData.TypeName),
+				writer.StrLit(c.EnumData.TypeName),
 				c.EnumData.OptionSetName,
 			)
 			return nil
@@ -632,7 +633,7 @@ func writeCallInputBuilder(
 		w.WriteLine(
 			" return %s.EnumInput(%s, enums.%s, nil)",
 			builderIdentifier,
-			strLit(c.EnumData.TypeName),
+			writer.StrLit(c.EnumData.TypeName),
 			c.EnumData.OptionSetName,
 		)
 		w.WriteLine("}")
@@ -640,7 +641,7 @@ func writeCallInputBuilder(
 		w.WriteLine(
 			" return %s.EnumInput(%s, enums.%s, &cv)",
 			builderIdentifier,
-			strLit(c.EnumData.TypeName),
+			writer.StrLit(c.EnumData.TypeName),
 			c.EnumData.OptionSetName,
 		)
 		return nil
@@ -697,7 +698,7 @@ func writeCallInputBuilder(
 }
 
 func writeCallTableCellBuilder(
-	w *writer,
+	w *writer.Writer,
 	builderIdentifier string,
 	valueIdentifier string,
 	column *schemabuilder.Column,

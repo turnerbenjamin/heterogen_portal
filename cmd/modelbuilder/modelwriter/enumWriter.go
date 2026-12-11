@@ -7,11 +7,12 @@ import (
 	"path/filepath"
 
 	"github.com/turnerbenjamin/heterogen_portal/tools/schemabuilder"
+	"github.com/turnerbenjamin/heterogen_portal/tools/writer"
 )
 
 type enumWriter struct {
 	path     string
-	wtr      writer
+	wtr      writer.Writer
 	enumData schemabuilder.EnumData
 }
 
@@ -21,7 +22,7 @@ func NewEnumWriter(
 ) *enumWriter {
 	return &enumWriter{
 		path:     path,
-		wtr:      writer{},
+		wtr:      writer.Writer{},
 		enumData: enumData,
 	}
 }
@@ -100,7 +101,7 @@ func (w *enumWriter) writeEnum(enum *schemabuilder.Enum) {
 	w.wtr.WriteLine("var %s = []EnumOption {", enum.OptionSetName)
 	for _, val := range enum.Options {
 		w.wtr.WriteLine("{")
-		w.wtr.WriteLine("DisplayName: %s,", strLit(val.Label))
+		w.wtr.WriteLine("DisplayName: %s,", writer.StrLit(val.Label))
 		w.wtr.WriteLine("Value: %d,", val.Value)
 		w.wtr.WriteLine("},")
 	}

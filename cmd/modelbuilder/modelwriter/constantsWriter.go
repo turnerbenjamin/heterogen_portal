@@ -8,12 +8,13 @@ import (
 	"strings"
 
 	"github.com/turnerbenjamin/heterogen_portal/tools/schemabuilder"
+	"github.com/turnerbenjamin/heterogen_portal/tools/writer"
 )
 
 type constantsWriter struct {
 	path     string
 	metadata *schemabuilder.Schema
-	wtr      *writer
+	wtr      *writer.Writer
 }
 
 func NewConstantsWriter(
@@ -23,7 +24,7 @@ func NewConstantsWriter(
 	return &constantsWriter{
 		path:     path,
 		metadata: metadata,
-		wtr:      &writer{&strings.Builder{}},
+		wtr:      writer.New(),
 	}
 }
 
@@ -87,10 +88,10 @@ func (w *constantsWriter) writeColumnNameConstants() {
 		for _, column := range table.ColumnData.Ordered {
 			fieldNameConst := fmt.Sprintf(
 				"Col%s%s",
-				snakeToPascal(table.Name),
-				snakeToPascal(column.Name),
+				writer.SnakeToPascal(table.Name),
+				writer.SnakeToPascal(column.Name),
 			)
-			w.wtr.WriteLine("%s = %s", fieldNameConst, strLit(column.Name))
+			w.wtr.WriteLine("%s = %s", fieldNameConst, writer.StrLit(column.Name))
 		}
 	}
 	w.wtr.WriteLine(")")
@@ -107,10 +108,10 @@ func (w *constantsWriter) writeColumnDisplayNameConstants() {
 		for _, column := range table.ColumnData.Ordered {
 			fieldNameConst := fmt.Sprintf(
 				"ColDisplayName%s%s",
-				snakeToPascal(table.Name),
-				snakeToPascal(column.Name),
+				writer.SnakeToPascal(table.Name),
+				writer.SnakeToPascal(column.Name),
 			)
-			w.wtr.WriteLine("%s = %s", fieldNameConst, strLit(snakeToDisplayName(column.Name)))
+			w.wtr.WriteLine("%s = %s", fieldNameConst, writer.StrLit(snakeToDisplayName(column.Name)))
 		}
 	}
 	w.wtr.WriteLine(")")
@@ -127,10 +128,10 @@ func (w *constantsWriter) writeRelationshipNameConstants() {
 		for _, relationship := range table.RelationshipData.ManyToOneRelationships {
 			fieldNameConst := fmt.Sprintf(
 				"RelCol%s%s",
-				snakeToPascal(table.Name),
-				snakeToPascal(relationship.ColumnName),
+				writer.SnakeToPascal(table.Name),
+				writer.SnakeToPascal(relationship.ColumnName),
 			)
-			w.wtr.WriteLine("%s = %s", fieldNameConst, strLit(relationship.ColumnName))
+			w.wtr.WriteLine("%s = %s", fieldNameConst, writer.StrLit(relationship.ColumnName))
 		}
 	}
 	w.wtr.WriteLine(")")
@@ -147,10 +148,10 @@ func (w *constantsWriter) writeRelationshipDisplayNameConstants() {
 		for _, relationship := range table.RelationshipData.ManyToOneRelationships {
 			fieldNameConst := fmt.Sprintf(
 				"RelColDisplayName%s%s",
-				snakeToPascal(table.Name),
-				snakeToPascal(relationship.ColumnName),
+				writer.SnakeToPascal(table.Name),
+				writer.SnakeToPascal(relationship.ColumnName),
 			)
-			w.wtr.WriteLine("%s = %s", fieldNameConst, strLit(relationship.ExpansionColumn.DisplayName))
+			w.wtr.WriteLine("%s = %s", fieldNameConst, writer.StrLit(relationship.ExpansionColumn.DisplayName))
 		}
 	}
 	w.wtr.WriteLine(")")
@@ -165,8 +166,8 @@ func (w *constantsWriter) writeMaxLengthConstants() {
 			case schemabuilder.AppColTypeString:
 				constraintConst := fmt.Sprintf(
 					"MaxLen%s%s",
-					snakeToPascal(table.Name),
-					snakeToPascal(column.Name),
+					writer.SnakeToPascal(table.Name),
+					writer.SnakeToPascal(column.Name),
 				)
 				w.wtr.WriteLine("%s = %d", constraintConst, col.MaxLenth)
 			}

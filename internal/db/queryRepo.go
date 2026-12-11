@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"github.com/turnerbenjamin/heterogen_portal/internal/constants"
+	"github.com/turnerbenjamin/heterogen_portal/internal/db/queries"
 	"github.com/turnerbenjamin/heterogen_portal/internal/model/resources"
 	"github.com/turnerbenjamin/querystack/querymodel"
 )
@@ -42,13 +43,13 @@ func (r *QueryRepo) ExecuteJsonRequest(
 		rows, err = r.db.QueryContextAsUserWithPositionalArgs(
 			ctx,
 			userId,
-			NewQuery(query.Statement),
+			queries.NewProtectedQueryWithUserContext(query.Statement),
 			query.Args...,
 		)
 	} else {
 		// Execute using standard public pool if repo is used for public resources
 		rows, err = r.db.QueryContext(
-			ctx, NewQuery(query.Statement),
+			ctx, queries.PublicQuery(query.Statement),
 			query.Args...,
 		)
 	}
@@ -75,11 +76,11 @@ func (r *QueryRepo) ExecuteJsonRequestWithCount(
 	countQuery querymodel.QueryStatement,
 ) (result []byte, count *uint64, err error) {
 
-	query := NewQuery(fmt.Sprintf(
+	query := fmt.Sprintf(
 		"%s %s",
 		mainQuery.Statement,
 		countQuery.Statement,
-	))
+	)
 
 	args := make([]any, 0, len(mainQuery.Args)+len(countQuery.Args))
 	args = append(args, mainQuery.Args...)
@@ -100,14 +101,14 @@ func (r *QueryRepo) ExecuteJsonRequestWithCount(
 		rows, err = r.db.QueryContextAsUserWithPositionalArgs(
 			ctx,
 			userId,
-			query,
+			queries.NewProtectedQueryWithUserContext(query),
 			args...,
 		)
 	} else {
 		// Execute using standard public pool if repo is used for public resources
 		rows, err = r.db.QueryContext(
 			ctx,
-			query,
+			queries.NewPublicQuery(query),
 			args...,
 		)
 	}

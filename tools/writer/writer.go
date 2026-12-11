@@ -1,39 +1,43 @@
-package modelwriter
+package writer
 
 import (
 	"fmt"
 	"strings"
 )
 
-type writer struct {
+type Writer struct {
 	sb *strings.Builder
 }
 
-func (w *writer) Write(statement string, args ...any) {
+func New() *Writer {
+	return &Writer{sb: &strings.Builder{}}
+}
+
+func (w *Writer) Write(statement string, args ...any) {
 	if w.sb == nil {
 		w.sb = &strings.Builder{}
 	}
 	fmt.Fprintf(w.sb, statement, args...)
 }
 
-func (w *writer) NewLine() {
+func (w *Writer) NewLine() {
 	w.Write("\n")
 }
 
-func (w *writer) WriteLine(statement string, args ...any) {
+func (w *Writer) WriteLine(statement string, args ...any) {
 	w.Write(statement, args...)
 	w.NewLine()
 }
 
-func (w *writer) String() string {
+func (w *Writer) String() string {
 	return w.sb.String()
 }
 
-func strLit(str string) string {
+func StrLit(str string) string {
 	return fmt.Sprintf("\"%s\"", str)
 }
 
-func snakeToPascal(s string) string {
+func SnakeToPascal(s string) string {
 	parts := strings.Split(s, "_")
 
 	for i, part := range parts {

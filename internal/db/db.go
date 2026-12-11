@@ -10,6 +10,7 @@ import (
 	"time"
 
 	_ "github.com/microsoft/go-mssqldb/azuread"
+	"github.com/turnerbenjamin/heterogen_portal/internal/db/queries"
 	"github.com/turnerbenjamin/heterogen_portal/internal/etc"
 )
 
@@ -140,25 +141,6 @@ func connectToDb(dsn string) (*sql.DB, error) {
 	return db, nil
 }
 
-const (
-	setUserParam = "system_userId"
-	setUser      = "EXEC sp_set_session_context @key=N'UserId', @value=@" + setUserParam + ";\n"
-)
-
-const SysAdminUser = "cb254660-e067-4df9-831b-396d926ff90f"
-
-type Query struct {
-	base   string
-	asUser string
-}
-
-func NewQuery(q string) Query {
-	return Query{
-		base:   q,
-		asUser: setUser + q,
-	}
-}
-
 func (db *Database) Close() error {
 	errs := []error{}
 
@@ -184,12 +166,12 @@ func (db *Database) Close() error {
 
 func (db *Database) ExecContext(
 	ctx context.Context,
-	query Query,
+	query queries.PublicQuery,
 	args ...any,
 ) (sql.Result, error) {
 	return db.standardPool.ExecContext(
 		ctx,
-		query.base,
+		query.Str(),
 		args...,
 	)
 }
@@ -197,7 +179,7 @@ func (db *Database) ExecContext(
 func (db *Database) ExecContextAsUser(
 	ctx context.Context,
 	userId string,
-	query Query,
+	query queries.ProtectedQueryWithUserContext,
 	args ...sql.NamedArg,
 ) (sql.Result, error) {
 	if userId == "" {
@@ -206,31 +188,31 @@ func (db *Database) ExecContextAsUser(
 
 	return db.standardPool.ExecContext(
 		ctx,
-		query.asUser,
-		argsWithUserNamed(userId, args)...,
+		query.Str(),
+		queries.ArgsWithUserNamed(userId, args)...,
 	)
 }
 
 func (db *Database) ExecContextAsPrivileged(
 	ctx context.Context,
-	query Query,
+	query queries.PrivilegedQuery,
 	args ...any,
 ) (sql.Result, error) {
 	return db.privilegedPool.ExecContext(
 		ctx,
-		query.base,
+		query.Str(),
 		args...,
 	)
 }
 
 func (db *Database) QueryContext(
 	ctx context.Context,
-	query Query,
+	query queries.PublicQuery,
 	args ...any,
 ) (*sql.Rows, error) {
 	return db.standardPool.QueryContext(
 		ctx,
-		query.base,
+		query.Str(),
 		args...,
 	)
 }
@@ -238,7 +220,7 @@ func (db *Database) QueryContext(
 func (db *Database) QueryContextAsUser(
 	ctx context.Context,
 	userId string,
-	query Query,
+	query queries.ProtectedQueryWithUserContext,
 	args ...sql.NamedArg,
 ) (*sql.Rows, error) {
 	if userId == "" {
@@ -247,15 +229,15 @@ func (db *Database) QueryContextAsUser(
 
 	return db.standardPool.QueryContext(
 		ctx,
-		query.asUser,
-		argsWithUserNamed(userId, args)...,
+		query.Str(),
+		queries.ArgsWithUserNamed(userId, args)...,
 	)
 }
 
 func (db *Database) QueryContextAsUserWithPositionalArgs(
 	ctx context.Context,
 	userId string,
-	query Query,
+	query queries.ProtectedQueryWithUserContext,
 	args ...any,
 ) (*sql.Rows, error) {
 	if userId == "" {
@@ -264,31 +246,31 @@ func (db *Database) QueryContextAsUserWithPositionalArgs(
 
 	return db.standardPool.QueryContext(
 		ctx,
-		query.asUser,
-		argsWithUserPositional(userId, args)...,
+		query.Str(),
+		queries.ArgsWithUserPositional(userId, args)...,
 	)
 }
 
 func (db *Database) QueryContextAsPrivileged(
 	ctx context.Context,
-	query Query,
+	query queries.PrivilegedQuery,
 	args ...any,
 ) (*sql.Rows, error) {
 	return db.privilegedPool.QueryContext(
 		ctx,
-		query.base,
+		query.Str(),
 		args...,
 	)
 }
 
 func (db *Database) QueryRowContext(
 	ctx context.Context,
-	query Query,
+	query queries.PublicQuery,
 	args ...any,
 ) *sql.Row {
 	return db.standardPool.QueryRowContext(
 		ctx,
-		query.base,
+		query.Str(),
 		args...,
 	)
 }
@@ -296,7 +278,7 @@ func (db *Database) QueryRowContext(
 func (db *Database) QueryRowContextAsUser(
 	ctx context.Context,
 	userId string,
-	query Query,
+	query queries.ProtectedQueryWithUserContext,
 	args ...sql.NamedArg,
 ) (*sql.Row, error) {
 	if userId == "" {
@@ -305,44 +287,19 @@ func (db *Database) QueryRowContextAsUser(
 
 	return db.standardPool.QueryRowContext(
 		ctx,
-		query.asUser,
-		argsWithUserNamed(userId, args)...,
+		query.Str(),
+		queries.ArgsWithUserNamed(userId, args)...,
 	), nil
 }
 
 func (db *Database) QueryRowContextAsPrivileged(
 	ctx context.Context,
-	query Query,
+	query queries.PrivilegedQuery,
 	args ...any,
 ) *sql.Row {
 	return db.privilegedPool.QueryRowContext(
 		ctx,
-		query.base,
+		query.Str(),
 		args...,
 	)
-}
-
-func argsWithUserNamed(userID string, args []sql.NamedArg) []any {
-	out := make([]any, len(args)+1)
-
-	out[0] = sql.Named(setUserParam, userID)
-	for i, na := range args {
-		out[i+1] = na
-	}
-	return out
-}
-
-func argsWithUserPositional(userID string, args []any) []any {
-	out := make([]any, len(args)+1)
-
-	out[0] = sql.Named(setUserParam, userID)
-
-	for i, arg := range args {
-		out[i+1] = sql.Named(
-			fmt.Sprintf("p%d", i+1),
-			arg,
-		)
-	}
-
-	return out
 }

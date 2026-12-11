@@ -561,6 +561,10 @@ END;
 -- +goose StatementBegin
 GRANT EXECUTE ON hg_system.assign_security_role TO privileged_app_user;
 DENY  EXECUTE ON SCHEMA::hg_system TO standard_app_user;
+
+GRANT SELECT, INSERT, UPDATE, DELETE
+ON SCHEMA::hg
+TO privileged_app_user;
 -- +goose StatementEnd
 
 
