@@ -4,15 +4,15 @@ import (
 	"go/format"
 	"log"
 	"os"
-	"strings"
 
 	"github.com/turnerbenjamin/heterogen_portal/cmd/modelbuilder/builderrepo"
+	"github.com/turnerbenjamin/heterogen_portal/tools/writer"
 )
 
 type tableTypesWriter struct {
 	path     string
 	metadata *builderrepo.DatabaseSchema
-	wtr      *writer
+	wtr      *writer.Writer
 }
 
 func NewTableTypesWriter(
@@ -22,7 +22,7 @@ func NewTableTypesWriter(
 	return &tableTypesWriter{
 		path:     path,
 		metadata: metadata,
-		wtr:      &writer{&strings.Builder{}},
+		wtr:      writer.New(),
 	}
 }
 

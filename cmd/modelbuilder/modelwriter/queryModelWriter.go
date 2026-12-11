@@ -6,10 +6,10 @@ import (
 	"go/format"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"github.com/turnerbenjamin/heterogen_portal/cmd/modelbuilder/builderrepo"
 	"github.com/turnerbenjamin/heterogen_portal/tools/schemabuilder"
+	"github.com/turnerbenjamin/heterogen_portal/tools/writer"
 )
 
 const (
@@ -30,13 +30,13 @@ const (
 type queryModelWriter struct {
 	path     string
 	metadata *schemabuilder.Schema
-	wtr      *writer
+	wtr      *writer.Writer
 }
 
 type resourceWriter struct {
 	metadata *schemabuilder.Schema
 	table    *schemabuilder.Table
-	wtr      *writer
+	wtr      *writer.Writer
 }
 
 func NewQueryModelWriter(
@@ -46,7 +46,7 @@ func NewQueryModelWriter(
 	return &queryModelWriter{
 		path:     path,
 		metadata: metadata,
-		wtr:      &writer{sb: &strings.Builder{}},
+		wtr:      writer.New(),
 	}
 }
 
@@ -65,7 +65,7 @@ func (w *queryModelWriter) Write() error {
 		rw := &resourceWriter{
 			metadata: w.metadata,
 			table:    table,
-			wtr:      &writer{sb: &strings.Builder{}},
+			wtr:      writer.New(),
 		}
 
 		writeResourcePackageDefinition(rw.wtr, table)
@@ -102,7 +102,7 @@ func (w *queryModelWriter) Write() error {
 	return nil
 }
 
-func writeResourcePackageDefinition(wtr *writer, resource *schemabuilder.Table) {
+func writeResourcePackageDefinition(wtr *writer.Writer, resource *schemabuilder.Table) {
 
 	doImportEnums := false
 	for _, col := range resource.ColumnData.Ordered {
@@ -139,7 +139,7 @@ func writeResourceHelpers(
 	metadata *schemabuilder.Schema,
 	resourceDir string,
 ) error {
-	wtr := &writer{&strings.Builder{}}
+	wtr := writer.New()
 	wtr.Write(`//GENERATED CODE
 // see cmd/modelbuilder/
 package resources
@@ -200,7 +200,7 @@ type views[T querymodel.Resource] struct {
 	wtr.WriteLine("func GetResource(resourceName string, accessLevel TableAccess) (querymodel.Resource, error) {")
 	wtr.WriteLine("switch resourceName {")
 	for _, t := range metadata.TableData.Ordered {
-		wtr.WriteLine("case %s:", strLit(t.Name))
+		wtr.WriteLine("case %s:", writer.StrLit(t.Name))
 		wtr.WriteLine("return Get%sResource(accessLevel)", t.Identifiers.ModelPascal)
 	}
 	wtr.WriteLine("default:")
@@ -235,7 +235,7 @@ type views[T querymodel.Resource] struct {
 
 	// Resource initialiser
 	wtr.WriteLine("func initResources () error {")
-	wtr.WriteLine("var err error = nil")
+	wtr.WriteLine("var err error")
 	wtr.WriteLine("resources = &entityViews{}")
 
 	// Resource initialiser: Define resource
@@ -403,20 +403,20 @@ func (rw *resourceWriter) writeResourceRelationshipDefinitions(
 		rw.wtr.WriteLine("}")
 		rw.wtr.NewLine()
 
-		rw.wtr.WriteLine("o[%s] = querymodel.RelationshipMetadata{", strLit(relationship.ColumnName))
-		rw.wtr.WriteLine("Id: %s,", strLit(relationship.Id))
-		rw.wtr.WriteLine("Type: %s,", strLit(string(relationship.Type)))
-		rw.wtr.WriteLine("ColumnName: %s,", strLit(relationship.ColumnName))
-		rw.wtr.WriteLine("ExpansionColumnName: %s,", strLit(relationship.ExpansionColumn.Name))
+		rw.wtr.WriteLine("o[%s] = querymodel.RelationshipMetadata{", writer.StrLit(relationship.ColumnName))
+		rw.wtr.WriteLine("Id: %s,", writer.StrLit(relationship.Id))
+		rw.wtr.WriteLine("Type: %s,", writer.StrLit(string(relationship.Type)))
+		rw.wtr.WriteLine("ColumnName: %s,", writer.StrLit(relationship.ColumnName))
+		rw.wtr.WriteLine("ExpansionColumnName: %s,", writer.StrLit(relationship.ExpansionColumn.Name))
 		rw.wtr.WriteLine("To: %s,", toId)
 
 		rw.wtr.WriteLine("FromColumn: querymodel.ColumnMetadata{")
-		rw.wtr.WriteLine("  Name: %s,", strLit(relationship.Column.Name))
+		rw.wtr.WriteLine("  Name: %s,", writer.StrLit(relationship.Column.Name))
 		rw.wtr.WriteLine("  Type: querymodel.DbTypeString,")
 		rw.wtr.WriteLine("},")
 
 		rw.wtr.WriteLine("ToColumn: querymodel.ColumnMetadata{")
-		rw.wtr.WriteLine("  Name: %s,", strLit(relationship.RelatedColumn.Name))
+		rw.wtr.WriteLine("  Name: %s,", writer.StrLit(relationship.RelatedColumn.Name))
 		rw.wtr.WriteLine("  Type: querymodel.DbTypeString,")
 		rw.wtr.WriteLine("},")
 
@@ -439,15 +439,15 @@ func (rw *resourceWriter) writeResourceStructs(
 	rw.wtr.WriteLine("func %s(accessLevel TableAccess) (*%s, error){", tableData.Identifiers.ResourceGetter, tableData.Identifiers.ResourceType)
 	rw.wtr.WriteLine("o := %s{}", tableData.Identifiers.ResourceType)
 
-	rw.wtr.WriteLine("src := %s", strLit(""))
+	rw.wtr.WriteLine("src := %s", writer.StrLit(""))
 	rw.wtr.WriteLine("switch accessLevel{")
 	rw.wtr.WriteLine("case TableAccessPublic:")
-	rw.wtr.WriteLine("src = %s", strLit(tableData.Views.Public.FullyQualifiedName))
+	rw.wtr.WriteLine("src = %s", writer.StrLit(tableData.Views.Public.FullyQualifiedName))
 	rw.wtr.WriteLine("case TableAccessProtected:")
 	if tableData.Views.Protected != nil {
-		rw.wtr.WriteLine("src = %s", strLit(tableData.Views.Protected.FullyQualifiedName))
+		rw.wtr.WriteLine("src = %s", writer.StrLit(tableData.Views.Protected.FullyQualifiedName))
 	} else {
-		rw.wtr.WriteLine("src = %s", strLit(tableData.Views.Public.FullyQualifiedName))
+		rw.wtr.WriteLine("src = %s", writer.StrLit(tableData.Views.Public.FullyQualifiedName))
 	}
 
 	rw.wtr.WriteLine("default:")
@@ -455,10 +455,10 @@ func (rw *resourceWriter) writeResourceStructs(
 	rw.wtr.WriteLine("}")
 
 	rw.wtr.WriteLine("o.metadata = querymodel.TableMetadata{")
-	rw.wtr.WriteLine(" Name: %s,", strLit(tableData.Name))
+	rw.wtr.WriteLine(" Name: %s,", writer.StrLit(tableData.Name))
 	rw.wtr.WriteLine(" Source: src,")
 	rw.wtr.WriteLine(" PrimaryKeyColumn: querymodel.ColumnMetadata{")
-	rw.wtr.WriteLine("  Name: %s,", strLit(tableData.ColumnData.PrimaryKey.Name))
+	rw.wtr.WriteLine("  Name: %s,", writer.StrLit(tableData.ColumnData.PrimaryKey.Name))
 	rw.wtr.WriteLine("  Type: querymodel.%s,", tableData.ColumnData.PrimaryKey.TypeData.QueryModelTypeIdentifier)
 	rw.wtr.WriteLine(" },")
 	rw.wtr.WriteLine("}")
@@ -576,8 +576,8 @@ func (rw *resourceWriter) WriteTableModel(tableData *schemabuilder.Table) {
 	rw.wtr.WriteLine("type %s struct {", tableData.Identifiers.ModelStruct)
 
 	writeCol := func(col *schemabuilder.Column) {
-		identifier := snakeToPascal(col.Name)
-		tag := fmt.Sprintf("`json:%s`", strLit(col.Name))
+		identifier := writer.SnakeToPascal(col.Name)
+		tag := fmt.Sprintf("`json:%s`", writer.StrLit(col.Name))
 		typeNS := ""
 		if col.TypeData.QueryModelTypeIdentifier == schemabuilder.QueryModelTypeEnum {
 			typeNS = "enums."
@@ -762,7 +762,7 @@ func (rw *resourceWriter) WriteSetProjectionFunction(
 
 	rw.wtr.WriteLine("m.projection = projection")
 	for _, r := range tableData.RelationshipData.Ordered {
-		rw.wtr.WriteLine("if node, exists := childNodes[%s]; exists {", strLit(r.ExpansionColumn.Name))
+		rw.wtr.WriteLine("if node, exists := childNodes[%s]; exists {", writer.StrLit(r.ExpansionColumn.Name))
 		rw.wtr.WriteLine("if m.%s != nil {", r.ExpansionColumn.Identifiers.StructProperty)
 		rw.wtr.WriteLine("if err := m.%s.SetProjection(node); err != nil{", r.ExpansionColumn.Identifiers.StructProperty)
 		rw.wtr.WriteLine("return err")
@@ -811,7 +811,7 @@ func (rw *resourceWriter) WriteModelMarshalJSONFunction(
 		rw.wtr.WriteLine("if m.projection.Has(%s) {", column.Identifiers.Projection)
 		rw.wtr.WriteLine(
 			"err := marshalProperty(&buf, isFirst, %s, m.%s)",
-			strLit(column.Name),
+			writer.StrLit(column.Name),
 			column.Identifiers.StructProperty,
 		)
 		rw.wtr.WriteLine("if err != nil {")
@@ -898,8 +898,8 @@ func (rw *resourceWriter) WriteGetRelatedEntityFunction(
 
 	rw.wtr.WriteLine("switch relationship.Id {")
 	for _, relationship := range tableData.RelationshipData.ManyToOneRelationships {
-		rw.wtr.WriteLine("case %s:", strLit(relationship.Id))
-		rw.wtr.WriteLine("v := m.%s", snakeToPascal(relationship.ExpansionColumn.Name))
+		rw.wtr.WriteLine("case %s:", writer.StrLit(relationship.Id))
+		rw.wtr.WriteLine("v := m.%s", writer.SnakeToPascal(relationship.ExpansionColumn.Name))
 		rw.wtr.WriteLine("return v, v == nil, nil")
 	}
 
@@ -929,7 +929,7 @@ func (rw *resourceWriter) WriteGetValueExpressionPrivateFunction(
 			return err
 		}
 
-		rw.wtr.WriteLine("case %s:", strLit(column.Name))
+		rw.wtr.WriteLine("case %s:", writer.StrLit(column.Name))
 		rw.wtr.WriteLine("%s", valueExpression)
 	}
 
@@ -955,7 +955,7 @@ func (rw *resourceWriter) WriteProjectionFunction(
 }
 
 func (rw *resourceWriter) buildGetValueExpression(columnData *schemabuilder.Column) (string, error) {
-	columnIdentifier := snakeToPascal(columnData.Name)
+	columnIdentifier := writer.SnakeToPascal(columnData.Name)
 
 	switch columnData.TypeData.AppType.(type) {
 	case schemabuilder.AppColTypeEnum:
@@ -1066,7 +1066,7 @@ func (rw *resourceWriter) WriteTableModelProjection(
 
 	rw.wtr.WriteLine("switch columnName{")
 	for _, column := range tableData.ColumnData.All {
-		rw.wtr.WriteLine("case %s:", strLit(column.Name))
+		rw.wtr.WriteLine("case %s:", writer.StrLit(column.Name))
 		rw.wtr.WriteLine("*p |= %s", column.Identifiers.Projection)
 	}
 

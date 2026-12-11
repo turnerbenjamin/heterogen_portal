@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"uuid"
 
+	"github.com/turnerbenjamin/heterogen_portal/internal/db/queries"
 	"github.com/turnerbenjamin/heterogen_portal/internal/model"
 	"github.com/turnerbenjamin/heterogen_portal/internal/model/resources"
 )
@@ -17,22 +18,8 @@ type Crypt interface {
 }
 
 type UserRepo struct {
-	db         *Database
-	statements map[statementKey]Query
+	db *Database
 }
-
-type statementKey = int
-
-const (
-	STMT_KEY_UPSERT_USER statementKey = iota
-	STMT_KEY_RETRIEVE_USER_BY_ID
-	STMT_KEY_RETRIEVE_USER_BY_OID
-)
-
-const (
-	SQL_SERVER_ERR_UNIQUE_CONSTRAINT = 2627
-	SQL_SERVER_ERR_UNIQUE_INDEX      = 2601
-)
 
 var (
 	ErrUserNotFound     = errors.New("user not found")
@@ -60,8 +47,7 @@ var (
 
 func BuildUserRepo(db *Database) *UserRepo {
 	return &UserRepo{
-		db:         db,
-		statements: make(map[statementKey]Query),
+		db: db,
 	}
 }
 
@@ -73,86 +59,8 @@ func (r *UserRepo) UpsertUser(
 	displayName string,
 	emailAddress string,
 ) (*resources.UsersModel, error) {
-
 	var err error
 	id := uuid.NewV4().String()
-
-	upsertUserQuery := NewQuery(`
-				BEGIN TRAN;
-				BEGIN TRY
-				DECLARE @out TABLE (
-					id NVARCHAR(36),
-					oid NVARCHAR(36),
-					given_name NVARCHAR(64),
-					family_name NVARCHAR(64),
-					display_name NVARCHAR(128),
-					email_address NVARCHAR(320),
-					created_at DATETIME2,
-					modified_at DATETIME2
-				);
-
-				-- try update
-				UPDATE hg.users
-				SET 
-					given_name = @givenName, 
-					family_name = @familyName, 
-					display_name = @displayName, 
-					email_address = @emailAddress, 
-					modified_at = SYSUTCDATETIME()
-				OUTPUT 
-					inserted.id, 
-					inserted.oid, 
-					inserted.given_name, 
-					inserted.family_name, 
-					inserted.display_name, 
-					inserted.email_address, 
-					inserted.created_at, 
-					inserted.modified_at INTO @out
-				WHERE oid = @oid;
-
-				IF @@ROWCOUNT = 0
-				BEGIN
-				-- insert if not found
-				INSERT INTO hg.users (
-					id, 
-					oid, 
-					given_name, 
-					family_name, 
-					display_name, 
-					email_address, 
-					created_at, 
-					modified_at
-				)
-				OUTPUT 
-					inserted.id, 
-					inserted.oid, 
-					inserted.given_name, 
-					inserted.family_name, 
-					inserted.display_name, 
-					inserted.email_address, 
-					inserted.created_at, 
-					inserted.modified_at INTO @out
-				VALUES (
-					@id, 
-					@oid, 
-					@givenName, 
-					@familyName, 
-					@displayName, 
-					@emailAddress, 
-					SYSUTCDATETIME(), 
-					SYSUTCDATETIME());
-				END
-
-				SELECT id, oid, given_name, family_name, display_name, email_address, created_at, modified_at FROM @out;
-
-				COMMIT TRAN;
-				END TRY
-				BEGIN CATCH
-					IF @@TRANCOUNT > 0
-						ROLLBACK TRAN;
-					THROW;
-				END CATCH;
-				`)
 
 	err = r.preCheckConstraintViolations(givenName, familyName, displayName, emailAddress)
 	if err != nil {
@@ -161,7 +69,7 @@ func (r *UserRepo) UpsertUser(
 
 	row := r.db.QueryRowContextAsPrivileged(
 		ctx,
-		upsertUserQuery,
+		queries.UsersUpsertPrivileged,
 		sql.Named("id", id),
 		sql.Named("oid", oid),
 		sql.Named("givenName", givenName),
@@ -177,48 +85,24 @@ func (r *UserRepo) RetrieveUserById(
 	ctx context.Context,
 	id string,
 ) (*resources.UsersModel, error) {
-	return r.retrieveUser(ctx, STMT_KEY_RETRIEVE_USER_BY_ID, id)
+	row := r.db.QueryRowContextAsPrivileged(
+		ctx,
+		queries.UsersRetrieveByIdPrivileged,
+		sql.Named("id", id),
+	)
+
+	return parseUserFromQueryResponse(row)
 }
 
 func (r *UserRepo) RetrieveUserByOid(
 	ctx context.Context,
 	oid string,
 ) (*resources.UsersModel, error) {
-	return r.retrieveUser(ctx, STMT_KEY_RETRIEVE_USER_BY_OID, oid)
-}
-
-func (r *UserRepo) retrieveUser(
-	ctx context.Context,
-	statementKey statementKey,
-	identifier string,
-) (*resources.UsersModel, error) {
-	if statementKey != STMT_KEY_RETRIEVE_USER_BY_ID &&
-		statementKey != STMT_KEY_RETRIEVE_USER_BY_OID {
-		return nil, errors.New("unsupported statement key")
-	}
-
-	if _, ok := r.statements[STMT_KEY_RETRIEVE_USER_BY_ID]; !ok {
-		r.statements[STMT_KEY_RETRIEVE_USER_BY_ID] = NewQuery(
-			`
-				SELECT id, oid, given_name, family_name, display_name, email_address, created_at, modified_at
-			 	FROM hg.users WHERE id = @identifier
-				`,
-		)
-	}
-
-	if _, ok := r.statements[STMT_KEY_RETRIEVE_USER_BY_OID]; !ok {
-		r.statements[STMT_KEY_RETRIEVE_USER_BY_ID] = NewQuery(
-			`
-				SELECT id, oid, given_name, family_name, display_name, email_address, created_at, modified_at
-			 	FROM hg.users WHERE id = @identifier
-				`,
-		)
-	}
 
 	row := r.db.QueryRowContextAsPrivileged(
 		ctx,
-		r.statements[statementKey],
-		sql.Named("identifier", identifier),
+		queries.UsersRetrieveByIdPrivileged,
+		sql.Named("oid", oid),
 	)
 
 	return parseUserFromQueryResponse(row)
