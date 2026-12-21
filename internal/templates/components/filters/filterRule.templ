@@ -2,12 +2,12 @@ package filters
 
 import "github.com/turnerbenjamin/querystack/querymodel"
 import "github.com/turnerbenjamin/heterogen_portal/internal/tables"
-import "github.com/turnerbenjamin/heterogen_portal/internal/model"
 import "github.com/turnerbenjamin/heterogen_portal/internal/icons"
+import "github.com/turnerbenjamin/heterogen_portal/internal/model/columndefinitions"
 
 templ FilterRule[T querymodel.TableModel](
   icons *icons.IconSet,
-  inputBuilder model.UiInputControlBuilder,
+  inputBuilder columndefinitions.UiInputControlBuilder,
   tableData tables.TableData[T],
   filterRule tables.FilterRule[T],
 ) {
@@ -22,7 +22,7 @@ templ FilterRule[T querymodel.TableModel](
       autocomplete="off"
     >
       <option value=""></option>
-      for _, c := range tableData.TableDefinition.MainGridColumns{
+      for _, c := range tableData.GridConfig.MainGridColumns{
         <option 
           value={c.Path} 
           selected?={filterRule.Column != nil && c.Path == filterRule.Column.Path}
@@ -55,13 +55,13 @@ templ FilterRule[T querymodel.TableModel](
           value={o.Operator} 
           selected?={filterRule.Operator != nil && o.Operator == filterRule.Operator.Operator}
           data-is-unary?={o.IsUnary}
-          data-supports-string?={_, exists := o.SupportedTypes[model.AppTypeString]; exists}
-          data-supports-integer?={_, exists := o.SupportedTypes[model.AppTypeInteger]; exists}
-          data-supports-float?={_, exists := o.SupportedTypes[model.AppTypeFloat]; exists}
-          data-supports-date?={_, exists := o.SupportedTypes[model.AppTypeDate]; exists}
-          data-supports-enum?={_, exists := o.SupportedTypes[model.AppTypeEnum]; exists}
-          data-supports-identifier?={_, exists := o.SupportedTypes[model.AppTypeIdentifier]; exists}
-          data-supports-lookup?={_, exists := o.SupportedTypes[model.AppTypeIdentifier]; exists}
+          data-supports-string?={_, exists := o.SupportedTypes[columndefinitions.AppTypeString]; exists}
+          data-supports-integer?={_, exists := o.SupportedTypes[columndefinitions.AppTypeInteger]; exists}
+          data-supports-float?={_, exists := o.SupportedTypes[columndefinitions.AppTypeFloat]; exists}
+          data-supports-date?={_, exists := o.SupportedTypes[columndefinitions.AppTypeDate]; exists}
+          data-supports-enum?={_, exists := o.SupportedTypes[columndefinitions.AppTypeEnum]; exists}
+          data-supports-identifier?={_, exists := o.SupportedTypes[columndefinitions.AppTypeIdentifier]; exists}
+          data-supports-lookup?={_, exists := o.SupportedTypes[columndefinitions.AppTypeIdentifier]; exists}
         > 
           {o.DisplayName}
         </option>

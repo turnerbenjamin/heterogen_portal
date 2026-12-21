@@ -1,11 +1,12 @@
 package inputs
 
-import "github.com/turnerbenjamin/heterogen_portal/internal/model"
+import "github.com/turnerbenjamin/heterogen_portal/internal/model/columndefinitions"
+
 
 templ LookupInput(tableName string, value *string) {
   <select 
     data-type-table-name={tableName}
-    data-type={model.AppTypeLookup}
+    data-type={columndefinitions.AppTypeLookup}
   >
   <option>Implement a lookup dipshit</option>
   </select>

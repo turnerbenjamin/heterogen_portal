@@ -1,11 +1,12 @@
 package inputs
 
-import "github.com/turnerbenjamin/heterogen_portal/internal/model"
+import "github.com/turnerbenjamin/heterogen_portal/internal/model/columndefinitions"
+
 
 templ IntegerInput(value *int64) {
   <input 
     type="number"
-    data-type={model.AppTypeInteger}
+    data-type={columndefinitions.AppTypeInteger}
     if value != nil{
       value={*value}
     }

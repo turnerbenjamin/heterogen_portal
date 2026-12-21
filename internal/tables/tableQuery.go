@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/turnerbenjamin/heterogen_portal/internal/model"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/columndefinitions"
 	"github.com/turnerbenjamin/querystack/querymodel"
 )
 
@@ -29,7 +29,7 @@ func NewTableQuery[T querymodel.TableModel](
 }
 
 func BuildSelectQuery[T querymodel.TableModel](
-	cols []model.TableColumn[T],
+	cols []columndefinitions.TableColumn[T],
 ) SelectQuery[T] {
 	selectQuery := SelectQuery[T]{
 		Columns:   cols,

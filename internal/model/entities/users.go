@@ -1,6 +1,6 @@
 // GENERATED CODE
 // see cmd/modelbuilder/
-package resources
+package entities
 
 import (
 	"bytes"
@@ -32,41 +32,123 @@ type UsersModel struct {
 	Oid          mssql.UniqueIdentifier `json:"oid"`
 
 	// expansion
-	BusinessesUsersCreatedById  *BusinessesModel `json:"businesses_users_created_by_id"`
-	BusinessesUsersModifiedById *BusinessesModel `json:"businesses_users_modified_by_id"`
-	CreatedBy                   *UsersModel      `json:"created_by"`
-	FarmFieldsUsersCreatedById  *FarmFieldsModel `json:"farm_fields_users_created_by_id"`
-	FarmFieldsUsersModifiedById *FarmFieldsModel `json:"farm_fields_users_modified_by_id"`
-	ModifiedBy                  *UsersModel      `json:"modified_by"`
+	AgencyUsersUserId                        *AgencyModels                   `json:"agency_users_user_id"`
+	BusinessesUsersCreatedById               *BusinessesModels               `json:"businesses_users_created_by_id"`
+	BusinessesUsersModifiedById              *BusinessesModels               `json:"businesses_users_modified_by_id"`
+	CreatedBy                                *UsersModel                     `json:"created_by"`
+	FarmFieldsUsersCreatedById               *FarmFieldsModels               `json:"farm_fields_users_created_by_id"`
+	FarmFieldsUsersModifiedById              *FarmFieldsModels               `json:"farm_fields_users_modified_by_id"`
+	MiscPermissionGrantsUsersGrantedById     *MiscPermissionGrantsModels     `json:"misc_permission_grants_users_granted_by_id"`
+	ModifiedBy                               *UsersModel                     `json:"modified_by"`
+	ResourcePermissionGrantsUsersGrantedById *ResourcePermissionGrantsModels `json:"resource_permission_grants_users_granted_by_id"`
+	SecurityRolesUsersCreatedById            *SecurityRolesModels            `json:"security_roles_users_created_by_id"`
+	SecurityRolesUsersModifiedById           *SecurityRolesModels            `json:"security_roles_users_modified_by_id"`
+	UsersSecurityRolesUsersGrantedById       *UsersSecurityRolesModels       `json:"users_security_roles_users_granted_by_id"`
+	UsersSecurityRolesUsersUserId            *UsersSecurityRolesModels       `json:"users_security_roles_users_user_id"`
 
 	// projection
 	projection UsersProjection `json:"-"`
 }
 
-type usersResource struct {
-	metadata querymodel.TableMetadata
+var ResourcePermissionUsersCreateGlobal = ResourcePermission{
+	DisplayName: "Users Create: Global",
+	Resource:    ResourceTypeUsers,
+	Scope:       ResourcePermissionScopeGlobal,
+	Verb:        ResourcePermissionVerbCreate,
 }
 
-func getUsersResource(accessLevel TableAccess) (*usersResource, error) {
-	o := usersResource{}
-	src := ""
-	switch accessLevel {
-	case TableAccessPublic:
-		src = "hg_api.users"
-	case TableAccessProtected:
-		src = "hg_api.users_protected"
+var ResourcePermissionUsersDeleteGlobal = ResourcePermission{
+	DisplayName: "Users Delete: Global",
+	Resource:    ResourceTypeUsers,
+	Scope:       ResourcePermissionScopeGlobal,
+	Verb:        ResourcePermissionVerbDelete,
+}
+
+var ResourcePermissionUsersDeleteRecord = ResourcePermission{
+	DisplayName: "Users Delete: Record",
+	Resource:    ResourceTypeUsers,
+	Scope:       ResourcePermissionScopeRecord,
+	Verb:        ResourcePermissionVerbDelete,
+}
+
+var ResourcePermissionUsersReadGlobal = ResourcePermission{
+	DisplayName: "Users Read: Global",
+	Resource:    ResourceTypeUsers,
+	Scope:       ResourcePermissionScopeGlobal,
+	Verb:        ResourcePermissionVerbRead,
+}
+
+var ResourcePermissionUsersReadRecord = ResourcePermission{
+	DisplayName: "Users Read: Record",
+	Resource:    ResourceTypeUsers,
+	Scope:       ResourcePermissionScopeRecord,
+	Verb:        ResourcePermissionVerbRead,
+}
+
+var ResourcePermissionUsersUpdateGlobal = ResourcePermission{
+	DisplayName: "Users Update: Global",
+	Resource:    ResourceTypeUsers,
+	Scope:       ResourcePermissionScopeGlobal,
+	Verb:        ResourcePermissionVerbUpdate,
+}
+
+var ResourcePermissionUsersUpdateRecord = ResourcePermission{
+	DisplayName: "Users Update: Record",
+	Resource:    ResourceTypeUsers,
+	Scope:       ResourcePermissionScopeRecord,
+	Verb:        ResourcePermissionVerbUpdate,
+}
+
+// GetValue returns the value from a given path
+func (m *UsersModel) GetValue(
+	v querymodel.ValueBuilder,
+	path []*querymodel.TraversalStep,
+	columnName string,
+) (querymodel.Value, error) {
+	if len(path) > 0 {
+		nextStep := path[0]
+		nextEntity, nextEntityIsNil, err := m.getRelatedEntity(nextStep.Relationship)
+		if err != nil {
+			return nil, err
+		}
+		if nextEntityIsNil {
+			return v.Null(), nil
+		}
+		return nextEntity.GetValue(v, path[1:], columnName)
+	}
+	val, err := m.getValue(columnName, v)
+	if err != nil {
+		return nil, err
+	}
+	if val == nil {
+		return v.Null(), nil
+	}
+	return val, nil
+}
+
+// getRelatedEntity returns the value from N:1/1:1 relationships as a TableModel
+// It will return an error for invalid relationships and relationship types
+func (m *UsersModel) getRelatedEntity(
+	relationship querymodel.RelationshipMetadata,
+) (querymodel.TableModel, bool, error) {
+	switch relationship.Id {
+	case "users_created_by_id_users_id":
+		v := m.CreatedBy
+		return v, v == nil, nil
+	case "users_modified_by_id_users_id":
+		v := m.ModifiedBy
+		return v, v == nil, nil
 	default:
-		return nil, fmt.Errorf("unable to get resource: invalid access level")
+		return nil, true, fmt.Errorf(
+			"unable to get related entity: unsupported relationship '%s'",
+			relationship.Id,
+		)
 	}
-	o.metadata = querymodel.TableMetadata{
-		Name:   "users",
-		Source: src,
-		PrimaryKeyColumn: querymodel.ColumnMetadata{
-			Name: "id",
-			Type: querymodel.DbTypeString,
-		},
-	}
-	return &o, nil
+}
+
+// Project adds a column to the model's projection set
+func (m *UsersModel) Project(columnName string) error {
+	return (&m.projection).Add(columnName)
 }
 
 // SetProjection sets a projection node and sets projection for itself and any
@@ -113,6 +195,14 @@ func (m *UsersModel) setUsersProjection(
 	childNodes map[string]*querymodel.ProjectionNode,
 ) error {
 	m.projection = projection
+	if node, exists := childNodes["agency_users_user_id"]; exists {
+		if m.AgencyUsersUserId != nil {
+			if err := m.AgencyUsersUserId.SetProjection(node); err != nil {
+				return err
+			}
+		}
+	}
+
 	if node, exists := childNodes["businesses_users_created_by_id"]; exists {
 		if m.BusinessesUsersCreatedById != nil {
 			if err := m.BusinessesUsersCreatedById.SetProjection(node); err != nil {
@@ -153,9 +243,57 @@ func (m *UsersModel) setUsersProjection(
 		}
 	}
 
+	if node, exists := childNodes["misc_permission_grants_users_granted_by_id"]; exists {
+		if m.MiscPermissionGrantsUsersGrantedById != nil {
+			if err := m.MiscPermissionGrantsUsersGrantedById.SetProjection(node); err != nil {
+				return err
+			}
+		}
+	}
+
 	if node, exists := childNodes["modified_by"]; exists {
 		if m.ModifiedBy != nil {
 			if err := m.ModifiedBy.SetProjection(node); err != nil {
+				return err
+			}
+		}
+	}
+
+	if node, exists := childNodes["resource_permission_grants_users_granted_by_id"]; exists {
+		if m.ResourcePermissionGrantsUsersGrantedById != nil {
+			if err := m.ResourcePermissionGrantsUsersGrantedById.SetProjection(node); err != nil {
+				return err
+			}
+		}
+	}
+
+	if node, exists := childNodes["security_roles_users_created_by_id"]; exists {
+		if m.SecurityRolesUsersCreatedById != nil {
+			if err := m.SecurityRolesUsersCreatedById.SetProjection(node); err != nil {
+				return err
+			}
+		}
+	}
+
+	if node, exists := childNodes["security_roles_users_modified_by_id"]; exists {
+		if m.SecurityRolesUsersModifiedById != nil {
+			if err := m.SecurityRolesUsersModifiedById.SetProjection(node); err != nil {
+				return err
+			}
+		}
+	}
+
+	if node, exists := childNodes["users_security_roles_users_granted_by_id"]; exists {
+		if m.UsersSecurityRolesUsersGrantedById != nil {
+			if err := m.UsersSecurityRolesUsersGrantedById.SetProjection(node); err != nil {
+				return err
+			}
+		}
+	}
+
+	if node, exists := childNodes["users_security_roles_users_user_id"]; exists {
+		if m.UsersSecurityRolesUsersUserId != nil {
+			if err := m.UsersSecurityRolesUsersUserId.SetProjection(node); err != nil {
 				return err
 			}
 		}
@@ -170,6 +308,14 @@ func (m *UsersModel) MarshalJSON() ([]byte, error) {
 	buf.WriteByte('{')
 
 	isFirst := true
+	if m.projection.Has(usersProjectionFkAgencyUser) {
+		err := marshalProperty(&buf, isFirst, "agency_users_user_id", m.AgencyUsersUserId)
+		if err != nil {
+			return nil, err
+		}
+		isFirst = false
+	}
+
 	if m.projection.Has(usersProjectionFkBusinessCreatedById) {
 		err := marshalProperty(&buf, isFirst, "businesses_users_created_by_id", m.BusinessesUsersCreatedById)
 		if err != nil {
@@ -266,6 +412,14 @@ func (m *UsersModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
+	if m.projection.Has(usersProjectionFkMiscPermGrant300686b9) {
+		err := marshalProperty(&buf, isFirst, "misc_permission_grants_users_granted_by_id", m.MiscPermissionGrantsUsersGrantedById)
+		if err != nil {
+			return nil, err
+		}
+		isFirst = false
+	}
+
 	if m.projection.Has(usersProjectionModifiedAt) {
 		err := marshalProperty(&buf, isFirst, "modified_at", m.ModifiedAt)
 		if err != nil {
@@ -295,57 +449,50 @@ func (m *UsersModel) MarshalJSON() ([]byte, error) {
 		if err != nil {
 			return nil, err
 		}
+		isFirst = false
+	}
+
+	if m.projection.Has(usersProjectionFkResourceGrant1bff8e0c) {
+		err := marshalProperty(&buf, isFirst, "resource_permission_grants_users_granted_by_id", m.ResourcePermissionGrantsUsersGrantedById)
+		if err != nil {
+			return nil, err
+		}
+		isFirst = false
+	}
+
+	if m.projection.Has(usersProjectionFkSecurityRolesCreatedBy) {
+		err := marshalProperty(&buf, isFirst, "security_roles_users_created_by_id", m.SecurityRolesUsersCreatedById)
+		if err != nil {
+			return nil, err
+		}
+		isFirst = false
+	}
+
+	if m.projection.Has(usersProjectionFkSecurityRolesModifiedBy) {
+		err := marshalProperty(&buf, isFirst, "security_roles_users_modified_by_id", m.SecurityRolesUsersModifiedById)
+		if err != nil {
+			return nil, err
+		}
+		isFirst = false
+	}
+
+	if m.projection.Has(usersProjectionFkUsersSecGrant09e0ddd1) {
+		err := marshalProperty(&buf, isFirst, "users_security_roles_users_granted_by_id", m.UsersSecurityRolesUsersGrantedById)
+		if err != nil {
+			return nil, err
+		}
+		isFirst = false
+	}
+
+	if m.projection.Has(usersProjectionFkUsersSecurityRolesUser) {
+		err := marshalProperty(&buf, isFirst, "users_security_roles_users_user_id", m.UsersSecurityRolesUsersUserId)
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	buf.WriteByte('}')
 	return buf.Bytes(), nil
-}
-
-// GetValue returns the value from a given path
-func (m *UsersModel) GetValue(
-	v querymodel.ValueBuilder,
-	path []*querymodel.TraversalStep,
-	columnName string,
-) (querymodel.Value, error) {
-	if len(path) > 0 {
-		nextStep := path[0]
-		nextEntity, nextEntityIsNil, err := m.getRelatedEntity(nextStep.Relationship)
-		if err != nil {
-			return nil, err
-		}
-		if nextEntityIsNil {
-			return v.Null(), nil
-		}
-		return nextEntity.GetValue(v, path[1:], columnName)
-	}
-	val, err := m.getValue(columnName, v)
-	if err != nil {
-		return nil, err
-	}
-	if val == nil {
-		return v.Null(), nil
-	}
-	return val, nil
-}
-
-// getRelatedEntity returns the value from N:1/1:1 relationships as a TableModel
-// It will return an error for invalid relationships and relationship types
-func (m *UsersModel) getRelatedEntity(
-	relationship querymodel.RelationshipMetadata,
-) (querymodel.TableModel, bool, error) {
-	switch relationship.Id {
-	case "users_created_by_id_users_id":
-		v := m.CreatedBy
-		return v, v == nil, nil
-	case "users_modified_by_id_users_id":
-		v := m.ModifiedBy
-		return v, v == nil, nil
-	default:
-		return nil, true, fmt.Errorf(
-			"unable to get related entity: unsupported relationship '%s'",
-			relationship.Id,
-		)
-	}
 }
 
 // getValue returns the value from a given column
@@ -379,225 +526,12 @@ func (m *UsersModel) getValue(
 	}
 }
 
-// Project adds a column to the model's projection set
-func (m *UsersModel) Project(columnName string) error {
-	return (&m.projection).Add(columnName)
-}
-
-var usersColumns = []columnDefinition{
-	{
-		requiredAccess: TableAccessPublic,
-		metadata: querymodel.ColumnMetadata{
-			Name: "created_at",
-			Type: querymodel.DbTypeDate,
-		},
-	},
-	{
-		requiredAccess: TableAccessPublic,
-		metadata: querymodel.ColumnMetadata{
-			Name: "created_by_id",
-			Type: querymodel.DbTypeString,
-		},
-	},
-	{
-		requiredAccess: TableAccessPublic,
-		metadata: querymodel.ColumnMetadata{
-			Name: "display_name",
-			Type: querymodel.DbTypeString,
-		},
-	},
-	{
-		requiredAccess: TableAccessProtected,
-		metadata: querymodel.ColumnMetadata{
-			Name: "email_address",
-			Type: querymodel.DbTypeString,
-		},
-	},
-	{
-		requiredAccess: TableAccessProtected,
-		metadata: querymodel.ColumnMetadata{
-			Name: "family_name",
-			Type: querymodel.DbTypeString,
-		},
-	},
-	{
-		requiredAccess: TableAccessProtected,
-		metadata: querymodel.ColumnMetadata{
-			Name: "given_name",
-			Type: querymodel.DbTypeString,
-		},
-	},
-	{
-		requiredAccess: TableAccessPublic,
-		metadata: querymodel.ColumnMetadata{
-			Name: "id",
-			Type: querymodel.DbTypeString,
-		},
-	},
-	{
-		requiredAccess: TableAccessPublic,
-		metadata: querymodel.ColumnMetadata{
-			Name: "modified_at",
-			Type: querymodel.DbTypeDate,
-		},
-	},
-	{
-		requiredAccess: TableAccessPublic,
-		metadata: querymodel.ColumnMetadata{
-			Name: "modified_by_id",
-			Type: querymodel.DbTypeString,
-		},
-	},
-	{
-		requiredAccess: TableAccessProtected,
-		metadata: querymodel.ColumnMetadata{
-			Name: "oid",
-			Type: querymodel.DbTypeString,
-		},
-	},
-}
-
-func buildUsersRelationships(resources *entityViews, _ TableAccess) (map[string]querymodel.RelationshipMetadata, error) {
-	o := map[string]querymodel.RelationshipMetadata{}
-
-	to0, err := resources.getBusinessesView(TableAccessPublic)
-	if err != nil {
-		return nil, err
-	}
-
-	o["businesses_users_created_by_id"] = querymodel.RelationshipMetadata{
-		Id:                  "businesses_created_by_id_users_id",
-		Type:                "1:N",
-		ColumnName:          "businesses_users_created_by_id",
-		ExpansionColumnName: "businesses_users_created_by_id",
-		To:                  to0,
-		FromColumn: querymodel.ColumnMetadata{
-			Name: "businesses_users_created_by_id",
-			Type: querymodel.DbTypeString,
-		},
-		ToColumn: querymodel.ColumnMetadata{
-			Name: "created_by_id",
-			Type: querymodel.DbTypeString,
-		},
-	}
-
-	to1, err := resources.getBusinessesView(TableAccessPublic)
-	if err != nil {
-		return nil, err
-	}
-
-	o["businesses_users_modified_by_id"] = querymodel.RelationshipMetadata{
-		Id:                  "businesses_modified_by_id_users_id",
-		Type:                "1:N",
-		ColumnName:          "businesses_users_modified_by_id",
-		ExpansionColumnName: "businesses_users_modified_by_id",
-		To:                  to1,
-		FromColumn: querymodel.ColumnMetadata{
-			Name: "businesses_users_modified_by_id",
-			Type: querymodel.DbTypeString,
-		},
-		ToColumn: querymodel.ColumnMetadata{
-			Name: "modified_by_id",
-			Type: querymodel.DbTypeString,
-		},
-	}
-
-	to2, err := resources.getUsersView(TableAccessPublic)
-	if err != nil {
-		return nil, err
-	}
-
-	o["created_by_id"] = querymodel.RelationshipMetadata{
-		Id:                  "users_created_by_id_users_id",
-		Type:                "N:1",
-		ColumnName:          "created_by_id",
-		ExpansionColumnName: "created_by",
-		To:                  to2,
-		FromColumn: querymodel.ColumnMetadata{
-			Name: "created_by_id",
-			Type: querymodel.DbTypeString,
-		},
-		ToColumn: querymodel.ColumnMetadata{
-			Name: "id",
-			Type: querymodel.DbTypeString,
-		},
-	}
-
-	to3, err := resources.getFarmFieldsView(TableAccessPublic)
-	if err != nil {
-		return nil, err
-	}
-
-	o["farm_fields_users_created_by_id"] = querymodel.RelationshipMetadata{
-		Id:                  "farm_fields_created_by_id_users_id",
-		Type:                "1:N",
-		ColumnName:          "farm_fields_users_created_by_id",
-		ExpansionColumnName: "farm_fields_users_created_by_id",
-		To:                  to3,
-		FromColumn: querymodel.ColumnMetadata{
-			Name: "farm_fields_users_created_by_id",
-			Type: querymodel.DbTypeString,
-		},
-		ToColumn: querymodel.ColumnMetadata{
-			Name: "created_by_id",
-			Type: querymodel.DbTypeString,
-		},
-	}
-
-	to4, err := resources.getFarmFieldsView(TableAccessPublic)
-	if err != nil {
-		return nil, err
-	}
-
-	o["farm_fields_users_modified_by_id"] = querymodel.RelationshipMetadata{
-		Id:                  "farm_fields_modified_by_id_users_id",
-		Type:                "1:N",
-		ColumnName:          "farm_fields_users_modified_by_id",
-		ExpansionColumnName: "farm_fields_users_modified_by_id",
-		To:                  to4,
-		FromColumn: querymodel.ColumnMetadata{
-			Name: "farm_fields_users_modified_by_id",
-			Type: querymodel.DbTypeString,
-		},
-		ToColumn: querymodel.ColumnMetadata{
-			Name: "modified_by_id",
-			Type: querymodel.DbTypeString,
-		},
-	}
-
-	to5, err := resources.getUsersView(TableAccessPublic)
-	if err != nil {
-		return nil, err
-	}
-
-	o["modified_by_id"] = querymodel.RelationshipMetadata{
-		Id:                  "users_modified_by_id_users_id",
-		Type:                "N:1",
-		ColumnName:          "modified_by_id",
-		ExpansionColumnName: "modified_by",
-		To:                  to5,
-		FromColumn: querymodel.ColumnMetadata{
-			Name: "modified_by_id",
-			Type: querymodel.DbTypeString,
-		},
-		ToColumn: querymodel.ColumnMetadata{
-			Name: "id",
-			Type: querymodel.DbTypeString,
-		},
-	}
-	return o, nil
-}
-
-func (r usersResource) GetMetadata() querymodel.TableMetadata {
-	return r.metadata
-}
-
-func (r usersResource) InitProjection() querymodel.Projection {
+func InitUsersProjection() querymodel.Projection {
 	return new(UsersProjection)
 }
 
-// SliceFromJSON unmarshals a json array of users and returns it as a slice
-func (m usersResource) SliceFromJSON(
+// UsersSliceFromJson unmarshals a json array of users and returns it as a slice
+func UsersSliceFromJson(
 	jsonData []byte,
 	projectionNode *querymodel.ProjectionNode,
 ) ([]querymodel.TableModel, error) {
@@ -621,7 +555,7 @@ func (m usersResource) SliceFromJSON(
 }
 
 // TypedSliceFromJSON unmarshals a json array of users and returns it as a slice
-func (m usersResource) TypedSliceFromJSON(
+func TypedUsersSliceFromJson(
 	jsonData []byte,
 	projectionNode *querymodel.ProjectionNode,
 ) ([]*UsersModel, error) {
@@ -645,7 +579,8 @@ func (m usersResource) TypedSliceFromJSON(
 type UsersProjection uint64
 
 const (
-	usersProjectionFkBusinessCreatedById UsersProjection = 1 << iota
+	usersProjectionFkAgencyUser UsersProjection = 1 << iota
+	usersProjectionFkBusinessCreatedById
 	usersProjectionFkBusinessModifiedById
 	usersProjectionCreatedAt
 	usersProjectionFkUsersCreatedById
@@ -657,15 +592,23 @@ const (
 	usersProjectionFkFieldModifiedById
 	usersProjectionGivenName
 	usersProjectionId
+	usersProjectionFkMiscPermGrant300686b9
 	usersProjectionModifiedAt
 	usersProjectionFkUsersModifiedById
 	usersProjectionModifiedById
 	usersProjectionOid
+	usersProjectionFkResourceGrant1bff8e0c
+	usersProjectionFkSecurityRolesCreatedBy
+	usersProjectionFkSecurityRolesModifiedBy
+	usersProjectionFkUsersSecGrant09e0ddd1
+	usersProjectionFkUsersSecurityRolesUser
 )
 
 // Add includes a given column within the projection
 func (p *UsersProjection) Add(columnName string) error {
 	switch columnName {
+	case "agency_users_user_id":
+		*p |= usersProjectionFkAgencyUser
 	case "businesses_users_created_by_id":
 		*p |= usersProjectionFkBusinessCreatedById
 	case "businesses_users_modified_by_id":
@@ -690,6 +633,8 @@ func (p *UsersProjection) Add(columnName string) error {
 		*p |= usersProjectionGivenName
 	case "id":
 		*p |= usersProjectionId
+	case "misc_permission_grants_users_granted_by_id":
+		*p |= usersProjectionFkMiscPermGrant300686b9
 	case "modified_at":
 		*p |= usersProjectionModifiedAt
 	case "modified_by":
@@ -698,6 +643,16 @@ func (p *UsersProjection) Add(columnName string) error {
 		*p |= usersProjectionModifiedById
 	case "oid":
 		*p |= usersProjectionOid
+	case "resource_permission_grants_users_granted_by_id":
+		*p |= usersProjectionFkResourceGrant1bff8e0c
+	case "security_roles_users_created_by_id":
+		*p |= usersProjectionFkSecurityRolesCreatedBy
+	case "security_roles_users_modified_by_id":
+		*p |= usersProjectionFkSecurityRolesModifiedBy
+	case "users_security_roles_users_granted_by_id":
+		*p |= usersProjectionFkUsersSecGrant09e0ddd1
+	case "users_security_roles_users_user_id":
+		*p |= usersProjectionFkUsersSecurityRolesUser
 	default:
 		return fmt.Errorf("unsupported column: '%s'", columnName)
 	}

@@ -13,6 +13,10 @@ var InputComponentBuilder = inputComponentBuilder{}
 
 type inputComponentBuilder struct{}
 
+func (b inputComponentBuilder) BoolInput(v *bool) templ.Component {
+	return inputs.BoolInput(v)
+}
+
 func (b inputComponentBuilder) StringInput(v *string) templ.Component {
 	return inputs.TextInput(v)
 }

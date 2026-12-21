@@ -10,7 +10,7 @@ import (
 	"github.com/coreos/go-oidc/v3/oidc"
 	"github.com/golang-jwt/jwt/v5"
 	mock "github.com/stretchr/testify/mock"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model/resources"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
 	"github.com/turnerbenjamin/querystack/querymodel"
 	"golang.org/x/oauth2"
 )
@@ -43,23 +43,23 @@ func (_m *MockUserRepo) EXPECT() *MockUserRepo_Expecter {
 }
 
 // RetrieveUserById provides a mock function for the type MockUserRepo
-func (_mock *MockUserRepo) RetrieveUserById(ctx context.Context, id string) (*resources.UsersModel, error) {
+func (_mock *MockUserRepo) RetrieveUserById(ctx context.Context, id string) (*entities.UsersModel, error) {
 	ret := _mock.Called(ctx, id)
 
 	if len(ret) == 0 {
 		panic("no return value specified for RetrieveUserById")
 	}
 
-	var r0 *resources.UsersModel
+	var r0 *entities.UsersModel
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (*resources.UsersModel, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (*entities.UsersModel, error)); ok {
 		return returnFunc(ctx, id)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) *resources.UsersModel); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) *entities.UsersModel); ok {
 		r0 = returnFunc(ctx, id)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*resources.UsersModel)
+			r0 = ret.Get(0).(*entities.UsersModel)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
@@ -100,34 +100,34 @@ func (_c *MockUserRepo_RetrieveUserById_Call) Run(run func(ctx context.Context, 
 	return _c
 }
 
-func (_c *MockUserRepo_RetrieveUserById_Call) Return(usersModel *resources.UsersModel, err error) *MockUserRepo_RetrieveUserById_Call {
+func (_c *MockUserRepo_RetrieveUserById_Call) Return(usersModel *entities.UsersModel, err error) *MockUserRepo_RetrieveUserById_Call {
 	_c.Call.Return(usersModel, err)
 	return _c
 }
 
-func (_c *MockUserRepo_RetrieveUserById_Call) RunAndReturn(run func(ctx context.Context, id string) (*resources.UsersModel, error)) *MockUserRepo_RetrieveUserById_Call {
+func (_c *MockUserRepo_RetrieveUserById_Call) RunAndReturn(run func(ctx context.Context, id string) (*entities.UsersModel, error)) *MockUserRepo_RetrieveUserById_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // RetrieveUserByOid provides a mock function for the type MockUserRepo
-func (_mock *MockUserRepo) RetrieveUserByOid(ctx context.Context, id string) (*resources.UsersModel, error) {
+func (_mock *MockUserRepo) RetrieveUserByOid(ctx context.Context, id string) (*entities.UsersModel, error) {
 	ret := _mock.Called(ctx, id)
 
 	if len(ret) == 0 {
 		panic("no return value specified for RetrieveUserByOid")
 	}
 
-	var r0 *resources.UsersModel
+	var r0 *entities.UsersModel
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (*resources.UsersModel, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (*entities.UsersModel, error)); ok {
 		return returnFunc(ctx, id)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) *resources.UsersModel); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) *entities.UsersModel); ok {
 		r0 = returnFunc(ctx, id)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*resources.UsersModel)
+			r0 = ret.Get(0).(*entities.UsersModel)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
@@ -168,34 +168,34 @@ func (_c *MockUserRepo_RetrieveUserByOid_Call) Run(run func(ctx context.Context,
 	return _c
 }
 
-func (_c *MockUserRepo_RetrieveUserByOid_Call) Return(usersModel *resources.UsersModel, err error) *MockUserRepo_RetrieveUserByOid_Call {
+func (_c *MockUserRepo_RetrieveUserByOid_Call) Return(usersModel *entities.UsersModel, err error) *MockUserRepo_RetrieveUserByOid_Call {
 	_c.Call.Return(usersModel, err)
 	return _c
 }
 
-func (_c *MockUserRepo_RetrieveUserByOid_Call) RunAndReturn(run func(ctx context.Context, id string) (*resources.UsersModel, error)) *MockUserRepo_RetrieveUserByOid_Call {
+func (_c *MockUserRepo_RetrieveUserByOid_Call) RunAndReturn(run func(ctx context.Context, id string) (*entities.UsersModel, error)) *MockUserRepo_RetrieveUserByOid_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // UpsertUser provides a mock function for the type MockUserRepo
-func (_mock *MockUserRepo) UpsertUser(ctx context.Context, oid string, givenName string, familyName string, userName string, emailAddress string) (*resources.UsersModel, error) {
+func (_mock *MockUserRepo) UpsertUser(ctx context.Context, oid string, givenName string, familyName string, userName string, emailAddress string) (*entities.UsersModel, error) {
 	ret := _mock.Called(ctx, oid, givenName, familyName, userName, emailAddress)
 
 	if len(ret) == 0 {
 		panic("no return value specified for UpsertUser")
 	}
 
-	var r0 *resources.UsersModel
+	var r0 *entities.UsersModel
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, string, string, string) (*resources.UsersModel, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, string, string, string) (*entities.UsersModel, error)); ok {
 		return returnFunc(ctx, oid, givenName, familyName, userName, emailAddress)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, string, string, string) *resources.UsersModel); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, string, string, string) *entities.UsersModel); ok {
 		r0 = returnFunc(ctx, oid, givenName, familyName, userName, emailAddress)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*resources.UsersModel)
+			r0 = ret.Get(0).(*entities.UsersModel)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string, string, string, string) error); ok {
@@ -260,12 +260,12 @@ func (_c *MockUserRepo_UpsertUser_Call) Run(run func(ctx context.Context, oid st
 	return _c
 }
 
-func (_c *MockUserRepo_UpsertUser_Call) Return(usersModel *resources.UsersModel, err error) *MockUserRepo_UpsertUser_Call {
+func (_c *MockUserRepo_UpsertUser_Call) Return(usersModel *entities.UsersModel, err error) *MockUserRepo_UpsertUser_Call {
 	_c.Call.Return(usersModel, err)
 	return _c
 }
 
-func (_c *MockUserRepo_UpsertUser_Call) RunAndReturn(run func(ctx context.Context, oid string, givenName string, familyName string, userName string, emailAddress string) (*resources.UsersModel, error)) *MockUserRepo_UpsertUser_Call {
+func (_c *MockUserRepo_UpsertUser_Call) RunAndReturn(run func(ctx context.Context, oid string, givenName string, familyName string, userName string, emailAddress string) (*entities.UsersModel, error)) *MockUserRepo_UpsertUser_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1278,8 +1278,8 @@ func (_m *MockResourceStore) EXPECT() *MockResourceStore_Expecter {
 }
 
 // GetResource provides a mock function for the type MockResourceStore
-func (_mock *MockResourceStore) GetResource(resourceName string, accessLevel resources.TableAccess) (querymodel.Resource, error) {
-	ret := _mock.Called(resourceName, accessLevel)
+func (_mock *MockResourceStore) GetResource(resourceName string) (querymodel.Resource, error) {
+	ret := _mock.Called(resourceName)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetResource")
@@ -1287,18 +1287,18 @@ func (_mock *MockResourceStore) GetResource(resourceName string, accessLevel res
 
 	var r0 querymodel.Resource
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(string, resources.TableAccess) (querymodel.Resource, error)); ok {
-		return returnFunc(resourceName, accessLevel)
+	if returnFunc, ok := ret.Get(0).(func(string) (querymodel.Resource, error)); ok {
+		return returnFunc(resourceName)
 	}
-	if returnFunc, ok := ret.Get(0).(func(string, resources.TableAccess) querymodel.Resource); ok {
-		r0 = returnFunc(resourceName, accessLevel)
+	if returnFunc, ok := ret.Get(0).(func(string) querymodel.Resource); ok {
+		r0 = returnFunc(resourceName)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(querymodel.Resource)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(string, resources.TableAccess) error); ok {
-		r1 = returnFunc(resourceName, accessLevel)
+	if returnFunc, ok := ret.Get(1).(func(string) error); ok {
+		r1 = returnFunc(resourceName)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1312,24 +1312,18 @@ type MockResourceStore_GetResource_Call struct {
 
 // GetResource is a helper method to define mock.On call
 //   - resourceName string
-//   - accessLevel resources.TableAccess
-func (_e *MockResourceStore_Expecter) GetResource(resourceName any, accessLevel any) *MockResourceStore_GetResource_Call {
-	return &MockResourceStore_GetResource_Call{Call: _e.mock.On("GetResource", resourceName, accessLevel)}
+func (_e *MockResourceStore_Expecter) GetResource(resourceName any) *MockResourceStore_GetResource_Call {
+	return &MockResourceStore_GetResource_Call{Call: _e.mock.On("GetResource", resourceName)}
 }
 
-func (_c *MockResourceStore_GetResource_Call) Run(run func(resourceName string, accessLevel resources.TableAccess)) *MockResourceStore_GetResource_Call {
+func (_c *MockResourceStore_GetResource_Call) Run(run func(resourceName string)) *MockResourceStore_GetResource_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 string
 		if args[0] != nil {
 			arg0 = args[0].(string)
 		}
-		var arg1 resources.TableAccess
-		if args[1] != nil {
-			arg1 = args[1].(resources.TableAccess)
-		}
 		run(
 			arg0,
-			arg1,
 		)
 	})
 	return _c
@@ -1340,7 +1334,7 @@ func (_c *MockResourceStore_GetResource_Call) Return(resource querymodel.Resourc
 	return _c
 }
 
-func (_c *MockResourceStore_GetResource_Call) RunAndReturn(run func(resourceName string, accessLevel resources.TableAccess) (querymodel.Resource, error)) *MockResourceStore_GetResource_Call {
+func (_c *MockResourceStore_GetResource_Call) RunAndReturn(run func(resourceName string) (querymodel.Resource, error)) *MockResourceStore_GetResource_Call {
 	_c.Call.Return(run)
 	return _c
 }

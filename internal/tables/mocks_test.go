@@ -7,7 +7,7 @@ package tables
 import (
 	"github.com/a-h/templ"
 	mock "github.com/stretchr/testify/mock"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/columndefinitions"
 )
 
 // NewMockFilterValue creates a new instance of MockFilterValue. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.
@@ -38,7 +38,7 @@ func (_m *MockFilterValue) EXPECT() *MockFilterValue_Expecter {
 }
 
 // BuildInput provides a mock function for the type MockFilterValue
-func (_mock *MockFilterValue) BuildInput(uiInputControlBuilder model.UiInputControlBuilder) templ.Component {
+func (_mock *MockFilterValue) BuildInput(uiInputControlBuilder columndefinitions.UiInputControlBuilder) templ.Component {
 	ret := _mock.Called(uiInputControlBuilder)
 
 	if len(ret) == 0 {
@@ -46,7 +46,7 @@ func (_mock *MockFilterValue) BuildInput(uiInputControlBuilder model.UiInputCont
 	}
 
 	var r0 templ.Component
-	if returnFunc, ok := ret.Get(0).(func(model.UiInputControlBuilder) templ.Component); ok {
+	if returnFunc, ok := ret.Get(0).(func(columndefinitions.UiInputControlBuilder) templ.Component); ok {
 		r0 = returnFunc(uiInputControlBuilder)
 	} else {
 		if ret.Get(0) != nil {
@@ -62,16 +62,16 @@ type MockFilterValue_BuildInput_Call struct {
 }
 
 // BuildInput is a helper method to define mock.On call
-//   - uiInputControlBuilder model.UiInputControlBuilder
+//   - uiInputControlBuilder columndefinitions.UiInputControlBuilder
 func (_e *MockFilterValue_Expecter) BuildInput(uiInputControlBuilder any) *MockFilterValue_BuildInput_Call {
 	return &MockFilterValue_BuildInput_Call{Call: _e.mock.On("BuildInput", uiInputControlBuilder)}
 }
 
-func (_c *MockFilterValue_BuildInput_Call) Run(run func(uiInputControlBuilder model.UiInputControlBuilder)) *MockFilterValue_BuildInput_Call {
+func (_c *MockFilterValue_BuildInput_Call) Run(run func(uiInputControlBuilder columndefinitions.UiInputControlBuilder)) *MockFilterValue_BuildInput_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 model.UiInputControlBuilder
+		var arg0 columndefinitions.UiInputControlBuilder
 		if args[0] != nil {
-			arg0 = args[0].(model.UiInputControlBuilder)
+			arg0 = args[0].(columndefinitions.UiInputControlBuilder)
 		}
 		run(
 			arg0,
@@ -85,7 +85,7 @@ func (_c *MockFilterValue_BuildInput_Call) Return(component templ.Component) *Mo
 	return _c
 }
 
-func (_c *MockFilterValue_BuildInput_Call) RunAndReturn(run func(uiInputControlBuilder model.UiInputControlBuilder) templ.Component) *MockFilterValue_BuildInput_Call {
+func (_c *MockFilterValue_BuildInput_Call) RunAndReturn(run func(uiInputControlBuilder columndefinitions.UiInputControlBuilder) templ.Component) *MockFilterValue_BuildInput_Call {
 	_c.Call.Return(run)
 	return _c
 }

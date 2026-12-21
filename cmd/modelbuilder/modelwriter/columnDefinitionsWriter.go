@@ -5,6 +5,7 @@ import (
 	"go/format"
 	"log"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -13,15 +14,12 @@ import (
 	"github.com/turnerbenjamin/heterogen_portal/tools/writer"
 )
 
-type EnumOption struct {
-}
-
 type Expansion struct {
 	Path   string
 	Select string
 }
 
-type TableColumnDef struct {
+type columnDefinition struct {
 	Identifier         string
 	ValuePath          string
 	FilterPath         string
@@ -34,39 +32,91 @@ type TableColumnDef struct {
 	Enums              []*schemabuilder.Enum
 }
 
-type tableDefinitionWriter struct {
-	config   builderconfig.BuilderConfig
-	path     string
-	metadata *schemabuilder.Schema
-	wtr      *writer.Writer
+type columnDefinitionWriter struct {
+	columnDefinitions     []*columnDefinition
+	wtr                   *writer.Writer
+	modelStructIdentifier string
 }
 
-func NewTableDefinitionWriter(
+type tableColumnDefinitionConfig struct {
+	table          *schemabuilder.Table
+	relatedColumns []string
+}
+
+func WriteColumnDefinitions(
 	config builderconfig.BuilderConfig,
 	path string,
 	metadata *schemabuilder.Schema,
-) *tableDefinitionWriter {
-	return &tableDefinitionWriter{
-		config:   config,
-		path:     path,
-		metadata: metadata,
-		wtr:      writer.New(),
+) (map[string][]*columnDefinition, error) {
+	columnDefinitionDir := fmt.Sprintf("%s/columndefinitions/", path)
+	if err := os.MkdirAll(filepath.Dir(columnDefinitionDir), 0o755); err != nil {
+		return nil, err
 	}
+
+	o := map[string][]*columnDefinition{}
+
+	// column definitions are used for grid configs only so only build for those
+	// tables with a grid config
+	tableConfigIdx := map[string]int{}
+	tableConfigs := []tableColumnDefinitionConfig{}
+	for _, d := range config.TableDefinitions {
+		// init table config if table not seen
+		if _, exists := tableConfigIdx[d.TableName]; !exists {
+			t, exists := metadata.TableData.Map[d.TableName]
+			if !exists {
+				return nil, fmt.Errorf(
+					"unable to write column definitions: cannot find table '%s'",
+					d.TableName,
+				)
+			}
+
+			tableConfigIdx[d.TableName] = len(tableConfigs)
+			tableConfigs = append(tableConfigs, tableColumnDefinitionConfig{
+				table:          t,
+				relatedColumns: make([]string, 0),
+			})
+		}
+
+		c := tableConfigs[tableConfigIdx[d.TableName]]
+		cols, err := writeColumnDefinitions(
+			c,
+			columnDefinitionDir,
+		)
+		if err != nil {
+			return nil, err
+		}
+		o[d.TableName] = cols
+	}
+
+	// write common file with type defs and helper methods
+	if len(tableConfigs) > 0 {
+		if err := writeColumnDefinitionCommon(columnDefinitionDir); err != nil {
+			return nil, err
+		}
+	}
+
+	return o, nil
 }
 
-func (w *tableDefinitionWriter) Write() error {
+func writeColumnDefinitions(
+	config tableColumnDefinitionConfig,
+	columnDefinitionDir string,
+) ([]*columnDefinition, error) {
+
+	columnDefinitions, err := modelColumnDefs(config)
+	if err != nil {
+		return nil, err
+	}
+
+	w := &columnDefinitionWriter{
+		columnDefinitions:     columnDefinitions,
+		wtr:                   writer.New(),
+		modelStructIdentifier: config.table.Identifiers.ModelStruct,
+	}
+
 	w.writePackageDefinition()
-
-	for _, t := range w.metadata.TableData.Ordered {
-		var tableConfig *builderconfig.TableColumnDefinitionConfig = nil
-		if config, exists := w.config.TableDefinitions[t.Name]; exists {
-			tableConfig = &config
-		}
-
-		err := w.writeTableDefinition(t, tableConfig)
-		if err != nil {
-			return err
-		}
+	if err := w.write(); err != nil {
+		return nil, err
 	}
 
 	raw := w.wtr.String()
@@ -75,24 +125,95 @@ func (w *tableDefinitionWriter) Write() error {
 		log.Fatal(err)
 	}
 
-	err = os.WriteFile(w.path, formatted, 0644)
+	filePath := fmt.Sprintf(
+		"%s/%sColumns.go",
+		columnDefinitionDir,
+		config.table.Identifiers.CamelName,
+	)
+
+	err = os.WriteFile(filePath, formatted, 0644)
 	if err != nil {
 		log.Fatal(err)
 	}
-	return nil
+	return columnDefinitions, nil
 }
 
-func (w *tableDefinitionWriter) writePackageDefinition() {
+func modelColumnDefs(config tableColumnDefinitionConfig) ([]*columnDefinition, error) {
+	// Build column definitions for all standard columns
+	tableColumnDefinitions := []*columnDefinition{}
+	for _, column := range config.table.ColumnData.Ordered {
+		columnDefiniton, err := buildColumnDef(config.table, column.Name)
+		if err != nil {
+			return tableColumnDefinitions, err
+		}
+		tableColumnDefinitions = append(tableColumnDefinitions, columnDefiniton)
+	}
+
+	// Build columns definitions for any related Columns
+	for _, path := range config.relatedColumns {
+		columnDefiniton, err := buildColumnDef(config.table, path)
+		if err != nil {
+			return tableColumnDefinitions, err
+		}
+		tableColumnDefinitions = append(tableColumnDefinitions, columnDefiniton)
+	}
+
+	slices.SortFunc(
+		tableColumnDefinitions,
+		func(a *columnDefinition, b *columnDefinition) int {
+			return strings.Compare(a.DisplayName, b.DisplayName)
+		},
+	)
+
+	return tableColumnDefinitions, nil
+}
+
+func (w *columnDefinitionWriter) writePackageDefinition() {
+
+	deps := []string{
+		"github.com/a-h/templ",
+		"github.com/turnerbenjamin/heterogen_portal/internal/model/entities",
+	}
+
+	doUseEnums := false
+	for _, cd := range w.columnDefinitions {
+		switch cd.AppColType.(type) {
+		case schemabuilder.AppColTypeEnum:
+			doUseEnums = true
+			continue
+		}
+	}
+
+	if doUseEnums {
+		deps = append(deps, "github.com/turnerbenjamin/heterogen_portal/internal/model/enums")
+	}
+
 	w.wtr.Write(`//GENERATED CODE
 // see cmd/modelbuilder/
-package model
+package columndefinitions
+
+import (
+`)
+
+	for _, dep := range deps {
+		w.wtr.WriteLine("%s", writer.StrLit(dep))
+	}
+
+	w.wtr.WriteLine(")")
+	w.wtr.NewLine()
+}
+
+func writeColumnDefinitionCommon(columnDefinitionDir string) error {
+	wtr := writer.New()
+	wtr.Write(`//GENERATED CODE
+// see cmd/modelbuilder/
+package columndefinitions
 
 import (
 	"time"
 
 	"github.com/a-h/templ"
 	"github.com/turnerbenjamin/heterogen_portal/internal/model/enums"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model/resources"
 	"github.com/turnerbenjamin/querystack/querymodel"
 )
 
@@ -108,6 +229,7 @@ const (
 	AppTypeIdentifier AppInputType = "identifier"
 	AppTypeLookup     AppInputType = "lookup"
 	AppTypePoint      AppInputType = "point"
+	AppTypeBool      AppInputType = "bool"
 )
 
 type AppColType interface {
@@ -119,8 +241,18 @@ type AppColTypeString struct {
 	MaxLength int16
 }
 
+type AppColTypeBool struct{}
+
+func (t AppColTypeBool) GetInputType() AppInputType {
+	return AppTypeBool
+}
+
 func (t AppColTypeString) GetInputType() AppInputType {
 	return AppTypeString
+}
+
+func (t AppColTypeBool) GetDataType() AppDataType {
+	return AppDataType(AppTypeBool)
 }
 
 func (t AppColTypeString) GetDataType() AppDataType {
@@ -212,6 +344,7 @@ type UiInputControlBuilder interface {
 	IntegerInput(v *int64) templ.Component
 	FloatInput(v *float64) templ.Component
 	PointInput(v *querymodel.Point) templ.Component
+	BoolInput(v *bool) templ.Component
 }
 
 type UiTableCellBuilder interface {
@@ -223,14 +356,7 @@ type UiTableCellBuilder interface {
 	IntegerCell(v *int64) templ.Component
 	FloatCell(v *float64) templ.Component
 	PointCell(v *querymodel.Point) templ.Component
-}
-
-type TableDefinition[T querymodel.TableModel] struct {
-	DisplayName        string
-	PluralDisplayName  string
-	MainGridColumns    []TableColumn[T]
-	MainGridColumnsMap map[string]TableColumn[T]
-	EnumTypes          []AppColTypeEnum
+	BoolCell(v *bool) templ.Component
 }
 
 type Expansion struct {
@@ -249,95 +375,30 @@ type TableColumn[T querymodel.TableModel] struct{
 	BuildTableCell func(T, UiTableCellBuilder) templ.Component
 }
 `)
+
+	raw := wtr.String()
+	formatted, err := format.Source([]byte(raw))
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	filePath := fmt.Sprintf("%s/columnDefinitionsCommon.go", columnDefinitionDir)
+
+	err = os.WriteFile(filePath, formatted, 0644)
+	if err != nil {
+		log.Fatal(err)
+	}
+	return nil
 }
 
-func (w *tableDefinitionWriter) writeTableDefinition(
-	table *schemabuilder.Table,
-	tableConfig *builderconfig.TableColumnDefinitionConfig,
-) error {
-	// Build exclude from main grid
-	excludeFromMainGrid := map[string]struct{}{}
-	if tableConfig != nil && len(tableConfig.ExcludeFromMainGrid) > 0 {
-		for _, col := range tableConfig.ExcludeFromMainGrid {
-			excludeFromMainGrid[col] = struct{}{}
-		}
-	}
-
-	// Build column definitions for all standard tables
-	tableColumnDefinitions := []*TableColumnDef{}
-	for _, column := range table.ColumnData.Ordered {
-		columnDefiniton, err := w.buildTableConfig(table, column.Name)
-		if err != nil {
-			return err
-		}
-		tableColumnDefinitions = append(tableColumnDefinitions, columnDefiniton)
-	}
-
-	// Build columns definitions for any related Columns
-	if tableConfig != nil && len(tableConfig.RelatedColumns) > 0 {
-		for _, path := range tableConfig.RelatedColumns {
-			columnDefiniton, err := w.buildTableConfig(table, path)
-			if err != nil {
-				return err
-			}
-			tableColumnDefinitions = append(tableColumnDefinitions, columnDefiniton)
-		}
-	}
-
-	slices.SortFunc(
-		tableColumnDefinitions,
-		func(a *TableColumnDef, b *TableColumnDef) int {
-			return strings.Compare(a.DisplayName, b.DisplayName)
-		},
-	)
-
-	// write table column definition
-	w.wtr.WriteLine(
-		"var %sTable = TableDefinition[*resources.%s]{",
-		writer.SnakeToPascal(table.Name),
-		table.Identifiers.ModelStruct,
-	)
-	w.wtr.WriteLine("DisplayName: %s,", writer.StrLit(table.DisplayName))
-	w.wtr.WriteLine("PluralDisplayName: %s,", writer.StrLit(table.PluralDisplayName))
-	w.wtr.WriteLine(
-		"MainGridColumns: []TableColumn[*resources.%s]{",
-		table.Identifiers.ModelStruct,
-	)
-	for _, col := range tableColumnDefinitions {
-		if _, exists := excludeFromMainGrid[col.ValuePath]; exists {
-			continue
-		}
-		w.wtr.WriteLine("%s,", col.Identifier)
-	}
-	w.wtr.WriteLine("},")
-	w.wtr.WriteLine(
-		"MainGridColumnsMap: map[string]TableColumn[*resources.%s]{",
-		table.Identifiers.ModelStruct,
-	)
-	for _, col := range tableColumnDefinitions {
-		if _, exists := excludeFromMainGrid[col.ValuePath]; exists {
-			continue
-		}
-		w.wtr.WriteLine("%s: %s,", writer.StrLit(col.ValuePath), col.Identifier)
-	}
-	w.wtr.WriteLine("},")
-	w.wtr.WriteLine("EnumTypes: []AppColTypeEnum{")
-	for _, e := range table.Enums {
-		w.wtr.WriteLine("{")
-		w.wtr.WriteLine("TypeName: %s,", writer.StrLit(e.TypeName))
-		w.wtr.WriteLine("Options: enums.%s,", e.OptionSetName)
-		w.wtr.Write("}")
-	}
-	w.wtr.WriteLine("},")
-	w.wtr.WriteLine("}")
-	w.wtr.NewLine()
+func (w *columnDefinitionWriter) write() error {
 
 	// Write individual column definitions
-	for _, colDef := range tableColumnDefinitions {
+	for _, colDef := range w.columnDefinitions {
 		w.wtr.WriteLine(
-			"var %s = TableColumn[*resources.%s]{",
+			"var %s = TableColumn[*entities.%s]{",
 			colDef.Identifier,
-			table.Identifiers.ModelStruct,
+			w.modelStructIdentifier,
 		)
 
 		appType, err := w.writeTypeData(colDef.AppColType)
@@ -363,7 +424,7 @@ func (w *tableDefinitionWriter) writeTableDefinition(
 	return nil
 }
 
-func (w *tableDefinitionWriter) writeTypeData(
+func (w *columnDefinitionWriter) writeTypeData(
 	appColType schemabuilder.AppColType,
 ) (string, error) {
 	twtr := writer.New()
@@ -384,6 +445,9 @@ func (w *tableDefinitionWriter) writeTypeData(
 	case schemabuilder.AppColTypePoint:
 		twtr.Write("AppColTypePoint {}")
 
+	case schemabuilder.AppColTypeBool:
+		twtr.Write("AppColTypeBool {}")
+
 	case schemabuilder.AppColTypeIdentifier:
 		twtr.Write("AppColTypeIdentifier {}")
 
@@ -402,13 +466,13 @@ func (w *tableDefinitionWriter) writeTypeData(
 	return twtr.String(), nil
 }
 
-func (w *tableDefinitionWriter) buildTableConfig(
+func buildColumnDef(
 	table *schemabuilder.Table,
 	columnPath string,
-) (*TableColumnDef, error) {
+) (*columnDefinition, error) {
 	pathComponents := strings.Split(columnPath, "/")
 	if len(pathComponents) == 0 {
-		return nil, fmt.Errorf("unable to build table column def: invalid path: %s", columnPath)
+		return nil, fmt.Errorf("unable to build column def: invalid path: %s", columnPath)
 	}
 
 	endResource := table
@@ -470,7 +534,7 @@ func (w *tableDefinitionWriter) buildTableConfig(
 		return strings.Compare(a.DbName, b.DbName)
 	})
 
-	return &TableColumnDef{
+	return &columnDefinition{
 		Identifier: fmt.Sprintf(
 			"%s%sColumn",
 			writer.SnakeToPascal(table.Name),
@@ -529,7 +593,7 @@ func generateBuilderFunc(
 	switch c := column.TypeData.AppType.(type) {
 	case schemabuilder.AppColTypeLookup:
 		traversalSteps = append(traversalSteps, c.Relationship)
-		column = c.Relationship.RelatedTable.PrimaryColumn
+		column = c.Relationship.RelatedColumn
 	}
 
 	fwtr := writer.New()
@@ -539,7 +603,7 @@ func generateBuilderFunc(
 	valueId := "v"
 
 	fwtr.WriteLine(
-		"func(%s *resources.%s, %s %s) templ.Component {",
+		"func(%s *entities.%s, %s %s) templ.Component {",
 		resourceId,
 		table.Identifiers.ModelStruct,
 		builderId,
@@ -661,14 +725,15 @@ func writeCallInputBuilder(
 
 	case schemabuilder.AppColTypeLookup:
 		if valueIsNil {
-			w.WriteLine("return %s.LookupInput(nil)", builderIdentifier)
+			w.WriteLine("return %s.LookupInput(\"\", nil)", builderIdentifier)
 			return nil
 		}
 
 		w.WriteLine("s := %s.String()", valueIdentifier)
 		w.WriteLine(
-			"return %s.LookupIdentifier(&s)",
+			"return %s.LookupInput(%s, &s)",
 			builderIdentifier,
+			writer.StrLit(c.Relationship.RelatedTableName),
 		)
 		return nil
 
@@ -688,6 +753,15 @@ func writeCallInputBuilder(
 		}
 
 		w.Write("return %s.PointInput(%s)", builderIdentifier, valueIdentifier)
+		return nil
+
+	case schemabuilder.AppColTypeBool:
+		if valueIsNil {
+			w.WriteLine("return %s.BoolInput(nil)", builderIdentifier)
+			return nil
+		}
+
+		w.Write("return %s.BoolInput(%s)", builderIdentifier, valueIdentifier)
 		return nil
 
 	default:
@@ -793,6 +867,15 @@ func writeCallTableCellBuilder(
 		w.Write("return %s.PointCell(%s)", builderIdentifier, valueIdentifier)
 		return nil
 
+	case schemabuilder.AppColTypeBool:
+		if valueIsNil {
+			w.WriteLine("return %s.BoolCell(nil)", builderIdentifier)
+			return nil
+		}
+
+		w.Write("return %s.BoolCell(%s)", builderIdentifier, valueIdentifier)
+		return nil
+
 	default:
 		return fmt.Errorf(
 			"unable to generate table cell Builder call: unsupported app type",
@@ -804,7 +887,7 @@ func buildExpansionStatement(pathComponents []string, column *schemabuilder.Colu
 	segments := slices.Clone(pathComponents)
 	switch c := column.TypeData.AppType.(type) {
 	case schemabuilder.AppColTypeLookup:
-		segments = append(segments, c.Relationship.RelatedTable.PrimaryColumn.Name)
+		segments = append(segments, c.Relationship.RelatedColumnName)
 	}
 
 	if len(segments) == 1 {

@@ -4,12 +4,12 @@ import (
 	  "github.com/turnerbenjamin/querystack/querymodel"
 	  "github.com/turnerbenjamin/heterogen_portal/internal/icons"
 	"github.com/turnerbenjamin/heterogen_portal/internal/tables"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/columndefinitions"
 )
 
 
 templ MainTable[T querymodel.TableModel](
-    tableCellBuilder model.UiTableCellBuilder,
+    tableCellBuilder columndefinitions.UiTableCellBuilder,
     icons *icons.IconSet,
     tableData tables.TableData[T],
 ){
@@ -24,13 +24,13 @@ templ MainTable[T querymodel.TableModel](
 }
 
 templ mainTablePageContent[T querymodel.TableModel](
-    tableCellBuilder model.UiTableCellBuilder,
+    tableCellBuilder columndefinitions.UiTableCellBuilder,
     icons *icons.IconSet,
     tableData tables.TableData[T],
 ){
     <main id="main-table-content">
         <div class="main-table-head">
-            <h3>{tableData.TableDefinition.PluralDisplayName}</h3>
+            <h3>{tableData.GridConfig.PluralDisplayName}</h3>
             <div class="main-table-cmd">
                 <button 
                     class="button-link"
@@ -56,7 +56,7 @@ templ mainTablePageContent[T querymodel.TableModel](
 }
 
 templ table[T querymodel.TableModel](
-    tableCellBuilder model.UiTableCellBuilder,
+    tableCellBuilder columndefinitions.UiTableCellBuilder,
     tableData tables.TableData[T],
 ){
     <table id="main-table" class="main-table"> 
@@ -77,7 +77,7 @@ templ table[T querymodel.TableModel](
 }
 
 templ tableBody[T querymodel.TableModel](
-    tableCellBuilder model.UiTableCellBuilder,
+    tableCellBuilder columndefinitions.UiTableCellBuilder,
     tableData tables.TableData[T],
 ){
 for _ , row := range tableData.Rows{

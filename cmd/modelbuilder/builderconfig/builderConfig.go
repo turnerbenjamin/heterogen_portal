@@ -9,11 +9,13 @@ import (
 	"path/filepath"
 )
 
-type TableColumnDefinitionConfig struct {
-	TableName           string   `json:"table-name"`
-	Version             uint64   `json:"version"`
-	ExcludeFromMainGrid []string `json:"exclude-from-main-grid"`
-	RelatedColumns      []string `json:"related-columns"`
+type TableDefinition struct {
+	Identifier      string            `json:"identifier"`
+	TableName       string            `json:"table-name"`
+	Permissions     map[string]string `json:"permissions"`
+	Version         uint64            `json:"version"`
+	ExcludeFromGrid []string          `json:"exclude-from-grid"`
+	RelatedColumns  []string          `json:"related-columns"`
 }
 
 type SchemaNames struct {
@@ -24,8 +26,8 @@ type SchemaNames struct {
 }
 
 type BuilderConfig struct {
-	SchemaNames      SchemaNames                            `json:"schema-names"`
-	TableDefinitions map[string]TableColumnDefinitionConfig `json:"table-column-definitions"`
+	SchemaNames      SchemaNames                `json:"schema-names"`
+	TableDefinitions map[string]TableDefinition `json:"table-definitions"`
 }
 
 type Paths struct {

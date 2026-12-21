@@ -54,7 +54,7 @@ func grantSelfHgAdmin(ctx context.Context, conn *sql.DB) (err error) {
 	var isMember sql.NullInt32
 
 	if err := conn.QueryRowContext(ctx,
-		`SELECT USER_NAME(), IS_MEMBER('privileged_app_user')`,
+		`SELECT USER_NAME(), IS_MEMBER('migration_user')`,
 	).Scan(&userName, &isMember); err != nil {
 		return fmt.Errorf("lookup current user: %w", err)
 	}
@@ -68,21 +68,21 @@ func grantSelfHgAdmin(ctx context.Context, conn *sql.DB) (err error) {
 	// statement dynamically and quote the identifier safely.
 	const addSQL = `
 DECLARE @sql nvarchar(max) =
-    N'ALTER ROLE privileged_app_user ADD MEMBER ' + QUOTENAME(USER_NAME()) + N';';
+    N'ALTER ROLE migration_user ADD MEMBER ' + QUOTENAME(USER_NAME()) + N';';
 EXEC sys.sp_executesql @sql;`
 
 	if _, err := conn.ExecContext(ctx, addSQL); err != nil {
-		return fmt.Errorf("add %q to privileged_app_user: %w", userName, err)
+		return fmt.Errorf("add %q to migration_user: %w", userName, err)
 	}
 
 	// Verify the membership took effect on this session.
 	if err := conn.QueryRowContext(ctx,
-		`SELECT IS_MEMBER('privileged_app_user')`,
+		`SELECT IS_MEMBER('migration_user')`,
 	).Scan(&isMember); err != nil {
-		return fmt.Errorf("verify privileged_app_user membership: %w", err)
+		return fmt.Errorf("verify migration_user membership: %w", err)
 	}
 	if !isMember.Valid || isMember.Int32 != 1 {
-		return fmt.Errorf("added %q to privileged_app_user but IS_MEMBER still returns 0; try a fresh connection", userName)
+		return fmt.Errorf("added %q to migration_user but IS_MEMBER still returns 0; try a fresh connection", userName)
 	}
 
 	return nil

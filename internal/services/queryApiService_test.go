@@ -7,7 +7,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model/resources"
 	"github.com/turnerbenjamin/querystack"
 	"github.com/turnerbenjamin/querystack/querymodel"
 )
@@ -77,7 +76,7 @@ func TestExecuteQuery_ShouldCallQueryExecutorAndReturnTheResults(t *testing.T) {
 	resourceStore := NewMockResourceStore(t)
 	resourceStore.
 		EXPECT().
-		GetResource(resourceName, resources.TableAccessPublic).
+		GetResource(resourceName).
 		Return(resource, nil)
 
 	expectedResults := &querymodel.ExecuteResult{}
@@ -111,7 +110,7 @@ func TestExecuteQuery_ShouldHandleErrorsReturnedByTheResourceStore(t *testing.T)
 	resourceStore := NewMockResourceStore(t)
 	resourceStore.
 		EXPECT().
-		GetResource(resourceName, resources.TableAccessPublic).
+		GetResource(resourceName).
 		Return(nil, expectedErr)
 
 	s := QueryApiService{
@@ -135,7 +134,7 @@ func TestExecuteQuery_ShouldReturnErrorsFromTheQueryExecutor(t *testing.T) {
 	resourceStore := NewMockResourceStore(t)
 	resourceStore.
 		EXPECT().
-		GetResource(resourceName, resources.TableAccessPublic).
+		GetResource(resourceName).
 		Return(resource, nil)
 
 	expectedErr := errors.New("query executor error")

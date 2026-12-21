@@ -124,3 +124,36 @@ var EnumResourcePermissionsVerbOptions = []EnumOption{
 func (e EnumResourcePermissionsVerb) Options() []EnumOption {
 	return EnumResourcePermissionsVerbOptions
 }
+
+type EnumResourceTableType uint8
+
+const (
+	EnumResourceTableTypeEntity    EnumResourceTableType = 1
+	EnumResourceTableTypeIntersect EnumResourceTableType = 2
+)
+
+func (e EnumResourceTableType) String() (string, bool) {
+	switch e {
+	case 1:
+		return "Entity", true
+	case 2:
+		return "Intersect", true
+	default:
+		return "", false
+	}
+}
+
+var EnumResourceTableTypeOptions = []EnumOption{
+	{
+		DisplayName: "Entity",
+		Value:       1,
+	},
+	{
+		DisplayName: "Intersect",
+		Value:       2,
+	},
+}
+
+func (e EnumResourceTableType) Options() []EnumOption {
+	return EnumResourceTableTypeOptions
+}

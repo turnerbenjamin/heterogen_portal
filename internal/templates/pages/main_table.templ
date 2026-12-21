@@ -3,17 +3,17 @@ package pages
 import "github.com/turnerbenjamin/querystack/querymodel"
 import "github.com/turnerbenjamin/heterogen_portal/internal/templates"
 import "github.com/turnerbenjamin/heterogen_portal/internal/icons"
-import "github.com/turnerbenjamin/heterogen_portal/internal/model"
 import "github.com/turnerbenjamin/heterogen_portal/internal/tables"
 import "github.com/turnerbenjamin/heterogen_portal/internal/templates/layouts"
 import "github.com/turnerbenjamin/heterogen_portal/internal/templates/pagecontent"
 import "github.com/turnerbenjamin/heterogen_portal/internal/templates/sidebar"
+import "github.com/turnerbenjamin/heterogen_portal/internal/model/columndefinitions"
 
 templ MainTable[T querymodel.TableModel](
     pageConfig templates.PageConfig, 
     icons *icons.IconSet,
-    inputBuilder model.UiInputControlBuilder,
-    tableCellBuilder model.UiTableCellBuilder,
+    inputBuilder columndefinitions.UiInputControlBuilder,
+    tableCellBuilder columndefinitions.UiTableCellBuilder,
     tableData tables.TableData[T],
     resourceEndpoint string,
 ) {

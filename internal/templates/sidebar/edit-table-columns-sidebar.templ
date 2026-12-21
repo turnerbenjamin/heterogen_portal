@@ -3,9 +3,9 @@ package sidebar
 import "github.com/turnerbenjamin/querystack/querymodel"
 import "github.com/turnerbenjamin/heterogen_portal/internal/icons"
 import "github.com/turnerbenjamin/heterogen_portal/internal/tables"
-import "github.com/turnerbenjamin/heterogen_portal/internal/model"
 import "fmt"
 import "github.com/turnerbenjamin/heterogen_portal/internal/templates/components"
+import "github.com/turnerbenjamin/heterogen_portal/internal/model/columndefinitions"
 
 templ EditTableColumnsSidebar[T querymodel.TableModel](
     resourceEndpoint string,
@@ -43,7 +43,7 @@ templ editColumnsSidebarContent[T querymodel.TableModel](
         <div id="edit-columns-list" class="sortable-list mt-7 mb-6">
 
         <template id="sortable-item_template">
-            @editColumnRow(icons, model.TableColumn[T]{})
+            @editColumnRow(icons, columndefinitions.TableColumn[T]{})
         </template>
 
         for _, headerColumn := range tableData.Query.SelectQuery.Columns{
@@ -72,7 +72,7 @@ templ editColumnsSidebarContent[T querymodel.TableModel](
 
 templ editColumnRow[T querymodel.TableModel](
     icons *icons.IconSet,
-    headerColumn model.TableColumn[T],
+    headerColumn columndefinitions.TableColumn[T],
 ){
     <div 
         role="button"

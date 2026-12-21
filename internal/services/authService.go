@@ -16,7 +16,7 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/turnerbenjamin/heterogen_portal/internal/constants"
 	"github.com/turnerbenjamin/heterogen_portal/internal/etc"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model/resources"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
 	"golang.org/x/oauth2"
 )
 
@@ -29,17 +29,17 @@ type UserRepo interface {
 		familyName string,
 		userName string,
 		emailAddress string,
-	) (*resources.UsersModel, error)
+	) (*entities.UsersModel, error)
 
 	RetrieveUserById(
 		ctx context.Context,
 		id string,
-	) (*resources.UsersModel, error)
+	) (*entities.UsersModel, error)
 
 	RetrieveUserByOid(
 		ctx context.Context,
 		id string,
-	) (*resources.UsersModel, error)
+	) (*entities.UsersModel, error)
 }
 
 // JwtSigner can sign and parse JWT tokens
@@ -419,13 +419,13 @@ func (s *AuthService) ParseUserJwtCookie(tokenString string) (*AppClaims, error)
 func (s *AuthService) RetrieveUserById(
 	ctx context.Context,
 	userId string,
-) (*resources.UsersModel, error) {
+) (*entities.UsersModel, error) {
 	return s.userRepo.RetrieveUserById(ctx, userId)
 }
 
 // buildAppToken creates an app token containing user details and the original
 // idToken used to authenticate the user with the auth provider
-func (s *AuthService) buildAppToken(user *resources.UsersModel, idToken string) (string, error) {
+func (s *AuthService) buildAppToken(user *entities.UsersModel, idToken string) (string, error) {
 	appToken := jwt.NewWithClaims(jwt.SigningMethodHS256, appClaims{
 		Subject:   user.Id.String(),
 		IssuedAt:  jwt.NewNumericDate(time.Now()),

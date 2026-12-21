@@ -1,8 +1,8 @@
 package handlers
 
 import (
-	"github.com/turnerbenjamin/heterogen_portal/internal/model"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model/resources"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/gridconfig"
 	"github.com/turnerbenjamin/heterogen_portal/internal/tables"
 	"github.com/turnerbenjamin/querystack/querymodel"
 )
@@ -17,8 +17,8 @@ func NoStateInit() NoState {
 }
 
 type UserState interface {
-	GetUser() *resources.UsersModel
-	SetUser(v *resources.UsersModel)
+	GetUser() *entities.UsersModel
+	SetUser(v *entities.UsersModel)
 }
 
 type TableState[T querymodel.TableModel] interface {
@@ -26,67 +26,67 @@ type TableState[T querymodel.TableModel] interface {
 }
 
 type userState struct {
-	user *resources.UsersModel
+	user *entities.UsersModel
 }
 
 func UserStateInit() UserState {
 	return &userState{}
 }
 
-func (s *userState) GetUser() *resources.UsersModel {
+func (s *userState) GetUser() *entities.UsersModel {
 	return s.user
 }
 
-func (s *userState) SetUser(v *resources.UsersModel) {
+func (s *userState) SetUser(v *entities.UsersModel) {
 	s.user = v
 }
 
 type UsersTableState struct {
-	User      *resources.UsersModel
-	TableData *tables.TableData[*resources.UsersModel]
+	User      *entities.UsersModel
+	TableData *tables.TableData[*entities.UsersModel]
 }
 
 func UsersTableStateInit() *UsersTableState {
 	return &UsersTableState{
-		TableData: &tables.TableData[*resources.UsersModel]{
-			TableDefinition: model.UsersTable,
+		TableData: &tables.TableData[*entities.UsersModel]{
+			GridConfig: gridconfig.UsersAdminView,
 		},
 	}
 }
 
-func (s *UsersTableState) GetUser() *resources.UsersModel {
+func (s *UsersTableState) GetUser() *entities.UsersModel {
 	return s.User
 }
 
-func (s *UsersTableState) SetUser(v *resources.UsersModel) {
+func (s *UsersTableState) SetUser(v *entities.UsersModel) {
 	s.User = v
 }
 
-func (s *UsersTableState) GetTableData() *tables.TableData[*resources.UsersModel] {
+func (s *UsersTableState) GetTableData() *tables.TableData[*entities.UsersModel] {
 	return s.TableData
 }
 
 type BusinessesTableState struct {
-	User      *resources.UsersModel
-	TableData *tables.TableData[*resources.BusinessesModel]
+	User      *entities.UsersModel
+	TableData *tables.TableData[*entities.BusinessesModel]
 }
 
 func BusinessesTableStateInit() *BusinessesTableState {
 	return &BusinessesTableState{
-		TableData: &tables.TableData[*resources.BusinessesModel]{
-			TableDefinition: model.BusinessesTable,
+		TableData: &tables.TableData[*entities.BusinessesModel]{
+			GridConfig: gridconfig.BusinessesAdminView,
 		},
 	}
 }
 
-func (s *BusinessesTableState) GetUser() *resources.UsersModel {
+func (s *BusinessesTableState) GetUser() *entities.UsersModel {
 	return s.User
 }
 
-func (s *BusinessesTableState) SetUser(v *resources.UsersModel) {
+func (s *BusinessesTableState) SetUser(v *entities.UsersModel) {
 	s.User = v
 }
 
-func (s *BusinessesTableState) GetTableData() *tables.TableData[*resources.BusinessesModel] {
+func (s *BusinessesTableState) GetTableData() *tables.TableData[*entities.BusinessesModel] {
 	return s.TableData
 }

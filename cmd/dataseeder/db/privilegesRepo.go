@@ -41,6 +41,7 @@ BEGIN TRY
     BEGIN
         INSERT INTO hg_system.security_roles (
             display_name,
+            is_system,
             created_at,
             created_by_id,
             modified_at,
@@ -49,6 +50,7 @@ BEGIN TRY
         OUTPUT inserted.id INTO @out
         VALUES (
             @displayName,
+            @isSystem,
             SYSUTCDATETIME(),
             @seedUser,
             SYSUTCDATETIME(),
@@ -61,11 +63,13 @@ BEGIN TRY
     -- Grant all resource permissions
     INSERT INTO hg_system.resource_permission_grants (
         security_role_id,
-        resource_permission_id
+        resource_permission_id,
+        granted_by_id
     )
     SELECT
         @role_id,
-        p.id
+        p.id,
+        @seedUser
     FROM hg_system.resource_permissions AS p
 		WHERE p.scope = 1
     AND NOT EXISTS (
@@ -78,11 +82,13 @@ BEGIN TRY
 		-- Grant all misc permissions
 		INSERT INTO hg_system.misc_permission_grants (
 				security_role_id,
-				misc_permission_id
+				misc_permission_id,
+                granted_by_id
 		)
 		SELECT
 				@role_id,
-				p.id
+				p.id,
+                @seedUser
 		FROM hg_system.misc_permissions AS p
 		WHERE NOT EXISTS (
 				SELECT 1
@@ -101,11 +107,13 @@ BEGIN TRY
 		BEGIN
 				INSERT INTO hg_system.users_security_roles (
 						user_id,
-						security_role_id
+						security_role_id,
+                        granted_by_id
 				)
 				VALUES (
 						@seedUser,
-						@role_id
+						@role_id,
+                        @seedUser
 				);
 		END;
 
@@ -126,6 +134,7 @@ END CATCH;
 		q,
 		sql.Named("displayName", displayName),
 		sql.Named("seedUser", seedUserId),
+		sql.Named("isSystem", true),
 	)
 
 	var id mssql.UniqueIdentifier
@@ -162,6 +171,7 @@ BEGIN TRY
     BEGIN
         INSERT INTO hg_system.security_roles (
             display_name,
+            is_system,
             created_at,
             created_by_id,
             modified_at,
@@ -170,6 +180,7 @@ BEGIN TRY
         OUTPUT inserted.id INTO @out
         VALUES (
             @displayName,
+            @isSystem,
             SYSUTCDATETIME(),
             @seedUser,
             SYSUTCDATETIME(),
@@ -182,11 +193,13 @@ BEGIN TRY
     -- Grant all resource permissions
     INSERT INTO hg_system.resource_permission_grants (
         security_role_id,
-        resource_permission_id
+        resource_permission_id,
+        granted_by_id
     )
     SELECT
         @role_id,
-        p.id
+        p.id,
+        @seedUser
     FROM hg_system.resource_permissions AS p
 		WHERE p.scope = 1
     AND NOT EXISTS (
@@ -206,11 +219,13 @@ BEGIN TRY
 		BEGIN
 				INSERT INTO hg_system.users_security_roles (
 						user_id,
-						security_role_id
+						security_role_id,
+                        granted_by_id
 				)
 				VALUES (
 						@testUser,
-						@role_id
+						@role_id,
+                        @seedUser
 				);
 		END;
 
@@ -232,6 +247,7 @@ END CATCH;
 		sql.Named("displayName", displayName),
 		sql.Named("seedUser", seedUserId),
 		sql.Named("testUser", testUserId),
+		sql.Named("isSystem", false),
 	)
 
 	var id mssql.UniqueIdentifier
@@ -286,6 +302,7 @@ BEGIN TRY
     BEGIN
         INSERT INTO hg_system.security_roles (
             display_name,
+            is_system,
             created_at,
             created_by_id,
             modified_at,
@@ -294,6 +311,7 @@ BEGIN TRY
         OUTPUT inserted.id INTO @out
         VALUES (
             @displayName,
+            @isSystem,
             SYSUTCDATETIME(),
             @seedUser,
             SYSUTCDATETIME(),
@@ -307,14 +325,16 @@ BEGIN TRY
     -- Grant record-scoped permissions
     INSERT INTO hg_system.resource_permission_grants (
         security_role_id,
-        resource_permission_id
+        resource_permission_id,
+        granted_by_id
     )
     SELECT
         @role_id,
-        p.id
+        p.id,
+        @seedUser
     FROM hg_system.resource_permissions AS p
     INNER JOIN hg_system.resources AS res
-        ON res.id = p.resource
+        ON res.id = p.resource_id
     INNER JOIN @record_resources AS r
         ON r.table_name = res.table_name
     WHERE p.scope = 2
@@ -336,7 +356,7 @@ BEGIN TRY
         p.id
     FROM hg_system.resource_permissions AS p
     INNER JOIN hg_system.resources AS res
-        ON res.id = p.resource
+        ON res.id = p.resource_id
     INNER JOIN @global_resources AS r
         ON r.table_name = res.table_name
     WHERE p.scope = 1
@@ -358,11 +378,13 @@ BEGIN TRY
     BEGIN
         INSERT INTO hg_system.users_security_roles (
             user_id,
-            security_role_id
+            security_role_id,
+            granted_by_id
         )
         VALUES (
             @testUser,
-            @role_id
+            @role_id,
+            @seedUser
         );
     END;
 
@@ -397,6 +419,7 @@ END CATCH;
 		sql.Named("testUser", testUserId),
 		sql.Named("recordResources", string(recordJSON)),
 		sql.Named("globalResources", string(globalJSON)),
+		sql.Named("isSystem", false),
 	)
 
 	var id mssql.UniqueIdentifier

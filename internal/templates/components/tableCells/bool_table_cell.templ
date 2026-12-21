@@ -1,0 +1,20 @@
+package tablecells
+
+templ BoolCell(v *bool) {
+  {{
+    label := "-"
+    if v != nil{
+      if *v{
+        label = "true"
+      }else{
+        label = "false"
+      }
+    }
+  }}
+
+  <td 
+    title={label}
+  >
+    {label}
+  </td>
+}

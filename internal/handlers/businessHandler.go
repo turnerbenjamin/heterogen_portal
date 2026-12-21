@@ -8,8 +8,9 @@ import (
 	"net/http"
 
 	"github.com/turnerbenjamin/heterogen_portal/internal/etc"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model/resources"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/columndefinitions"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/gridconfig"
 	"github.com/turnerbenjamin/heterogen_portal/internal/tables"
 	"github.com/turnerbenjamin/heterogen_portal/internal/templates"
 	"github.com/turnerbenjamin/querystack/querymodel"
@@ -19,16 +20,16 @@ type BusinessesService interface {
 	ExecuteQuery(
 		ctx context.Context,
 		queryString string,
-	) (*querymodel.TypedExecuteResult[*resources.BusinessesModel], error)
+	) (*querymodel.TypedExecuteResult[*entities.BusinessesModel], error)
 }
 
 type BusinessesHandler struct {
 	templateStore     TemplateStore
 	businessesService BusinessesService
 
-	TableDefinition model.TableDefinition[*resources.BusinessesModel]
+	TableDefinition gridconfig.GridConfig[*entities.BusinessesModel]
 
-	defaultSelect tables.SelectQuery[*resources.BusinessesModel]
+	defaultSelect tables.SelectQuery[*entities.BusinessesModel]
 }
 
 func NewBusinessesHandler(
@@ -39,14 +40,14 @@ func NewBusinessesHandler(
 		templateStore:     templateStore,
 		businessesService: businessesService,
 
-		TableDefinition: model.BusinessesTable,
+		TableDefinition: gridconfig.BusinessesAdminView,
 
-		defaultSelect: tables.BuildSelectQuery([]model.TableColumn[*resources.BusinessesModel]{
-			model.BusinessesTradingNameColumn,
-			model.BusinessesReferenceColumn,
-			model.BusinessesBusinessTypeColumn,
-			model.BusinessesCountyColumn,
-			model.BusinessesCreatedByIdColumn,
+		defaultSelect: tables.BuildSelectQuery([]columndefinitions.TableColumn[*entities.BusinessesModel]{
+			columndefinitions.BusinessesTradingNameColumn,
+			columndefinitions.BusinessesReferenceColumn,
+			columndefinitions.BusinessesBusinessTypeColumn,
+			columndefinitions.BusinessesCountyColumn,
+			columndefinitions.BusinessesCreatedByIdColumn,
 		}),
 	}
 
@@ -65,7 +66,7 @@ func (h *BusinessesHandler) GetRoot(
 	}
 
 	d := c.state.TableData
-	d.TableDefinition = h.TableDefinition
+	d.GridConfig = h.TableDefinition
 
 	if len(d.Query.SelectQuery.Columns) == 0 {
 		d.Query.SetSelect(h.defaultSelect)

@@ -1,0 +1,13 @@
+package inputs
+
+import "github.com/turnerbenjamin/heterogen_portal/internal/model/columndefinitions"
+
+
+templ BoolInput(value *bool) {
+  <select 
+    data-type={columndefinitions.AppTypeBool}
+  >
+  <option value="true" selected?={value != nil && *value} >True</option>
+  <option value="false" selected?={value != nil && !(*value)} >False</option>
+  </select>
+}

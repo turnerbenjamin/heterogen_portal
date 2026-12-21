@@ -1,11 +1,12 @@
 package inputs
 
-import "github.com/turnerbenjamin/heterogen_portal/internal/model"
+import "github.com/turnerbenjamin/heterogen_portal/internal/model/columndefinitions"
+
 
 templ TextInput(value *string) {
   <input 
     type="text"
-    data-type={model.AppTypeString}
+    data-type={columndefinitions.AppTypeString}
     if value != nil{
       value={*value}
     }

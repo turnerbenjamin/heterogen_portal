@@ -6,7 +6,8 @@ import (
 
 	"github.com/turnerbenjamin/heterogen_portal/internal/constants"
 	"github.com/turnerbenjamin/heterogen_portal/internal/etc"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/columndefinitions"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/gridconfig"
 	"github.com/turnerbenjamin/heterogen_portal/internal/tables"
 	"github.com/turnerbenjamin/querystack/querymodel"
 )
@@ -22,7 +23,7 @@ func MainTableRequestEnrichment[MT querymodel.TableModel, PT TableState[MT]]() M
 			}
 			d.RequestTarget = requestTarget
 
-			tableQuery, err := parseTableQuery(r, d.TableDefinition)
+			tableQuery, err := parseTableQuery(r, d.GridConfig)
 			if err != nil {
 				return etc.NewServerError(err)
 			}
@@ -35,7 +36,7 @@ func MainTableRequestEnrichment[MT querymodel.TableModel, PT TableState[MT]]() M
 
 func parseTableQuery[T querymodel.TableModel](
 	r *http.Request,
-	tableDefinition model.TableDefinition[T],
+	tableDefinition gridconfig.GridConfig[T],
 ) (*tables.TableQuery[T], error) {
 	queryValues := r.URL.Query()
 
@@ -52,18 +53,18 @@ func parseTableQuery[T querymodel.TableModel](
 
 func parseSelectQuery[T querymodel.TableModel](
 	selectQuery string,
-	tableDefinition model.TableDefinition[T],
+	gridConfig gridconfig.GridConfig[T],
 ) (tables.SelectQuery[T], error) {
 	if selectQuery == "" {
 		return tables.SelectQuery[T]{
-			Columns:   make([]model.TableColumn[T], 0),
+			Columns:   make([]columndefinitions.TableColumn[T], 0),
 			ColumnSet: map[string]struct{}{},
 		}, nil
 	}
 	selectQueryLen := len(selectQuery)
 
 	query := tables.SelectQuery[T]{
-		Columns:   []model.TableColumn[T]{},
+		Columns:   []columndefinitions.TableColumn[T]{},
 		ColumnSet: map[string]struct{}{},
 	}
 
@@ -82,7 +83,7 @@ func parseSelectQuery[T querymodel.TableModel](
 		}
 
 		colPath := string(selectQuery[li : ri+1])
-		col, exists := tableDefinition.MainGridColumnsMap[colPath]
+		col, exists := gridConfig.MainGridColumnsMap[colPath]
 		if !exists {
 			return query, fmt.Errorf(
 				"unable to parse select columns: invalid column path '%s'",

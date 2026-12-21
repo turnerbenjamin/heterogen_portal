@@ -2,12 +2,12 @@ package filters
 
 import "github.com/turnerbenjamin/querystack/querymodel"
 import "github.com/turnerbenjamin/heterogen_portal/internal/tables"
-import "github.com/turnerbenjamin/heterogen_portal/internal/model"
 import "github.com/turnerbenjamin/heterogen_portal/internal/icons"
+import "github.com/turnerbenjamin/heterogen_portal/internal/model/columndefinitions"
 
 templ FilterItem[T querymodel.TableModel](
   icons *icons.IconSet,
-  inputBuilder model.UiInputControlBuilder,
+  inputBuilder columndefinitions.UiInputControlBuilder,
   tableData tables.TableData[T],
   filterData tables.FilterItem,
   depth uint8,

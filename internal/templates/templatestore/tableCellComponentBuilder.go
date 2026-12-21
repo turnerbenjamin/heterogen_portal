@@ -12,6 +12,10 @@ var TableCellComponentBuilder = tableCellComponentBuilder{}
 
 type tableCellComponentBuilder struct{}
 
+func (b tableCellComponentBuilder) BoolCell(v *bool) templ.Component {
+	return tablecells.BoolCell(v)
+}
+
 func (b tableCellComponentBuilder) StringCell(v *string) templ.Component {
 	return tablecells.StringCell(v)
 }

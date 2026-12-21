@@ -3,20 +3,21 @@ package services
 import (
 	"context"
 
-	"github.com/turnerbenjamin/heterogen_portal/internal/model/resources"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/views"
 	"github.com/turnerbenjamin/querystack"
 	"github.com/turnerbenjamin/querystack/querymodel"
 )
 
 type UsersService struct {
-	protectedResource  querymodel.TypedResource[*resources.UsersModel]
+	protectedResource  querymodel.TypedResource[*entities.UsersModel]
 	queryExecutor      *querystack.QueryExecutor
 	typedQueryExecutor func(
 		executor *querystack.QueryExecutor,
-		resource querymodel.TypedResource[*resources.UsersModel],
+		resource querymodel.TypedResource[*entities.UsersModel],
 		ctx context.Context,
 		queryString string,
-	) (*querymodel.TypedExecuteResult[*resources.UsersModel], error)
+	) (*querymodel.TypedExecuteResult[*entities.UsersModel], error)
 }
 
 func NewUsersService(
@@ -26,7 +27,12 @@ func NewUsersService(
 	paginationTokenSecret []byte,
 
 ) (*UsersService, error) {
-	protectedResource, err := resources.GetUsersResource(resources.TableAccessProtected)
+	protectedResource, err := views.NewUsersPermissionAwareView(
+		entities.ResourcePermissionScopeGlobal,
+		entities.NewPermissionCollection([]entities.ResourcePermission{
+			entities.ResourcePermissionUsersReadGlobal,
+		}),
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -49,14 +55,14 @@ func NewUsersService(
 	return &UsersService{
 		protectedResource:  protectedResource,
 		queryExecutor:      queryExecutor,
-		typedQueryExecutor: querystack.Execute[*resources.UsersModel],
+		typedQueryExecutor: querystack.Execute[*entities.UsersModel],
 	}, nil
 }
 
 func (s *UsersService) ExecuteQuery(
 	ctx context.Context,
 	queryString string,
-) (*querymodel.TypedExecuteResult[*resources.UsersModel], error) {
+) (*querymodel.TypedExecuteResult[*entities.UsersModel], error) {
 	results, err := s.typedQueryExecutor(
 		s.queryExecutor,
 		s.protectedResource,

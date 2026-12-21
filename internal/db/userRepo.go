@@ -9,7 +9,7 @@ import (
 
 	"github.com/turnerbenjamin/heterogen_portal/internal/db/queries"
 	"github.com/turnerbenjamin/heterogen_portal/internal/model"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model/resources"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
 )
 
 type Crypt interface {
@@ -58,7 +58,7 @@ func (r *UserRepo) UpsertUser(
 	familyName string,
 	displayName string,
 	emailAddress string,
-) (*resources.UsersModel, error) {
+) (*entities.UsersModel, error) {
 	var err error
 	id := uuid.NewV4().String()
 
@@ -84,7 +84,7 @@ func (r *UserRepo) UpsertUser(
 func (r *UserRepo) RetrieveUserById(
 	ctx context.Context,
 	id string,
-) (*resources.UsersModel, error) {
+) (*entities.UsersModel, error) {
 	row := r.db.QueryRowContextAsPrivileged(
 		ctx,
 		queries.UsersRetrieveByIdPrivileged,
@@ -97,7 +97,7 @@ func (r *UserRepo) RetrieveUserById(
 func (r *UserRepo) RetrieveUserByOid(
 	ctx context.Context,
 	oid string,
-) (*resources.UsersModel, error) {
+) (*entities.UsersModel, error) {
 
 	row := r.db.QueryRowContextAsPrivileged(
 		ctx,
@@ -108,8 +108,8 @@ func (r *UserRepo) RetrieveUserByOid(
 	return parseUserFromQueryResponse(row)
 }
 
-func parseUserFromQueryResponse(res *sql.Row) (*resources.UsersModel, error) {
-	u := &resources.UsersModel{}
+func parseUserFromQueryResponse(res *sql.Row) (*entities.UsersModel, error) {
+	u := &entities.UsersModel{}
 	err := res.Scan(
 		&u.Id,
 		&u.Oid,

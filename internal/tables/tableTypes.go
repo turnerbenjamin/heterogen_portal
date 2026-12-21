@@ -1,7 +1,8 @@
 package tables
 
 import (
-	"github.com/turnerbenjamin/heterogen_portal/internal/model"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/columndefinitions"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/gridconfig"
 	"github.com/turnerbenjamin/querystack/querymodel"
 )
 
@@ -15,12 +16,12 @@ const (
 )
 
 type HeaderColumn[T querymodel.TableModel] struct {
-	Column model.TableColumn[T]
+	Column columndefinitions.TableColumn[T]
 	Width  string
 }
 
 type SelectQuery[T querymodel.TableModel] struct {
-	Columns   []model.TableColumn[T]
+	Columns   []columndefinitions.TableColumn[T]
 	ColumnSet map[string]struct{}
 }
 
@@ -36,7 +37,7 @@ type FilterGroup struct {
 func (g FilterGroup) isFilterItem() {}
 
 type FilterRule[T querymodel.TableModel] struct {
-	Column   *model.TableColumn[T]
+	Column   *columndefinitions.TableColumn[T]
 	Operator *ComparisonOperator
 	Value    FilterValue
 }
@@ -44,8 +45,8 @@ type FilterRule[T querymodel.TableModel] struct {
 func (r FilterRule[T]) isFilterItem() {}
 
 type TableData[T querymodel.TableModel] struct {
-	RequestTarget   MainTableRequestTarget
-	TableDefinition model.TableDefinition[T]
+	RequestTarget MainTableRequestTarget
+	GridConfig    gridconfig.GridConfig[T]
 
 	Query *TableQuery[T]
 

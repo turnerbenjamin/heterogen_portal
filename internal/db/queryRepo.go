@@ -8,19 +8,25 @@ import (
 
 	"github.com/turnerbenjamin/heterogen_portal/internal/constants"
 	"github.com/turnerbenjamin/heterogen_portal/internal/db/queries"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model/resources"
 	"github.com/turnerbenjamin/querystack/querymodel"
 )
 
+type ExecuteAs uint8
+
+const (
+	ExecuteAsAppUser ExecuteAs = iota
+	ExecuteAsAuthenticatedUser    ExecuteAs = iota
+)
+
 type QueryRepo struct {
-	db          *Database
-	accessLevel resources.TableAccess
+	db        *Database
+	executeAs ExecuteAs
 }
 
-func BuildQueryRepo(db *Database, accessLevel resources.TableAccess) *QueryRepo {
+func BuildQueryRepo(db *Database, executeAs ExecuteAs) *QueryRepo {
 	return &QueryRepo{
-		accessLevel: accessLevel,
-		db:          db,
+		db:        db,
+		executeAs: executeAs,
 	}
 }
 
@@ -31,7 +37,7 @@ func (r *QueryRepo) ExecuteJsonRequest(
 	var rows *sql.Rows = nil
 
 	// Execute as context if repo is used with protected resources
-	if r.accessLevel == resources.TableAccessProtected {
+	if r.executeAs == ExecuteAsAuthenticatedUser {
 		userId, ok := ctx.Value(constants.CtxKeyStringUserId).(string)
 		if !ok {
 			return nil, fmt.Errorf(
@@ -89,7 +95,7 @@ func (r *QueryRepo) ExecuteJsonRequestWithCount(
 	var rows *sql.Rows = nil
 
 	// Execute as context if repo is used with protected resources
-	if r.accessLevel == resources.TableAccessProtected {
+	if r.executeAs == ExecuteAsAuthenticatedUser {
 		userId, ok := ctx.Value(constants.CtxKeyStringUserId).(string)
 		if !ok {
 			return nil, nil, fmt.Errorf(

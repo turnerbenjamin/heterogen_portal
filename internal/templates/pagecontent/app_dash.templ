@@ -1,10 +1,10 @@
 package pagecontent
 
 import (
-	"github.com/turnerbenjamin/heterogen_portal/internal/model/resources"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
 )
 
-templ AppDash(user *resources.UsersModel) {
+templ AppDash(user *entities.UsersModel) {
   <main>
     <h1>Welcome to type safety {user.DisplayName}</h1>
       <a href="/sign-out">
