@@ -172,7 +172,7 @@ func (m *MiscPermissionGrantsModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
-	if m.projection.Has(miscPermissionGrantsProjectionFkMiscPermGrant300686b9) {
+	if m.projection.Has(miscPermissionGrantsProjectionGrantedBy) {
 		err := marshalProperty(&buf, isFirst, "granted_by", m.GrantedBy)
 		if err != nil {
 			return nil, err
@@ -188,7 +188,7 @@ func (m *MiscPermissionGrantsModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
-	if m.projection.Has(miscPermissionGrantsProjectionFkMiscPermMisc2e1e3e47) {
+	if m.projection.Has(miscPermissionGrantsProjectionMiscPermission) {
 		err := marshalProperty(&buf, isFirst, "misc_permission", m.MiscPermission)
 		if err != nil {
 			return nil, err
@@ -204,7 +204,7 @@ func (m *MiscPermissionGrantsModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
-	if m.projection.Has(miscPermissionGrantsProjectionFkMiscPermSecur2d2a1a0e) {
+	if m.projection.Has(miscPermissionGrantsProjectionSecurityRole) {
 		err := marshalProperty(&buf, isFirst, "security_role", m.SecurityRole)
 		if err != nil {
 			return nil, err
@@ -296,11 +296,11 @@ type MiscPermissionGrantsProjection uint64
 
 const (
 	miscPermissionGrantsProjectionGrantedAt MiscPermissionGrantsProjection = 1 << iota
-	miscPermissionGrantsProjectionFkMiscPermGrant300686b9
+	miscPermissionGrantsProjectionGrantedBy
 	miscPermissionGrantsProjectionGrantedById
-	miscPermissionGrantsProjectionFkMiscPermMisc2e1e3e47
+	miscPermissionGrantsProjectionMiscPermission
 	miscPermissionGrantsProjectionMiscPermissionId
-	miscPermissionGrantsProjectionFkMiscPermSecur2d2a1a0e
+	miscPermissionGrantsProjectionSecurityRole
 	miscPermissionGrantsProjectionSecurityRoleId
 )
 
@@ -310,15 +310,15 @@ func (p *MiscPermissionGrantsProjection) Add(columnName string) error {
 	case "granted_at":
 		*p |= miscPermissionGrantsProjectionGrantedAt
 	case "granted_by":
-		*p |= miscPermissionGrantsProjectionFkMiscPermGrant300686b9
+		*p |= miscPermissionGrantsProjectionGrantedBy
 	case "granted_by_id":
 		*p |= miscPermissionGrantsProjectionGrantedById
 	case "misc_permission":
-		*p |= miscPermissionGrantsProjectionFkMiscPermMisc2e1e3e47
+		*p |= miscPermissionGrantsProjectionMiscPermission
 	case "misc_permission_id":
 		*p |= miscPermissionGrantsProjectionMiscPermissionId
 	case "security_role":
-		*p |= miscPermissionGrantsProjectionFkMiscPermSecur2d2a1a0e
+		*p |= miscPermissionGrantsProjectionSecurityRole
 	case "security_role_id":
 		*p |= miscPermissionGrantsProjectionSecurityRoleId
 	default:

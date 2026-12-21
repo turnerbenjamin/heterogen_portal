@@ -158,7 +158,7 @@ func (m *AgencyModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
-	if m.projection.Has(agencyProjectionFkAgencyResource) {
+	if m.projection.Has(agencyProjectionResource) {
 		err := marshalProperty(&buf, isFirst, "resource", m.Resource)
 		if err != nil {
 			return nil, err
@@ -174,7 +174,7 @@ func (m *AgencyModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
-	if m.projection.Has(agencyProjectionFkAgencyUser) {
+	if m.projection.Has(agencyProjectionUser) {
 		err := marshalProperty(&buf, isFirst, "user", m.User)
 		if err != nil {
 			return nil, err
@@ -264,9 +264,9 @@ type AgencyProjection uint64
 
 const (
 	agencyProjectionRecordId AgencyProjection = 1 << iota
-	agencyProjectionFkAgencyResource
+	agencyProjectionResource
 	agencyProjectionResourceId
-	agencyProjectionFkAgencyUser
+	agencyProjectionUser
 	agencyProjectionUserId
 )
 
@@ -276,11 +276,11 @@ func (p *AgencyProjection) Add(columnName string) error {
 	case "record_id":
 		*p |= agencyProjectionRecordId
 	case "resource":
-		*p |= agencyProjectionFkAgencyResource
+		*p |= agencyProjectionResource
 	case "resource_id":
 		*p |= agencyProjectionResourceId
 	case "user":
-		*p |= agencyProjectionFkAgencyUser
+		*p |= agencyProjectionUser
 	case "user_id":
 		*p |= agencyProjectionUserId
 	default:

@@ -181,7 +181,7 @@ func (m *ResourcesModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
-	if m.projection.Has(resourcesProjectionFkResourcesAgenc6b5c56b1) {
+	if m.projection.Has(resourcesProjectionAgencyResource) {
 		err := marshalProperty(&buf, isFirst, "agency_resource", m.AgencyResource)
 		if err != nil {
 			return nil, err
@@ -197,7 +197,7 @@ func (m *ResourcesModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
-	if m.projection.Has(resourcesProjectionFkAgencyResource) {
+	if m.projection.Has(resourcesProjectionAgencyResourcesResourceId) {
 		err := marshalProperty(&buf, isFirst, "agency_resources_resource_id", m.AgencyResourcesResourceId)
 		if err != nil {
 			return nil, err
@@ -237,7 +237,7 @@ func (m *ResourcesModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
-	if m.projection.Has(resourcesProjectionFkResourceResou71153007) {
+	if m.projection.Has(resourcesProjectionResourceColumnsResourcesResourceId) {
 		err := marshalProperty(&buf, isFirst, "resource_columns_resources_resource_id", m.ResourceColumnsResourcesResourceId)
 		if err != nil {
 			return nil, err
@@ -245,7 +245,7 @@ func (m *ResourcesModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
-	if m.projection.Has(resourcesProjectionFkResourcePermissionsResource) {
+	if m.projection.Has(resourcesProjectionResourcePermissionsResourcesResourceId) {
 		err := marshalProperty(&buf, isFirst, "resource_permissions_resources_resource_id", m.ResourcePermissionsResourcesResourceId)
 		if err != nil {
 			return nil, err
@@ -363,15 +363,15 @@ type ResourcesProjection uint64
 
 const (
 	resourcesProjectionAgencyColumnName ResourcesProjection = 1 << iota
-	resourcesProjectionFkResourcesAgenc6b5c56b1
+	resourcesProjectionAgencyResource
 	resourcesProjectionAgencyResourceId
-	resourcesProjectionFkAgencyResource
+	resourcesProjectionAgencyResourcesResourceId
 	resourcesProjectionDisplayName
 	resourcesProjectionId
 	resourcesProjectionPluralName
 	resourcesProjectionPrimaryColumnName
-	resourcesProjectionFkResourceResou71153007
-	resourcesProjectionFkResourcePermissionsResource
+	resourcesProjectionResourceColumnsResourcesResourceId
+	resourcesProjectionResourcePermissionsResourcesResourceId
 	resourcesProjectionSchemaName
 	resourcesProjectionTableName
 	resourcesProjectionTableType
@@ -383,11 +383,11 @@ func (p *ResourcesProjection) Add(columnName string) error {
 	case "agency_column_name":
 		*p |= resourcesProjectionAgencyColumnName
 	case "agency_resource":
-		*p |= resourcesProjectionFkResourcesAgenc6b5c56b1
+		*p |= resourcesProjectionAgencyResource
 	case "agency_resource_id":
 		*p |= resourcesProjectionAgencyResourceId
 	case "agency_resources_resource_id":
-		*p |= resourcesProjectionFkAgencyResource
+		*p |= resourcesProjectionAgencyResourcesResourceId
 	case "display_name":
 		*p |= resourcesProjectionDisplayName
 	case "id":
@@ -397,9 +397,9 @@ func (p *ResourcesProjection) Add(columnName string) error {
 	case "primary_column_name":
 		*p |= resourcesProjectionPrimaryColumnName
 	case "resource_columns_resources_resource_id":
-		*p |= resourcesProjectionFkResourceResou71153007
+		*p |= resourcesProjectionResourceColumnsResourcesResourceId
 	case "resource_permissions_resources_resource_id":
-		*p |= resourcesProjectionFkResourcePermissionsResource
+		*p |= resourcesProjectionResourcePermissionsResourcesResourceId
 	case "schema_name":
 		*p |= resourcesProjectionSchemaName
 	case "table_name":

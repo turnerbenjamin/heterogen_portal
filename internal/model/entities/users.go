@@ -308,7 +308,7 @@ func (m *UsersModel) MarshalJSON() ([]byte, error) {
 	buf.WriteByte('{')
 
 	isFirst := true
-	if m.projection.Has(usersProjectionFkAgencyUser) {
+	if m.projection.Has(usersProjectionAgencyUsersUserId) {
 		err := marshalProperty(&buf, isFirst, "agency_users_user_id", m.AgencyUsersUserId)
 		if err != nil {
 			return nil, err
@@ -316,7 +316,7 @@ func (m *UsersModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
-	if m.projection.Has(usersProjectionFkBusinessCreatedById) {
+	if m.projection.Has(usersProjectionBusinessesUsersCreatedById) {
 		err := marshalProperty(&buf, isFirst, "businesses_users_created_by_id", m.BusinessesUsersCreatedById)
 		if err != nil {
 			return nil, err
@@ -324,7 +324,7 @@ func (m *UsersModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
-	if m.projection.Has(usersProjectionFkBusinessModifiedById) {
+	if m.projection.Has(usersProjectionBusinessesUsersModifiedById) {
 		err := marshalProperty(&buf, isFirst, "businesses_users_modified_by_id", m.BusinessesUsersModifiedById)
 		if err != nil {
 			return nil, err
@@ -340,7 +340,7 @@ func (m *UsersModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
-	if m.projection.Has(usersProjectionFkUsersCreatedById) {
+	if m.projection.Has(usersProjectionCreatedBy) {
 		err := marshalProperty(&buf, isFirst, "created_by", m.CreatedBy)
 		if err != nil {
 			return nil, err
@@ -380,7 +380,7 @@ func (m *UsersModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
-	if m.projection.Has(usersProjectionFkFieldCreatedById) {
+	if m.projection.Has(usersProjectionFarmFieldsUsersCreatedById) {
 		err := marshalProperty(&buf, isFirst, "farm_fields_users_created_by_id", m.FarmFieldsUsersCreatedById)
 		if err != nil {
 			return nil, err
@@ -388,7 +388,7 @@ func (m *UsersModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
-	if m.projection.Has(usersProjectionFkFieldModifiedById) {
+	if m.projection.Has(usersProjectionFarmFieldsUsersModifiedById) {
 		err := marshalProperty(&buf, isFirst, "farm_fields_users_modified_by_id", m.FarmFieldsUsersModifiedById)
 		if err != nil {
 			return nil, err
@@ -412,7 +412,7 @@ func (m *UsersModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
-	if m.projection.Has(usersProjectionFkMiscPermGrant300686b9) {
+	if m.projection.Has(usersProjectionMiscPermissionGrantsUsersGrantedById) {
 		err := marshalProperty(&buf, isFirst, "misc_permission_grants_users_granted_by_id", m.MiscPermissionGrantsUsersGrantedById)
 		if err != nil {
 			return nil, err
@@ -428,7 +428,7 @@ func (m *UsersModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
-	if m.projection.Has(usersProjectionFkUsersModifiedById) {
+	if m.projection.Has(usersProjectionModifiedBy) {
 		err := marshalProperty(&buf, isFirst, "modified_by", m.ModifiedBy)
 		if err != nil {
 			return nil, err
@@ -452,7 +452,7 @@ func (m *UsersModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
-	if m.projection.Has(usersProjectionFkResourceGrant1bff8e0c) {
+	if m.projection.Has(usersProjectionResourcePermissionGrantsUsersGrantedById) {
 		err := marshalProperty(&buf, isFirst, "resource_permission_grants_users_granted_by_id", m.ResourcePermissionGrantsUsersGrantedById)
 		if err != nil {
 			return nil, err
@@ -460,7 +460,7 @@ func (m *UsersModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
-	if m.projection.Has(usersProjectionFkSecurityRolesCreatedBy) {
+	if m.projection.Has(usersProjectionSecurityRolesUsersCreatedById) {
 		err := marshalProperty(&buf, isFirst, "security_roles_users_created_by_id", m.SecurityRolesUsersCreatedById)
 		if err != nil {
 			return nil, err
@@ -468,7 +468,7 @@ func (m *UsersModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
-	if m.projection.Has(usersProjectionFkSecurityRolesModifiedBy) {
+	if m.projection.Has(usersProjectionSecurityRolesUsersModifiedById) {
 		err := marshalProperty(&buf, isFirst, "security_roles_users_modified_by_id", m.SecurityRolesUsersModifiedById)
 		if err != nil {
 			return nil, err
@@ -476,7 +476,7 @@ func (m *UsersModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
-	if m.projection.Has(usersProjectionFkUsersSecGrant09e0ddd1) {
+	if m.projection.Has(usersProjectionUsersSecurityRolesUsersGrantedById) {
 		err := marshalProperty(&buf, isFirst, "users_security_roles_users_granted_by_id", m.UsersSecurityRolesUsersGrantedById)
 		if err != nil {
 			return nil, err
@@ -484,7 +484,7 @@ func (m *UsersModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
-	if m.projection.Has(usersProjectionFkUsersSecurityRolesUser) {
+	if m.projection.Has(usersProjectionUsersSecurityRolesUsersUserId) {
 		err := marshalProperty(&buf, isFirst, "users_security_roles_users_user_id", m.UsersSecurityRolesUsersUserId)
 		if err != nil {
 			return nil, err
@@ -579,44 +579,44 @@ func TypedUsersSliceFromJson(
 type UsersProjection uint64
 
 const (
-	usersProjectionFkAgencyUser UsersProjection = 1 << iota
-	usersProjectionFkBusinessCreatedById
-	usersProjectionFkBusinessModifiedById
+	usersProjectionAgencyUsersUserId UsersProjection = 1 << iota
+	usersProjectionBusinessesUsersCreatedById
+	usersProjectionBusinessesUsersModifiedById
 	usersProjectionCreatedAt
-	usersProjectionFkUsersCreatedById
+	usersProjectionCreatedBy
 	usersProjectionCreatedById
 	usersProjectionDisplayName
 	usersProjectionEmailAddress
 	usersProjectionFamilyName
-	usersProjectionFkFieldCreatedById
-	usersProjectionFkFieldModifiedById
+	usersProjectionFarmFieldsUsersCreatedById
+	usersProjectionFarmFieldsUsersModifiedById
 	usersProjectionGivenName
 	usersProjectionId
-	usersProjectionFkMiscPermGrant300686b9
+	usersProjectionMiscPermissionGrantsUsersGrantedById
 	usersProjectionModifiedAt
-	usersProjectionFkUsersModifiedById
+	usersProjectionModifiedBy
 	usersProjectionModifiedById
 	usersProjectionOid
-	usersProjectionFkResourceGrant1bff8e0c
-	usersProjectionFkSecurityRolesCreatedBy
-	usersProjectionFkSecurityRolesModifiedBy
-	usersProjectionFkUsersSecGrant09e0ddd1
-	usersProjectionFkUsersSecurityRolesUser
+	usersProjectionResourcePermissionGrantsUsersGrantedById
+	usersProjectionSecurityRolesUsersCreatedById
+	usersProjectionSecurityRolesUsersModifiedById
+	usersProjectionUsersSecurityRolesUsersGrantedById
+	usersProjectionUsersSecurityRolesUsersUserId
 )
 
 // Add includes a given column within the projection
 func (p *UsersProjection) Add(columnName string) error {
 	switch columnName {
 	case "agency_users_user_id":
-		*p |= usersProjectionFkAgencyUser
+		*p |= usersProjectionAgencyUsersUserId
 	case "businesses_users_created_by_id":
-		*p |= usersProjectionFkBusinessCreatedById
+		*p |= usersProjectionBusinessesUsersCreatedById
 	case "businesses_users_modified_by_id":
-		*p |= usersProjectionFkBusinessModifiedById
+		*p |= usersProjectionBusinessesUsersModifiedById
 	case "created_at":
 		*p |= usersProjectionCreatedAt
 	case "created_by":
-		*p |= usersProjectionFkUsersCreatedById
+		*p |= usersProjectionCreatedBy
 	case "created_by_id":
 		*p |= usersProjectionCreatedById
 	case "display_name":
@@ -626,33 +626,33 @@ func (p *UsersProjection) Add(columnName string) error {
 	case "family_name":
 		*p |= usersProjectionFamilyName
 	case "farm_fields_users_created_by_id":
-		*p |= usersProjectionFkFieldCreatedById
+		*p |= usersProjectionFarmFieldsUsersCreatedById
 	case "farm_fields_users_modified_by_id":
-		*p |= usersProjectionFkFieldModifiedById
+		*p |= usersProjectionFarmFieldsUsersModifiedById
 	case "given_name":
 		*p |= usersProjectionGivenName
 	case "id":
 		*p |= usersProjectionId
 	case "misc_permission_grants_users_granted_by_id":
-		*p |= usersProjectionFkMiscPermGrant300686b9
+		*p |= usersProjectionMiscPermissionGrantsUsersGrantedById
 	case "modified_at":
 		*p |= usersProjectionModifiedAt
 	case "modified_by":
-		*p |= usersProjectionFkUsersModifiedById
+		*p |= usersProjectionModifiedBy
 	case "modified_by_id":
 		*p |= usersProjectionModifiedById
 	case "oid":
 		*p |= usersProjectionOid
 	case "resource_permission_grants_users_granted_by_id":
-		*p |= usersProjectionFkResourceGrant1bff8e0c
+		*p |= usersProjectionResourcePermissionGrantsUsersGrantedById
 	case "security_roles_users_created_by_id":
-		*p |= usersProjectionFkSecurityRolesCreatedBy
+		*p |= usersProjectionSecurityRolesUsersCreatedById
 	case "security_roles_users_modified_by_id":
-		*p |= usersProjectionFkSecurityRolesModifiedBy
+		*p |= usersProjectionSecurityRolesUsersModifiedById
 	case "users_security_roles_users_granted_by_id":
-		*p |= usersProjectionFkUsersSecGrant09e0ddd1
+		*p |= usersProjectionUsersSecurityRolesUsersGrantedById
 	case "users_security_roles_users_user_id":
-		*p |= usersProjectionFkUsersSecurityRolesUser
+		*p |= usersProjectionUsersSecurityRolesUsersUserId
 	default:
 		return fmt.Errorf("unsupported column: '%s'", columnName)
 	}

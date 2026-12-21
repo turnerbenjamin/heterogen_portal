@@ -172,7 +172,7 @@ func (m *UsersSecurityRolesModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
-	if m.projection.Has(usersSecurityRolesProjectionFkUsersSecGrant09e0ddd1) {
+	if m.projection.Has(usersSecurityRolesProjectionGrantedBy) {
 		err := marshalProperty(&buf, isFirst, "granted_by", m.GrantedBy)
 		if err != nil {
 			return nil, err
@@ -188,7 +188,7 @@ func (m *UsersSecurityRolesModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
-	if m.projection.Has(usersSecurityRolesProjectionFkUsersSecurityRolesSecurityRole) {
+	if m.projection.Has(usersSecurityRolesProjectionSecurityRole) {
 		err := marshalProperty(&buf, isFirst, "security_role", m.SecurityRole)
 		if err != nil {
 			return nil, err
@@ -204,7 +204,7 @@ func (m *UsersSecurityRolesModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
-	if m.projection.Has(usersSecurityRolesProjectionFkUsersSecurityRolesUser) {
+	if m.projection.Has(usersSecurityRolesProjectionUser) {
 		err := marshalProperty(&buf, isFirst, "user", m.User)
 		if err != nil {
 			return nil, err
@@ -296,11 +296,11 @@ type UsersSecurityRolesProjection uint64
 
 const (
 	usersSecurityRolesProjectionGrantedAt UsersSecurityRolesProjection = 1 << iota
-	usersSecurityRolesProjectionFkUsersSecGrant09e0ddd1
+	usersSecurityRolesProjectionGrantedBy
 	usersSecurityRolesProjectionGrantedById
-	usersSecurityRolesProjectionFkUsersSecurityRolesSecurityRole
+	usersSecurityRolesProjectionSecurityRole
 	usersSecurityRolesProjectionSecurityRoleId
-	usersSecurityRolesProjectionFkUsersSecurityRolesUser
+	usersSecurityRolesProjectionUser
 	usersSecurityRolesProjectionUserId
 )
 
@@ -310,15 +310,15 @@ func (p *UsersSecurityRolesProjection) Add(columnName string) error {
 	case "granted_at":
 		*p |= usersSecurityRolesProjectionGrantedAt
 	case "granted_by":
-		*p |= usersSecurityRolesProjectionFkUsersSecGrant09e0ddd1
+		*p |= usersSecurityRolesProjectionGrantedBy
 	case "granted_by_id":
 		*p |= usersSecurityRolesProjectionGrantedById
 	case "security_role":
-		*p |= usersSecurityRolesProjectionFkUsersSecurityRolesSecurityRole
+		*p |= usersSecurityRolesProjectionSecurityRole
 	case "security_role_id":
 		*p |= usersSecurityRolesProjectionSecurityRoleId
 	case "user":
-		*p |= usersSecurityRolesProjectionFkUsersSecurityRolesUser
+		*p |= usersSecurityRolesProjectionUser
 	case "user_id":
 		*p |= usersSecurityRolesProjectionUserId
 	default:

@@ -22,6 +22,8 @@ func (s *publicResourceStore) GetResource(
 		return FarmFieldsViewPublicSingleton, nil
 	case "misc_permissions":
 		return MiscPermissionsViewPublicSingleton, nil
+	case "resource_permission_grants":
+		return ResourcePermissionGrantsViewPublicSingleton, nil
 	case "resource_permissions":
 		return ResourcePermissionsViewPublicSingleton, nil
 	case "resources":

@@ -154,7 +154,7 @@ func (m *ResourceColumnsModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
-	if m.projection.Has(resourceColumnsProjectionFkResourceResou71153007) {
+	if m.projection.Has(resourceColumnsProjectionResource) {
 		err := marshalProperty(&buf, isFirst, "resource", m.Resource)
 		if err != nil {
 			return nil, err
@@ -245,7 +245,7 @@ type ResourceColumnsProjection uint64
 const (
 	resourceColumnsProjectionColumnName ResourceColumnsProjection = 1 << iota
 	resourceColumnsProjectionDisplayName
-	resourceColumnsProjectionFkResourceResou71153007
+	resourceColumnsProjectionResource
 	resourceColumnsProjectionResourceId
 )
 
@@ -257,7 +257,7 @@ func (p *ResourceColumnsProjection) Add(columnName string) error {
 	case "display_name":
 		*p |= resourceColumnsProjectionDisplayName
 	case "resource":
-		*p |= resourceColumnsProjectionFkResourceResou71153007
+		*p |= resourceColumnsProjectionResource
 	case "resource_id":
 		*p |= resourceColumnsProjectionResourceId
 	default:

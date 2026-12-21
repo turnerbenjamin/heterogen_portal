@@ -192,7 +192,7 @@ func (m *SecurityRolesModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
-	if m.projection.Has(securityRolesProjectionFkSecurityRolesCreatedBy) {
+	if m.projection.Has(securityRolesProjectionCreatedBy) {
 		err := marshalProperty(&buf, isFirst, "created_by", m.CreatedBy)
 		if err != nil {
 			return nil, err
@@ -232,7 +232,7 @@ func (m *SecurityRolesModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
-	if m.projection.Has(securityRolesProjectionFkMiscPermSecur2d2a1a0e) {
+	if m.projection.Has(securityRolesProjectionMiscPermissionGrantsSecurityRolesSecurityRoleId) {
 		err := marshalProperty(&buf, isFirst, "misc_permission_grants_security_roles_security_role_id", m.MiscPermissionGrantsSecurityRolesSecurityRoleId)
 		if err != nil {
 			return nil, err
@@ -248,7 +248,7 @@ func (m *SecurityRolesModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
-	if m.projection.Has(securityRolesProjectionFkSecurityRolesModifiedBy) {
+	if m.projection.Has(securityRolesProjectionModifiedBy) {
 		err := marshalProperty(&buf, isFirst, "modified_by", m.ModifiedBy)
 		if err != nil {
 			return nil, err
@@ -264,7 +264,7 @@ func (m *SecurityRolesModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
-	if m.projection.Has(securityRolesProjectionFkResourcePermissionGrantsSecurityRole) {
+	if m.projection.Has(securityRolesProjectionResourcePermissionGrantsSecurityRolesSecurityRoleId) {
 		err := marshalProperty(&buf, isFirst, "resource_permission_grants_security_roles_security_role_id", m.ResourcePermissionGrantsSecurityRolesSecurityRoleId)
 		if err != nil {
 			return nil, err
@@ -272,7 +272,7 @@ func (m *SecurityRolesModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
-	if m.projection.Has(securityRolesProjectionFkUsersSecurityRolesSecurityRole) {
+	if m.projection.Has(securityRolesProjectionUsersSecurityRolesSecurityRolesSecurityRoleId) {
 		err := marshalProperty(&buf, isFirst, "users_security_roles_security_roles_security_role_id", m.UsersSecurityRolesSecurityRolesSecurityRoleId)
 		if err != nil {
 			return nil, err
@@ -362,17 +362,17 @@ type SecurityRolesProjection uint64
 
 const (
 	securityRolesProjectionCreatedAt SecurityRolesProjection = 1 << iota
-	securityRolesProjectionFkSecurityRolesCreatedBy
+	securityRolesProjectionCreatedBy
 	securityRolesProjectionCreatedById
 	securityRolesProjectionDisplayName
 	securityRolesProjectionId
 	securityRolesProjectionIsSystem
-	securityRolesProjectionFkMiscPermSecur2d2a1a0e
+	securityRolesProjectionMiscPermissionGrantsSecurityRolesSecurityRoleId
 	securityRolesProjectionModifiedAt
-	securityRolesProjectionFkSecurityRolesModifiedBy
+	securityRolesProjectionModifiedBy
 	securityRolesProjectionModifiedById
-	securityRolesProjectionFkResourcePermissionGrantsSecurityRole
-	securityRolesProjectionFkUsersSecurityRolesSecurityRole
+	securityRolesProjectionResourcePermissionGrantsSecurityRolesSecurityRoleId
+	securityRolesProjectionUsersSecurityRolesSecurityRolesSecurityRoleId
 )
 
 // Add includes a given column within the projection
@@ -381,7 +381,7 @@ func (p *SecurityRolesProjection) Add(columnName string) error {
 	case "created_at":
 		*p |= securityRolesProjectionCreatedAt
 	case "created_by":
-		*p |= securityRolesProjectionFkSecurityRolesCreatedBy
+		*p |= securityRolesProjectionCreatedBy
 	case "created_by_id":
 		*p |= securityRolesProjectionCreatedById
 	case "display_name":
@@ -391,17 +391,17 @@ func (p *SecurityRolesProjection) Add(columnName string) error {
 	case "is_system":
 		*p |= securityRolesProjectionIsSystem
 	case "misc_permission_grants_security_roles_security_role_id":
-		*p |= securityRolesProjectionFkMiscPermSecur2d2a1a0e
+		*p |= securityRolesProjectionMiscPermissionGrantsSecurityRolesSecurityRoleId
 	case "modified_at":
 		*p |= securityRolesProjectionModifiedAt
 	case "modified_by":
-		*p |= securityRolesProjectionFkSecurityRolesModifiedBy
+		*p |= securityRolesProjectionModifiedBy
 	case "modified_by_id":
 		*p |= securityRolesProjectionModifiedById
 	case "resource_permission_grants_security_roles_security_role_id":
-		*p |= securityRolesProjectionFkResourcePermissionGrantsSecurityRole
+		*p |= securityRolesProjectionResourcePermissionGrantsSecurityRolesSecurityRoleId
 	case "users_security_roles_security_roles_security_role_id":
-		*p |= securityRolesProjectionFkUsersSecurityRolesSecurityRole
+		*p |= securityRolesProjectionUsersSecurityRolesSecurityRolesSecurityRoleId
 	default:
 		return fmt.Errorf("unsupported column: '%s'", columnName)
 	}

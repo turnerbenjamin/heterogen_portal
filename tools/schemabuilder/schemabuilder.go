@@ -272,13 +272,16 @@ func NewResourcePermission(t *schemarepo.TableSchemaData, p schemarepo.Permissio
 		return nil, fmt.Errorf("unable to write entity permissions: unrecognised scope: %d", p.Scope)
 	}
 
+	// miscPermissionsProjectionFkMiscPermMisc02c9cbee
+	permissionIdentifier := writer.SnakeToPascal(fmt.Sprintf(
+		"resource_permission_%s_%s_%s",
+		t.Name,
+		verbString,
+		scopeString,
+	))
+
 	return &ResourcePermission{
-		VarIdentifier: writer.SnakeToPascal(fmt.Sprintf(
-			"resource_permission_%s_%s_%s",
-			t.Name,
-			verbString,
-			scopeString,
-		)),
+		VarIdentifier: permissionIdentifier,
 		DisplayName: fmt.Sprintf(
 			"%s %s: %s",
 			snakeToDisplayName(t.Name),
@@ -761,7 +764,7 @@ func buildRelationshipData(
 			Name: expansionColName,
 			Identifiers: ColumnIdentifiers{
 				StructProperty: snakeToPascal(expansionColName),
-				Projection:     getColProjectionId(tableSchemaData.Name, metadata.Name),
+				Projection:     getColProjectionId(tableSchemaData.Name, expansionColName),
 			},
 			DisplayName:       displayName,
 			IsExpansionColumn: true,

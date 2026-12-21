@@ -17,7 +17,7 @@ type ResourcePermissionGrantsModels []*ResourcePermissionGrantsModel
 
 // ResourcePermissionGrantsModel represents a row from the hg_system.resource_permission_grants table.
 type ResourcePermissionGrantsModel struct {
-	// system
+	// public
 	GrantedAt            *time.Time             `json:"granted_at"`
 	GrantedById          mssql.UniqueIdentifier `json:"granted_by_id"`
 	ResourcePermissionId mssql.UniqueIdentifier `json:"resource_permission_id"`
@@ -172,7 +172,7 @@ func (m *ResourcePermissionGrantsModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
-	if m.projection.Has(resourcePermissionGrantsProjectionFkResourceGrant1bff8e0c) {
+	if m.projection.Has(resourcePermissionGrantsProjectionGrantedBy) {
 		err := marshalProperty(&buf, isFirst, "granted_by", m.GrantedBy)
 		if err != nil {
 			return nil, err
@@ -188,7 +188,7 @@ func (m *ResourcePermissionGrantsModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
-	if m.projection.Has(resourcePermissionGrantsProjectionFkResourcePermissionGrantsResourcePermission) {
+	if m.projection.Has(resourcePermissionGrantsProjectionResourcePermission) {
 		err := marshalProperty(&buf, isFirst, "resource_permission", m.ResourcePermission)
 		if err != nil {
 			return nil, err
@@ -204,7 +204,7 @@ func (m *ResourcePermissionGrantsModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
-	if m.projection.Has(resourcePermissionGrantsProjectionFkResourcePermissionGrantsSecurityRole) {
+	if m.projection.Has(resourcePermissionGrantsProjectionSecurityRole) {
 		err := marshalProperty(&buf, isFirst, "security_role", m.SecurityRole)
 		if err != nil {
 			return nil, err
@@ -296,11 +296,11 @@ type ResourcePermissionGrantsProjection uint64
 
 const (
 	resourcePermissionGrantsProjectionGrantedAt ResourcePermissionGrantsProjection = 1 << iota
-	resourcePermissionGrantsProjectionFkResourceGrant1bff8e0c
+	resourcePermissionGrantsProjectionGrantedBy
 	resourcePermissionGrantsProjectionGrantedById
-	resourcePermissionGrantsProjectionFkResourcePermissionGrantsResourcePermission
+	resourcePermissionGrantsProjectionResourcePermission
 	resourcePermissionGrantsProjectionResourcePermissionId
-	resourcePermissionGrantsProjectionFkResourcePermissionGrantsSecurityRole
+	resourcePermissionGrantsProjectionSecurityRole
 	resourcePermissionGrantsProjectionSecurityRoleId
 )
 
@@ -310,15 +310,15 @@ func (p *ResourcePermissionGrantsProjection) Add(columnName string) error {
 	case "granted_at":
 		*p |= resourcePermissionGrantsProjectionGrantedAt
 	case "granted_by":
-		*p |= resourcePermissionGrantsProjectionFkResourceGrant1bff8e0c
+		*p |= resourcePermissionGrantsProjectionGrantedBy
 	case "granted_by_id":
 		*p |= resourcePermissionGrantsProjectionGrantedById
 	case "resource_permission":
-		*p |= resourcePermissionGrantsProjectionFkResourcePermissionGrantsResourcePermission
+		*p |= resourcePermissionGrantsProjectionResourcePermission
 	case "resource_permission_id":
 		*p |= resourcePermissionGrantsProjectionResourcePermissionId
 	case "security_role":
-		*p |= resourcePermissionGrantsProjectionFkResourcePermissionGrantsSecurityRole
+		*p |= resourcePermissionGrantsProjectionSecurityRole
 	case "security_role_id":
 		*p |= resourcePermissionGrantsProjectionSecurityRoleId
 	default:

@@ -224,7 +224,7 @@ func (m *FarmFieldsModel) MarshalJSON() ([]byte, error) {
 	buf.WriteByte('{')
 
 	isFirst := true
-	if m.projection.Has(farmFieldsProjectionFkFieldBusiness) {
+	if m.projection.Has(farmFieldsProjectionBusiness) {
 		err := marshalProperty(&buf, isFirst, "business", m.Business)
 		if err != nil {
 			return nil, err
@@ -248,7 +248,7 @@ func (m *FarmFieldsModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
-	if m.projection.Has(farmFieldsProjectionFkFieldCreatedById) {
+	if m.projection.Has(farmFieldsProjectionCreatedBy) {
 		err := marshalProperty(&buf, isFirst, "created_by", m.CreatedBy)
 		if err != nil {
 			return nil, err
@@ -288,7 +288,7 @@ func (m *FarmFieldsModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
-	if m.projection.Has(farmFieldsProjectionFkFieldModifiedById) {
+	if m.projection.Has(farmFieldsProjectionModifiedBy) {
 		err := marshalProperty(&buf, isFirst, "modified_by", m.ModifiedBy)
 		if err != nil {
 			return nil, err
@@ -395,15 +395,15 @@ func TypedFarmFieldsSliceFromJson(
 type FarmFieldsProjection uint64
 
 const (
-	farmFieldsProjectionFkFieldBusiness FarmFieldsProjection = 1 << iota
+	farmFieldsProjectionBusiness FarmFieldsProjection = 1 << iota
 	farmFieldsProjectionBusinessId
 	farmFieldsProjectionCreatedAt
-	farmFieldsProjectionFkFieldCreatedById
+	farmFieldsProjectionCreatedBy
 	farmFieldsProjectionCreatedById
 	farmFieldsProjectionId
 	farmFieldsProjectionLocation
 	farmFieldsProjectionModifiedAt
-	farmFieldsProjectionFkFieldModifiedById
+	farmFieldsProjectionModifiedBy
 	farmFieldsProjectionModifiedById
 	farmFieldsProjectionReference
 )
@@ -412,13 +412,13 @@ const (
 func (p *FarmFieldsProjection) Add(columnName string) error {
 	switch columnName {
 	case "business":
-		*p |= farmFieldsProjectionFkFieldBusiness
+		*p |= farmFieldsProjectionBusiness
 	case "business_id":
 		*p |= farmFieldsProjectionBusinessId
 	case "created_at":
 		*p |= farmFieldsProjectionCreatedAt
 	case "created_by":
-		*p |= farmFieldsProjectionFkFieldCreatedById
+		*p |= farmFieldsProjectionCreatedBy
 	case "created_by_id":
 		*p |= farmFieldsProjectionCreatedById
 	case "id":
@@ -428,7 +428,7 @@ func (p *FarmFieldsProjection) Add(columnName string) error {
 	case "modified_at":
 		*p |= farmFieldsProjectionModifiedAt
 	case "modified_by":
-		*p |= farmFieldsProjectionFkFieldModifiedById
+		*p |= farmFieldsProjectionModifiedBy
 	case "modified_by_id":
 		*p |= farmFieldsProjectionModifiedById
 	case "reference":

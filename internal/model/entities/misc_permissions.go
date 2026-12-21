@@ -128,7 +128,7 @@ func (m *MiscPermissionsModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
-	if m.projection.Has(miscPermissionsProjectionFkMiscPermMisc2e1e3e47) {
+	if m.projection.Has(miscPermissionsProjectionMiscPermissionGrantsMiscPermissionsMiscPermissionId) {
 		err := marshalProperty(&buf, isFirst, "misc_permission_grants_misc_permissions_misc_permission_id", m.MiscPermissionGrantsMiscPermissionsMiscPermissionId)
 		if err != nil {
 			return nil, err
@@ -209,7 +209,7 @@ type MiscPermissionsProjection uint64
 const (
 	miscPermissionsProjectionDisplayName MiscPermissionsProjection = 1 << iota
 	miscPermissionsProjectionId
-	miscPermissionsProjectionFkMiscPermMisc2e1e3e47
+	miscPermissionsProjectionMiscPermissionGrantsMiscPermissionsMiscPermissionId
 )
 
 // Add includes a given column within the projection
@@ -220,7 +220,7 @@ func (p *MiscPermissionsProjection) Add(columnName string) error {
 	case "id":
 		*p |= miscPermissionsProjectionId
 	case "misc_permission_grants_misc_permissions_misc_permission_id":
-		*p |= miscPermissionsProjectionFkMiscPermMisc2e1e3e47
+		*p |= miscPermissionsProjectionMiscPermissionGrantsMiscPermissionsMiscPermissionId
 	default:
 		return fmt.Errorf("unsupported column: '%s'", columnName)
 	}

@@ -165,7 +165,7 @@ func (m *ResourcePermissionsModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
-	if m.projection.Has(resourcePermissionsProjectionFkResourcePermissionsResource) {
+	if m.projection.Has(resourcePermissionsProjectionResource) {
 		err := marshalProperty(&buf, isFirst, "resource", m.Resource)
 		if err != nil {
 			return nil, err
@@ -181,7 +181,7 @@ func (m *ResourcePermissionsModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
-	if m.projection.Has(resourcePermissionsProjectionFkResourcePermissionGrantsResourcePermission) {
+	if m.projection.Has(resourcePermissionsProjectionResourcePermissionGrantsResourcePermissionsResourcePermissionId) {
 		err := marshalProperty(&buf, isFirst, "resource_permission_grants_resource_permissions_resource_permission_id", m.ResourcePermissionGrantsResourcePermissionsResourcePermissionId)
 		if err != nil {
 			return nil, err
@@ -284,9 +284,9 @@ type ResourcePermissionsProjection uint64
 const (
 	resourcePermissionsProjectionDisplayName ResourcePermissionsProjection = 1 << iota
 	resourcePermissionsProjectionId
-	resourcePermissionsProjectionFkResourcePermissionsResource
+	resourcePermissionsProjectionResource
 	resourcePermissionsProjectionResourceId
-	resourcePermissionsProjectionFkResourcePermissionGrantsResourcePermission
+	resourcePermissionsProjectionResourcePermissionGrantsResourcePermissionsResourcePermissionId
 	resourcePermissionsProjectionScope
 	resourcePermissionsProjectionVerb
 )
@@ -299,11 +299,11 @@ func (p *ResourcePermissionsProjection) Add(columnName string) error {
 	case "id":
 		*p |= resourcePermissionsProjectionId
 	case "resource":
-		*p |= resourcePermissionsProjectionFkResourcePermissionsResource
+		*p |= resourcePermissionsProjectionResource
 	case "resource_id":
 		*p |= resourcePermissionsProjectionResourceId
 	case "resource_permission_grants_resource_permissions_resource_permission_id":
-		*p |= resourcePermissionsProjectionFkResourcePermissionGrantsResourcePermission
+		*p |= resourcePermissionsProjectionResourcePermissionGrantsResourcePermissionsResourcePermissionId
 	case "scope":
 		*p |= resourcePermissionsProjectionScope
 	case "verb":

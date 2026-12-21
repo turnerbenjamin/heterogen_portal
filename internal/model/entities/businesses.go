@@ -293,7 +293,7 @@ func (m *BusinessesModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
-	if m.projection.Has(businessesProjectionFkBusinessCreatedById) {
+	if m.projection.Has(businessesProjectionCreatedBy) {
 		err := marshalProperty(&buf, isFirst, "created_by", m.CreatedBy)
 		if err != nil {
 			return nil, err
@@ -325,7 +325,7 @@ func (m *BusinessesModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
-	if m.projection.Has(businessesProjectionFkFieldBusiness) {
+	if m.projection.Has(businessesProjectionFarmFieldsBusinessesBusinessId) {
 		err := marshalProperty(&buf, isFirst, "farm_fields_businesses_business_id", m.FarmFieldsBusinessesBusinessId)
 		if err != nil {
 			return nil, err
@@ -365,7 +365,7 @@ func (m *BusinessesModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
-	if m.projection.Has(businessesProjectionFkBusinessModifiedById) {
+	if m.projection.Has(businessesProjectionModifiedBy) {
 		err := marshalProperty(&buf, isFirst, "modified_by", m.ModifiedBy)
 		if err != nil {
 			return nil, err
@@ -538,16 +538,16 @@ const (
 	businessesProjectionCounty
 	businessesProjectionCphNumber
 	businessesProjectionCreatedAt
-	businessesProjectionFkBusinessCreatedById
+	businessesProjectionCreatedBy
 	businessesProjectionCreatedById
 	businessesProjectionDescription
 	businessesProjectionEmailAddress
-	businessesProjectionFkFieldBusiness
+	businessesProjectionFarmFieldsBusinessesBusinessId
 	businessesProjectionId
 	businessesProjectionLocation
 	businessesProjectionLogoUrl
 	businessesProjectionModifiedAt
-	businessesProjectionFkBusinessModifiedById
+	businessesProjectionModifiedBy
 	businessesProjectionModifiedById
 	businessesProjectionPostcode
 	businessesProjectionReference
@@ -576,7 +576,7 @@ func (p *BusinessesProjection) Add(columnName string) error {
 	case "created_at":
 		*p |= businessesProjectionCreatedAt
 	case "created_by":
-		*p |= businessesProjectionFkBusinessCreatedById
+		*p |= businessesProjectionCreatedBy
 	case "created_by_id":
 		*p |= businessesProjectionCreatedById
 	case "description":
@@ -584,7 +584,7 @@ func (p *BusinessesProjection) Add(columnName string) error {
 	case "email_address":
 		*p |= businessesProjectionEmailAddress
 	case "farm_fields_businesses_business_id":
-		*p |= businessesProjectionFkFieldBusiness
+		*p |= businessesProjectionFarmFieldsBusinessesBusinessId
 	case "id":
 		*p |= businessesProjectionId
 	case "location":
@@ -594,7 +594,7 @@ func (p *BusinessesProjection) Add(columnName string) error {
 	case "modified_at":
 		*p |= businessesProjectionModifiedAt
 	case "modified_by":
-		*p |= businessesProjectionFkBusinessModifiedById
+		*p |= businessesProjectionModifiedBy
 	case "modified_by_id":
 		*p |= businessesProjectionModifiedById
 	case "postcode":
