@@ -341,6 +341,9 @@ func (ew *entityWriter) WriteEntityModel(tableData *schemabuilder.Table) {
 
 	// Public cols
 	if len(publicColumns) > 0 {
+		if sc > 0 {
+			ew.wtr.NewLine()
+		}
 		ew.wtr.WriteLine("// public")
 		for _, col := range publicColumns {
 			writeCol(col)
@@ -381,7 +384,6 @@ func (ew *entityWriter) WriteEntityModel(tableData *schemabuilder.Table) {
 		for _, col := range expansionColumns {
 			writeCol(col)
 		}
-		sc++
 	}
 
 	// projection column

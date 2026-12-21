@@ -227,7 +227,6 @@ func (vw *viewWriter) writePublicViewStruct(identifiers *schemabuilder.PublicVie
 
 func (vw *viewWriter) writeProtectedViewStruct(identifiers *schemabuilder.ProtectedViewIdentifiers) {
 	vw.wtr.WriteLine("type %s struct{", identifiers.Struct)
-	vw.wtr.WriteLine("metadata querymodel.TableMetadata")
 	vw.wtr.WriteLine("rootResource entities.ResourceType")
 	vw.wtr.WriteLine("rootScope entities.ResourcePermissionScope")
 	vw.wtr.WriteLine("permissions *entities.PermissionCollection")

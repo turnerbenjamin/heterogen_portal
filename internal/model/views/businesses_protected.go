@@ -10,7 +10,6 @@ import (
 )
 
 type BusinessesPermissionAwareView struct {
-	metadata      querymodel.TableMetadata
 	rootResource  entities.ResourceType
 	rootScope     entities.ResourcePermissionScope
 	permissions   *entities.PermissionCollection
