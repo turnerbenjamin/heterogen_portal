@@ -195,33 +195,17 @@ func (m *UsersModel) setUsersProjection(
 	childNodes map[string]*querymodel.ProjectionNode,
 ) error {
 	m.projection = projection
-	if node, exists := childNodes["agency_users_user_id"]; exists {
-		if m.AgencyUsersUserId != nil {
-			if err := m.AgencyUsersUserId.SetProjection(node); err != nil {
-				return err
-			}
-		}
-	}
-
-	if node, exists := childNodes["businesses_users_created_by_id"]; exists {
-		if m.BusinessesUsersCreatedById != nil {
-			if err := m.BusinessesUsersCreatedById.SetProjection(node); err != nil {
-				return err
-			}
-		}
-	}
-
-	if node, exists := childNodes["businesses_users_modified_by_id"]; exists {
-		if m.BusinessesUsersModifiedById != nil {
-			if err := m.BusinessesUsersModifiedById.SetProjection(node); err != nil {
-				return err
-			}
-		}
-	}
-
 	if node, exists := childNodes["created_by"]; exists {
 		if m.CreatedBy != nil {
 			if err := m.CreatedBy.SetProjection(node); err != nil {
+				return err
+			}
+		}
+	}
+
+	if node, exists := childNodes["agency_users_user_id"]; exists {
+		if m.AgencyUsersUserId != nil {
+			if err := m.AgencyUsersUserId.SetProjection(node); err != nil {
 				return err
 			}
 		}
@@ -243,17 +227,25 @@ func (m *UsersModel) setUsersProjection(
 		}
 	}
 
-	if node, exists := childNodes["misc_permission_grants_users_granted_by_id"]; exists {
-		if m.MiscPermissionGrantsUsersGrantedById != nil {
-			if err := m.MiscPermissionGrantsUsersGrantedById.SetProjection(node); err != nil {
+	if node, exists := childNodes["businesses_users_modified_by_id"]; exists {
+		if m.BusinessesUsersModifiedById != nil {
+			if err := m.BusinessesUsersModifiedById.SetProjection(node); err != nil {
 				return err
 			}
 		}
 	}
 
-	if node, exists := childNodes["modified_by"]; exists {
-		if m.ModifiedBy != nil {
-			if err := m.ModifiedBy.SetProjection(node); err != nil {
+	if node, exists := childNodes["businesses_users_created_by_id"]; exists {
+		if m.BusinessesUsersCreatedById != nil {
+			if err := m.BusinessesUsersCreatedById.SetProjection(node); err != nil {
+				return err
+			}
+		}
+	}
+
+	if node, exists := childNodes["misc_permission_grants_users_granted_by_id"]; exists {
+		if m.MiscPermissionGrantsUsersGrantedById != nil {
+			if err := m.MiscPermissionGrantsUsersGrantedById.SetProjection(node); err != nil {
 				return err
 			}
 		}
@@ -294,6 +286,14 @@ func (m *UsersModel) setUsersProjection(
 	if node, exists := childNodes["users_security_roles_users_user_id"]; exists {
 		if m.UsersSecurityRolesUsersUserId != nil {
 			if err := m.UsersSecurityRolesUsersUserId.SetProjection(node); err != nil {
+				return err
+			}
+		}
+	}
+
+	if node, exists := childNodes["modified_by"]; exists {
+		if m.ModifiedBy != nil {
+			if err := m.ModifiedBy.SetProjection(node); err != nil {
 				return err
 			}
 		}

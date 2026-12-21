@@ -44,7 +44,7 @@ func (v *UsersViewPublic) GetRelationship(
 ) (querymodel.RelationshipMetadata, bool) {
 	switch relationshipName {
 
-	case "created_by_id":
+	case "created_by":
 		return querymodel.RelationshipMetadata{
 			Id:                  "users_created_by_id_users_id",
 			Type:                "N:1",
@@ -61,7 +61,143 @@ func (v *UsersViewPublic) GetRelationship(
 			},
 		}, true
 
-	case "modified_by_id":
+	case "farm_fields_users_created_by_id":
+		return querymodel.RelationshipMetadata{
+			Id:                  "farm_fields_created_by_id_users_id",
+			Type:                "1:N",
+			ColumnName:          "id",
+			ExpansionColumnName: "farm_fields_users_created_by_id",
+			To:                  FarmFieldsViewPublicSingleton,
+			FromColumn: querymodel.ColumnMetadata{
+				Name: "id",
+				Type: querymodel.DbTypeString,
+			},
+			ToColumn: querymodel.ColumnMetadata{
+				Name: "created_by_id",
+				Type: querymodel.DbTypeString,
+			},
+		}, true
+
+	case "farm_fields_users_modified_by_id":
+		return querymodel.RelationshipMetadata{
+			Id:                  "farm_fields_modified_by_id_users_id",
+			Type:                "1:N",
+			ColumnName:          "id",
+			ExpansionColumnName: "farm_fields_users_modified_by_id",
+			To:                  FarmFieldsViewPublicSingleton,
+			FromColumn: querymodel.ColumnMetadata{
+				Name: "id",
+				Type: querymodel.DbTypeString,
+			},
+			ToColumn: querymodel.ColumnMetadata{
+				Name: "modified_by_id",
+				Type: querymodel.DbTypeString,
+			},
+		}, true
+
+	case "businesses_users_modified_by_id":
+		return querymodel.RelationshipMetadata{
+			Id:                  "businesses_modified_by_id_users_id",
+			Type:                "1:N",
+			ColumnName:          "id",
+			ExpansionColumnName: "businesses_users_modified_by_id",
+			To:                  BusinessesViewPublicSingleton,
+			FromColumn: querymodel.ColumnMetadata{
+				Name: "id",
+				Type: querymodel.DbTypeString,
+			},
+			ToColumn: querymodel.ColumnMetadata{
+				Name: "modified_by_id",
+				Type: querymodel.DbTypeString,
+			},
+		}, true
+
+	case "businesses_users_created_by_id":
+		return querymodel.RelationshipMetadata{
+			Id:                  "businesses_created_by_id_users_id",
+			Type:                "1:N",
+			ColumnName:          "id",
+			ExpansionColumnName: "businesses_users_created_by_id",
+			To:                  BusinessesViewPublicSingleton,
+			FromColumn: querymodel.ColumnMetadata{
+				Name: "id",
+				Type: querymodel.DbTypeString,
+			},
+			ToColumn: querymodel.ColumnMetadata{
+				Name: "created_by_id",
+				Type: querymodel.DbTypeString,
+			},
+		}, true
+
+	case "misc_permission_grants_users_granted_by_id":
+		return querymodel.RelationshipMetadata{
+			Id:                  "misc_permission_grants_granted_by_id_users_id",
+			Type:                "1:N",
+			ColumnName:          "id",
+			ExpansionColumnName: "misc_permission_grants_users_granted_by_id",
+			To:                  MiscPermissionGrantsViewPublicSingleton,
+			FromColumn: querymodel.ColumnMetadata{
+				Name: "id",
+				Type: querymodel.DbTypeString,
+			},
+			ToColumn: querymodel.ColumnMetadata{
+				Name: "granted_by_id",
+				Type: querymodel.DbTypeString,
+			},
+		}, true
+
+	case "resource_permission_grants_users_granted_by_id":
+		return querymodel.RelationshipMetadata{
+			Id:                  "resource_permission_grants_granted_by_id_users_id",
+			Type:                "1:N",
+			ColumnName:          "id",
+			ExpansionColumnName: "resource_permission_grants_users_granted_by_id",
+			To:                  ResourcePermissionGrantsViewPublicSingleton,
+			FromColumn: querymodel.ColumnMetadata{
+				Name: "id",
+				Type: querymodel.DbTypeString,
+			},
+			ToColumn: querymodel.ColumnMetadata{
+				Name: "granted_by_id",
+				Type: querymodel.DbTypeString,
+			},
+		}, true
+
+	case "security_roles_users_created_by_id":
+		return querymodel.RelationshipMetadata{
+			Id:                  "security_roles_created_by_id_users_id",
+			Type:                "1:N",
+			ColumnName:          "id",
+			ExpansionColumnName: "security_roles_users_created_by_id",
+			To:                  SecurityRolesViewPublicSingleton,
+			FromColumn: querymodel.ColumnMetadata{
+				Name: "id",
+				Type: querymodel.DbTypeString,
+			},
+			ToColumn: querymodel.ColumnMetadata{
+				Name: "created_by_id",
+				Type: querymodel.DbTypeString,
+			},
+		}, true
+
+	case "security_roles_users_modified_by_id":
+		return querymodel.RelationshipMetadata{
+			Id:                  "security_roles_modified_by_id_users_id",
+			Type:                "1:N",
+			ColumnName:          "id",
+			ExpansionColumnName: "security_roles_users_modified_by_id",
+			To:                  SecurityRolesViewPublicSingleton,
+			FromColumn: querymodel.ColumnMetadata{
+				Name: "id",
+				Type: querymodel.DbTypeString,
+			},
+			ToColumn: querymodel.ColumnMetadata{
+				Name: "modified_by_id",
+				Type: querymodel.DbTypeString,
+			},
+		}, true
+
+	case "modified_by":
 		return querymodel.RelationshipMetadata{
 			Id:                  "users_modified_by_id_users_id",
 			Type:                "N:1",

@@ -151,14 +151,6 @@ func (m *SecurityRolesModel) setSecurityRolesProjection(
 		}
 	}
 
-	if node, exists := childNodes["modified_by"]; exists {
-		if m.ModifiedBy != nil {
-			if err := m.ModifiedBy.SetProjection(node); err != nil {
-				return err
-			}
-		}
-	}
-
 	if node, exists := childNodes["resource_permission_grants_security_roles_security_role_id"]; exists {
 		if m.ResourcePermissionGrantsSecurityRolesSecurityRoleId != nil {
 			if err := m.ResourcePermissionGrantsSecurityRolesSecurityRoleId.SetProjection(node); err != nil {
@@ -170,6 +162,14 @@ func (m *SecurityRolesModel) setSecurityRolesProjection(
 	if node, exists := childNodes["users_security_roles_security_roles_security_role_id"]; exists {
 		if m.UsersSecurityRolesSecurityRolesSecurityRoleId != nil {
 			if err := m.UsersSecurityRolesSecurityRolesSecurityRoleId.SetProjection(node); err != nil {
+				return err
+			}
+		}
+	}
+
+	if node, exists := childNodes["modified_by"]; exists {
+		if m.ModifiedBy != nil {
+			if err := m.ModifiedBy.SetProjection(node); err != nil {
 				return err
 			}
 		}

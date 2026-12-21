@@ -101,6 +101,33 @@ func (v *BusinessesPermissionAwareView) GetRelationship(
 			},
 		}, true
 
+	case "farm_fields_businesses_business_id":
+		doesInheritAgency := true
+		toResource, exists := v.GetRelatedResource(
+			"farm_fields_businesses_business_id",
+			entities.ResourceTypeFarmFields,
+			doesInheritAgency,
+		)
+		if !exists {
+			return querymodel.RelationshipMetadata{}, false
+		}
+
+		return querymodel.RelationshipMetadata{
+			Id:                  "farm_fields_business_id_businesses_id",
+			Type:                "1:N",
+			ColumnName:          "id",
+			ExpansionColumnName: "farm_fields_businesses_business_id",
+			To:                  toResource,
+			FromColumn: querymodel.ColumnMetadata{
+				Name: "id",
+				Type: querymodel.DbTypeString,
+			},
+			ToColumn: querymodel.ColumnMetadata{
+				Name: "business_id",
+				Type: querymodel.DbTypeString,
+			},
+		}, true
+
 	case "modified_by":
 		doesInheritAgency := false
 		toResource, exists := v.GetRelatedResource(
@@ -154,6 +181,20 @@ func (v *BusinessesPermissionAwareView) GetRelatedResource(
 			scope = entities.ResourcePermissionScopeGlobal
 		}
 
+		r, err := NewBusinessesPermissionAwareView(
+			scope,
+			v.permissions,
+		)
+		if err != nil {
+			return nil, false
+		}
+
+		v.resourceStore[key] = r
+		return r, true
+
+	// FIELD VIEWS
+	case entities.ResourceTypeFarmFields:
+		scope := entities.ResourcePermissionScopeNil
 		r, err := NewBusinessesPermissionAwareView(
 			scope,
 			v.permissions,

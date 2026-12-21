@@ -406,7 +406,7 @@ func (vw *viewWriter) writePublicGetRelationshipFunc(identifiers *schemabuilder.
 		for _, r := range viewRelationships {
 
 			vw.wtr.NewLine()
-			vw.wtr.WriteLine("case %s:", writer.StrLit(r.Column.Name))
+			vw.wtr.WriteLine("case %s:", writer.StrLit(r.ExpansionColumn.Name))
 
 			vw.wtr.WriteLine("return querymodel.RelationshipMetadata{")
 			vw.wtr.WriteLine("Id: %s,", writer.StrLit(r.Id))

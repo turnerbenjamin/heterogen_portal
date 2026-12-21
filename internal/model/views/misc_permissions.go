@@ -42,6 +42,25 @@ func (v *MiscPermissionsViewPublic) GetMetadata() querymodel.TableMetadata {
 func (v *MiscPermissionsViewPublic) GetRelationship(
 	relationshipName string,
 ) (querymodel.RelationshipMetadata, bool) {
+	switch relationshipName {
+
+	case "misc_permission_grants_misc_permissions_misc_permission_id":
+		return querymodel.RelationshipMetadata{
+			Id:                  "misc_permission_grants_misc_permission_id_misc_permissions_id",
+			Type:                "1:N",
+			ColumnName:          "id",
+			ExpansionColumnName: "misc_permission_grants_misc_permissions_misc_permission_id",
+			To:                  MiscPermissionGrantsViewPublicSingleton,
+			FromColumn: querymodel.ColumnMetadata{
+				Name: "id",
+				Type: querymodel.DbTypeString,
+			},
+			ToColumn: querymodel.ColumnMetadata{
+				Name: "misc_permission_id",
+				Type: querymodel.DbTypeString,
+			},
+		}, true
+	}
 	return querymodel.RelationshipMetadata{}, false
 }
 

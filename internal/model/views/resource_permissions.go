@@ -44,7 +44,24 @@ func (v *ResourcePermissionsViewPublic) GetRelationship(
 ) (querymodel.RelationshipMetadata, bool) {
 	switch relationshipName {
 
-	case "resource_id":
+	case "resource_permission_grants_resource_permissions_resource_permission_id":
+		return querymodel.RelationshipMetadata{
+			Id:                  "resource_permission_grants_resource_permission_id_resource_permissions_id",
+			Type:                "1:N",
+			ColumnName:          "id",
+			ExpansionColumnName: "resource_permission_grants_resource_permissions_resource_permission_id",
+			To:                  ResourcePermissionGrantsViewPublicSingleton,
+			FromColumn: querymodel.ColumnMetadata{
+				Name: "id",
+				Type: querymodel.DbTypeString,
+			},
+			ToColumn: querymodel.ColumnMetadata{
+				Name: "resource_permission_id",
+				Type: querymodel.DbTypeString,
+			},
+		}, true
+
+	case "resource":
 		return querymodel.RelationshipMetadata{
 			Id:                  "resource_permissions_resource_id_resources_id",
 			Type:                "N:1",

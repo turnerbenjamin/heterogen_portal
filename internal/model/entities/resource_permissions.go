@@ -124,17 +124,17 @@ func (m *ResourcePermissionsModel) setResourcePermissionsProjection(
 	childNodes map[string]*querymodel.ProjectionNode,
 ) error {
 	m.projection = projection
-	if node, exists := childNodes["resource"]; exists {
-		if m.Resource != nil {
-			if err := m.Resource.SetProjection(node); err != nil {
+	if node, exists := childNodes["resource_permission_grants_resource_permissions_resource_permission_id"]; exists {
+		if m.ResourcePermissionGrantsResourcePermissionsResourcePermissionId != nil {
+			if err := m.ResourcePermissionGrantsResourcePermissionsResourcePermissionId.SetProjection(node); err != nil {
 				return err
 			}
 		}
 	}
 
-	if node, exists := childNodes["resource_permission_grants_resource_permissions_resource_permission_id"]; exists {
-		if m.ResourcePermissionGrantsResourcePermissionsResourcePermissionId != nil {
-			if err := m.ResourcePermissionGrantsResourcePermissionsResourcePermissionId.SetProjection(node); err != nil {
+	if node, exists := childNodes["resource"]; exists {
+		if m.Resource != nil {
+			if err := m.Resource.SetProjection(node); err != nil {
 				return err
 			}
 		}

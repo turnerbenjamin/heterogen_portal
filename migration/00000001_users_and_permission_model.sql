@@ -1150,6 +1150,18 @@ FROM
     hg_system.resource_permission_grants AS rpg;
 
 -- +goose StatementEnd
+--** APP VIEW: MISC PERMISSION GRANTS (PUBLIC) **--
+-- +goose StatementBegin
+CREATE OR ALTER VIEW hg_api.misc_permission_grants AS
+SELECT
+    mpg.security_role_id,
+    mpg.misc_permission_id,
+    mpg.granted_at,
+    mpg.granted_by_id
+FROM
+    hg_system.misc_permission_grants AS mpg;
+
+-- +goose StatementEnd
 -- +goose Down
 -- ** DROP: SECURITY POLICIES **--
 DROP
@@ -1189,6 +1201,8 @@ DROP VIEW IF EXISTS hg_api.resource_permissions;
 DROP VIEW IF EXISTS hg_api.misc_permissions;
 
 DROP VIEW IF EXISTS hg_api.resource_permission_grants;
+
+DROP VIEW IF EXISTS hg_api.misc_permission_grants;
 
 -- ** DROP:  TABLES **--
 DROP TABLE IF EXISTS hg_system.resource_permission_grants;

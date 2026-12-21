@@ -44,7 +44,7 @@ func (v *BusinessesViewPublic) GetRelationship(
 ) (querymodel.RelationshipMetadata, bool) {
 	switch relationshipName {
 
-	case "created_by_id":
+	case "created_by":
 		return querymodel.RelationshipMetadata{
 			Id:                  "businesses_created_by_id_users_id",
 			Type:                "N:1",
@@ -61,7 +61,24 @@ func (v *BusinessesViewPublic) GetRelationship(
 			},
 		}, true
 
-	case "modified_by_id":
+	case "farm_fields_businesses_business_id":
+		return querymodel.RelationshipMetadata{
+			Id:                  "farm_fields_business_id_businesses_id",
+			Type:                "1:N",
+			ColumnName:          "id",
+			ExpansionColumnName: "farm_fields_businesses_business_id",
+			To:                  FarmFieldsViewPublicSingleton,
+			FromColumn: querymodel.ColumnMetadata{
+				Name: "id",
+				Type: querymodel.DbTypeString,
+			},
+			ToColumn: querymodel.ColumnMetadata{
+				Name: "business_id",
+				Type: querymodel.DbTypeString,
+			},
+		}, true
+
+	case "modified_by":
 		return querymodel.RelationshipMetadata{
 			Id:                  "businesses_modified_by_id_users_id",
 			Type:                "N:1",

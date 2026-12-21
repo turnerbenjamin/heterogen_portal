@@ -786,7 +786,7 @@ func buildRelationshipData(
 			relationship = &Relationship{
 				Id:                relationshipId(metadata),
 				Type:              relType,
-				ColumnName:        expansionColName,
+				ColumnName:        metadata.ReferencedColumn,
 				ExpansionColumn:   expansionColumn,
 				RelatedTableName:  metadata.ParentTable,
 				RelatedColumnName: metadata.ParentColumn,

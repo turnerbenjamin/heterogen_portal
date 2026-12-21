@@ -44,7 +44,7 @@ func (v *SecurityRolesViewPublic) GetRelationship(
 ) (querymodel.RelationshipMetadata, bool) {
 	switch relationshipName {
 
-	case "created_by_id":
+	case "created_by":
 		return querymodel.RelationshipMetadata{
 			Id:                  "security_roles_created_by_id_users_id",
 			Type:                "N:1",
@@ -61,7 +61,41 @@ func (v *SecurityRolesViewPublic) GetRelationship(
 			},
 		}, true
 
-	case "modified_by_id":
+	case "misc_permission_grants_security_roles_security_role_id":
+		return querymodel.RelationshipMetadata{
+			Id:                  "misc_permission_grants_security_role_id_security_roles_id",
+			Type:                "1:N",
+			ColumnName:          "id",
+			ExpansionColumnName: "misc_permission_grants_security_roles_security_role_id",
+			To:                  MiscPermissionGrantsViewPublicSingleton,
+			FromColumn: querymodel.ColumnMetadata{
+				Name: "id",
+				Type: querymodel.DbTypeString,
+			},
+			ToColumn: querymodel.ColumnMetadata{
+				Name: "security_role_id",
+				Type: querymodel.DbTypeString,
+			},
+		}, true
+
+	case "resource_permission_grants_security_roles_security_role_id":
+		return querymodel.RelationshipMetadata{
+			Id:                  "resource_permission_grants_security_role_id_security_roles_id",
+			Type:                "1:N",
+			ColumnName:          "id",
+			ExpansionColumnName: "resource_permission_grants_security_roles_security_role_id",
+			To:                  ResourcePermissionGrantsViewPublicSingleton,
+			FromColumn: querymodel.ColumnMetadata{
+				Name: "id",
+				Type: querymodel.DbTypeString,
+			},
+			ToColumn: querymodel.ColumnMetadata{
+				Name: "security_role_id",
+				Type: querymodel.DbTypeString,
+			},
+		}, true
+
+	case "modified_by":
 		return querymodel.RelationshipMetadata{
 			Id:                  "security_roles_modified_by_id_users_id",
 			Type:                "N:1",

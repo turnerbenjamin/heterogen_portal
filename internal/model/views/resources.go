@@ -42,6 +42,25 @@ func (v *ResourcesViewPublic) GetMetadata() querymodel.TableMetadata {
 func (v *ResourcesViewPublic) GetRelationship(
 	relationshipName string,
 ) (querymodel.RelationshipMetadata, bool) {
+	switch relationshipName {
+
+	case "resource_permissions_resources_resource_id":
+		return querymodel.RelationshipMetadata{
+			Id:                  "resource_permissions_resource_id_resources_id",
+			Type:                "1:N",
+			ColumnName:          "id",
+			ExpansionColumnName: "resource_permissions_resources_resource_id",
+			To:                  ResourcePermissionsViewPublicSingleton,
+			FromColumn: querymodel.ColumnMetadata{
+				Name: "id",
+				Type: querymodel.DbTypeString,
+			},
+			ToColumn: querymodel.ColumnMetadata{
+				Name: "resource_id",
+				Type: querymodel.DbTypeString,
+			},
+		}, true
+	}
 	return querymodel.RelationshipMetadata{}, false
 }
 

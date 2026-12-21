@@ -17,7 +17,7 @@ type MiscPermissionGrantsModels []*MiscPermissionGrantsModel
 
 // MiscPermissionGrantsModel represents a row from the hg_system.misc_permission_grants table.
 type MiscPermissionGrantsModel struct {
-	// system
+	// public
 	GrantedAt        *time.Time             `json:"granted_at"`
 	GrantedById      mssql.UniqueIdentifier `json:"granted_by_id"`
 	MiscPermissionId mssql.UniqueIdentifier `json:"misc_permission_id"`
