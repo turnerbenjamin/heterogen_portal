@@ -11,14 +11,14 @@ import (
 
 	"github.com/turnerbenjamin/heterogen_portal/internal/constants"
 	"github.com/turnerbenjamin/heterogen_portal/internal/etc"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model/resources"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
 	"github.com/turnerbenjamin/heterogen_portal/internal/services"
 	"github.com/turnerbenjamin/heterogen_portal/internal/templates"
 )
 
 type AuthService interface {
 	ParseUserJwtCookie(tokenString string) (*services.AppClaims, error)
-	RetrieveUserById(ctx context.Context, userId string) (*resources.UsersModel, error)
+	RetrieveUserById(ctx context.Context, userId string) (*entities.UsersModel, error)
 	BuildSignInRedirectRequest(requestedPath string) (*services.SignInRedirectRequest, error)
 	BuildSignOutRedirectRequest() string
 	AuthenticateUser(

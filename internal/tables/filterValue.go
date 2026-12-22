@@ -6,95 +6,95 @@ import (
 	"time"
 
 	"github.com/a-h/templ"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/columndefinitions"
 	"github.com/turnerbenjamin/querystack/querymodel"
 	"github.com/turnerbenjamin/querystack/valuebuilder"
 )
 
 type FilterValue interface {
-	BuildInput(model.UiInputControlBuilder) templ.Component
+	BuildInput(columndefinitions.UiInputControlBuilder) templ.Component
 }
 
 type DateTimeValue struct {
-	Column model.AppColTypeDate
+	Column columndefinitions.AppColTypeDate
 	Value  *time.Time
 }
 
-func (v DateTimeValue) BuildInput(b model.UiInputControlBuilder) templ.Component {
+func (v DateTimeValue) BuildInput(b columndefinitions.UiInputControlBuilder) templ.Component {
 	return b.DateInput(v.Value)
 }
 
 type FloatValue struct {
-	Column model.AppColTypeFloat
+	Column columndefinitions.AppColTypeFloat
 	Value  *float64
 }
 
-func (v FloatValue) BuildInput(b model.UiInputControlBuilder) templ.Component {
+func (v FloatValue) BuildInput(b columndefinitions.UiInputControlBuilder) templ.Component {
 	return b.FloatInput(v.Value)
 }
 
 type IntegerValue struct {
-	Column model.AppColTypeInteger
+	Column columndefinitions.AppColTypeInteger
 	Value  *int64
 }
 
-func (v IntegerValue) BuildInput(b model.UiInputControlBuilder) templ.Component {
+func (v IntegerValue) BuildInput(b columndefinitions.UiInputControlBuilder) templ.Component {
 	return b.IntegerInput(v.Value)
 }
 
 type PointValue struct {
-	Column model.AppColTypePoint
+	Column columndefinitions.AppColTypePoint
 	Value  *querymodel.Point
 }
 
-func (v PointValue) BuildInput(b model.UiInputControlBuilder) templ.Component {
+func (v PointValue) BuildInput(b columndefinitions.UiInputControlBuilder) templ.Component {
 	return b.PointInput(v.Value)
 }
 
 type StringValue struct {
-	Column model.AppColTypeString
+	Column columndefinitions.AppColTypeString
 	Value  *string
 }
 
-func (v StringValue) BuildInput(b model.UiInputControlBuilder) templ.Component {
+func (v StringValue) BuildInput(b columndefinitions.UiInputControlBuilder) templ.Component {
 	return b.StringInput(v.Value)
 }
 
 type IdentifierValue struct {
-	Column model.AppColTypeIdentifier
+	Column columndefinitions.AppColTypeIdentifier
 	Value  *string
 }
 
-func (v IdentifierValue) BuildInput(b model.UiInputControlBuilder) templ.Component {
+func (v IdentifierValue) BuildInput(b columndefinitions.UiInputControlBuilder) templ.Component {
 	return b.IdentifierInput(v.Value)
 }
 
 type LookupValue struct {
-	Column model.AppColTypeLookup
+	Column columndefinitions.AppColTypeLookup
 	Value  *string
 }
 
-func (v LookupValue) BuildInput(b model.UiInputControlBuilder) templ.Component {
+func (v LookupValue) BuildInput(b columndefinitions.UiInputControlBuilder) templ.Component {
 	return b.LookupInput(v.Column.TableName, v.Value)
 }
 
 type EnumValue struct {
-	Column model.AppColTypeEnum
+	Column columndefinitions.AppColTypeEnum
 	Value  *uint8
 }
 
-func (v EnumValue) BuildInput(b model.UiInputControlBuilder) templ.Component {
+func (v EnumValue) BuildInput(b columndefinitions.UiInputControlBuilder) templ.Component {
 	return b.EnumInput(v.Column.TypeName, v.Column.Options, v.Value)
 }
 
 func parseFilterValue[T querymodel.TableModel](
-	column *model.TableColumn[T],
+	column *columndefinitions.TableColumn[T],
 	queryValue querymodel.Value,
 ) (FilterValue, error) {
 
 	switch c := column.Type.(type) {
 
-	case model.AppColTypeDate:
+	case columndefinitions.AppColTypeDate:
 		switch v := queryValue.(type) {
 
 		case valuebuilder.NullValue:
@@ -110,7 +110,7 @@ func parseFilterValue[T querymodel.TableModel](
 			)
 		}
 
-	case model.AppColTypeFloat:
+	case columndefinitions.AppColTypeFloat:
 		switch v := queryValue.(type) {
 
 		case valuebuilder.NullValue:
@@ -126,7 +126,7 @@ func parseFilterValue[T querymodel.TableModel](
 			)
 		}
 
-	case model.AppColTypeInteger:
+	case columndefinitions.AppColTypeInteger:
 		switch v := queryValue.(type) {
 
 		case valuebuilder.NullValue:
@@ -142,7 +142,7 @@ func parseFilterValue[T querymodel.TableModel](
 			)
 		}
 
-	case model.AppColTypePoint:
+	case columndefinitions.AppColTypePoint:
 		switch v := queryValue.(type) {
 
 		case valuebuilder.NullValue:
@@ -158,7 +158,7 @@ func parseFilterValue[T querymodel.TableModel](
 			)
 		}
 
-	case model.AppColTypeString:
+	case columndefinitions.AppColTypeString:
 		switch v := queryValue.(type) {
 
 		case valuebuilder.NullValue:
@@ -174,7 +174,7 @@ func parseFilterValue[T querymodel.TableModel](
 			)
 		}
 
-	case model.AppColTypeIdentifier:
+	case columndefinitions.AppColTypeIdentifier:
 		switch v := queryValue.(type) {
 
 		case valuebuilder.NullValue:
@@ -190,7 +190,7 @@ func parseFilterValue[T querymodel.TableModel](
 			)
 		}
 
-	case model.AppColTypeLookup:
+	case columndefinitions.AppColTypeLookup:
 		switch v := queryValue.(type) {
 
 		case valuebuilder.NullValue:
@@ -206,7 +206,7 @@ func parseFilterValue[T querymodel.TableModel](
 			)
 		}
 
-	case model.AppColTypeEnum:
+	case columndefinitions.AppColTypeEnum:
 		switch v := queryValue.(type) {
 
 		case valuebuilder.NullValue:

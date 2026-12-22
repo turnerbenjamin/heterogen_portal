@@ -1,11 +1,12 @@
 package inputs
 
-import "github.com/turnerbenjamin/heterogen_portal/internal/model"
+import "github.com/turnerbenjamin/heterogen_portal/internal/model/columndefinitions"
+
 
 templ FloatInput(value *float64) {
   <input 
     type="number"
-    data-type={model.AppTypeFloat}
+    data-type={columndefinitions.AppTypeFloat}
     if value != nil{
       value={*value}
     }

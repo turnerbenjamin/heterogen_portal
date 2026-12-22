@@ -18,7 +18,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/turnerbenjamin/heterogen_portal/internal/constants"
 	"github.com/turnerbenjamin/heterogen_portal/internal/etc"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model/resources"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
 
 	"golang.org/x/oauth2"
 )
@@ -886,7 +886,7 @@ func TestAuthenticateUser(t *testing.T) {
 			UserName:     "want username",
 			EmailAddress: "want email address",
 		}
-		upsertedUser := &resources.UsersModel{Id: mssql.UniqueIdentifier(uuid.New())}
+		upsertedUser := &entities.UsersModel{Id: mssql.UniqueIdentifier(uuid.New())}
 
 		appSettings := &etc.AppSettings{
 			OidcStateSecret: []byte("super-secret-secret"),
@@ -998,7 +998,7 @@ func TestAuthenticateUser(t *testing.T) {
 			UserName:     "want username",
 			EmailAddress: "want email address",
 		}
-		upsertedUser := &resources.UsersModel{
+		upsertedUser := &entities.UsersModel{
 			Id:           mssql.UniqueIdentifier(uuid.New()),
 			Oid:          mssql.UniqueIdentifier(uuid.New()),
 			EmailAddress: "upserted-user-email-address",
@@ -1301,12 +1301,12 @@ func TestRetrieveUserById(t *testing.T) {
 	t.Run("is a thin wrapper around user repo method", func(t *testing.T) {
 		testData := []struct {
 			userId string
-			user   *resources.UsersModel
+			user   *entities.UsersModel
 			err    error
 		}{
 			{
 				userId: "test-id-1",
-				user:   &resources.UsersModel{},
+				user:   &entities.UsersModel{},
 				err:    nil,
 			},
 			{

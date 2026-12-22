@@ -26,6 +26,8 @@ const (
 	MsqlTypeInt              MsqlDataTypeName = "int"
 	MsqlTypeGeography        MsqlDataTypeName = "geography"
 	MsqlTypeDateTimeOffset   MsqlDataTypeName = "datetimeoffset"
+	MsqlTypeSysName          MsqlDataTypeName = "sysname"
+	MsqlTypeBit              MsqlDataTypeName = "bit"
 )
 
 type schemaRepo struct {
@@ -49,10 +51,19 @@ type DatabaseSchema struct {
 	Enums         []*EnumData               `json:"enums"`
 }
 
+type Permission struct {
+	PermissionName string `json:"name"`
+	Scope          uint8  `json:"scope"`
+	Verb           uint8  `json:"verb"`
+}
+
 type ResourceData struct {
-	DisplayName       string `json:"displayName"`
-	PluralName        string `json:"pluralName"`
-	PrimaryColumnName string `json:"primaryColumnName"`
+	TableType         uint8
+	DisplayName       string       `json:"displayName"`
+	PluralName        string       `json:"pluralName"`
+	PrimaryColumnName string       `json:"primaryColumnName"`
+	Permissions       []Permission `json:"permissions"`
+	AgencyResource
 }
 
 type ViewModel struct {
@@ -69,7 +80,7 @@ type AgencyResource struct {
 type TableSchemaData struct {
 	Schema         string              `json:"schema"`
 	Name           string              `json:"name"`
-	ResourceData   ResourceData        `json:"resourceData"`
+	ResourceData   *ResourceData       `json:"resourceData"`
 	Columns        []*ColumnSchemaData `json:"columns"`
 	Views          []ViewModel         `json:"views"`
 	AgencyResource *AgencyResource     `json:"agencyResource"`
@@ -226,11 +237,23 @@ SELECT CAST(
                 SELECT 
                     resources.display_name AS [displayName],
                     resources.plural_name AS [pluralName],
-                    resources.primary_column_name AS [primaryColumnName]
-                FROM hg_system.resources AS resources
-                WHERE resources.table_name = t.name AND resources.schema_name = s.name
-                FOR JSON PATH, WITHOUT_ARRAY_WRAPPER
-            )) AS [resourceData],
+                    resources.primary_column_name AS [primaryColumnName],
+                    resources.table_type AS [tableType],
+
+										JSON_QUERY((
+												SELECT 
+														permissions.display_name AS [name],
+														permissions.scope AS [scope],
+														permissions.verb AS [verb]
+												FROM hg_system.resource_permissions AS permissions
+												WHERE permissions.resource_id = resources.id
+												FOR JSON PATH
+										)) AS [permissions]
+
+								FROM hg_system.resources AS resources
+								WHERE resources.table_name = t.name AND resources.schema_name = s.name
+								FOR JSON PATH, WITHOUT_ARRAY_WRAPPER
+						)) AS [resourceData],
 
 						JSON_QUERY((
 								SELECT
@@ -270,7 +293,7 @@ SELECT CAST(
             INNER JOIN sys.schemas AS s
                 ON s.schema_id = t.schema_id
                         WHERE t.is_ms_shipped = 0
-                            AND s.name = @modelSchemaName
+                            AND (s.name = @modelSchemaName OR s.name = @systemSchemaName) 
             ORDER BY
                 s.name,
                 t.name
@@ -302,8 +325,8 @@ SELECT CAST(
             INNER JOIN sys.columns AS rc
                 ON rc.object_id = rt.object_id
                AND rc.column_id = fkc.referenced_column_id
-			WHERE ps.name = @modelSchemaName
-      		AND rs.name = @modelSchemaName
+			WHERE (ps.name = @modelSchemaName OR ps.name = @systemSchemaName)
+      		AND (rs.name = @modelSchemaName OR rs.name = @systemSchemaName)
             ORDER BY
                 ps.name,
                 pt.name,
@@ -322,6 +345,7 @@ SELECT CAST(
 		sql.Named("modelSchemaName", schemaNames.Model),
 		sql.Named("enumSchemaName", schemaNames.Enum),
 		sql.Named("apiSchemaName", schemaNames.Api),
+		sql.Named("systemSchemaName", schemaNames.System),
 	).Scan(&raw); err != nil {
 		return nil, err
 	}

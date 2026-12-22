@@ -39,20 +39,35 @@ func main() {
 	)
 	constantsWriter.Write()
 
-	queryModelWriter := modelwriter.NewQueryModelWriter(
-		config.Paths.ModelRoot,
+	if err := modelwriter.WriteEntities(
 		schemaData,
-	)
-	if err := queryModelWriter.Write(); err != nil {
+		config.Paths.ModelRoot,
+	); err != nil {
 		log.Fatal(err)
 	}
 
-	tableColumnDefinitionWriter := modelwriter.NewTableDefinitionWriter(
+	if err := modelwriter.WriteViews(
+		schemaData,
+		config.Paths.ModelRoot,
+	); err != nil {
+		log.Fatal(err)
+	}
+
+	columnDefinitions, err := modelwriter.WriteColumnDefinitions(
 		config.BuilderConfig,
-		config.Paths.TableColumnDefinitions,
+		config.Paths.ModelRoot,
 		schemaData,
 	)
-	if err := tableColumnDefinitionWriter.Write(); err != nil {
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	if err := modelwriter.WriteGridConfigs(
+		config.BuilderConfig,
+		columnDefinitions,
+		config.Paths.ModelRoot,
+		schemaData,
+	); err != nil {
 		log.Fatal(err)
 	}
 }

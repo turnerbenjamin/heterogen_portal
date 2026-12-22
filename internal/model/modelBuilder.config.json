@@ -5,22 +5,20 @@
     "system": "hg_system",
     "api": "hg_api"
   },
-  "table-column-definitions": {
-    "users": {
-      "table_name": "users",
+  "table-definitions": {
+    "users-admin-view": {
+      "identifier": "UsersAdminView",
+      "table-name": "users",
+      "rootPermission": "global",
       "version": 1,
-      "exclude-from-main-grid": ["id", "oid"]
+      "exclude-from-grid": ["id", "oid"]
     },
-    "businesses": {
-      "table_name": "businesses",
+    "businesses-admin-view": {
+      "identifier": "BusinessesAdminView",
+      "table-name": "businesses",
+      "rootPermission": "global",
       "version": 1,
-      "exclude-from-main-grid": ["id", "location", "logo_url", "website_url"],
-      "related-columns": ["created_by_id/email_address"]
-    },
-    "farm_fields": {
-      "table_name": "farm_fields",
-      "version": 1,
-      "exclude-from-main-grid": ["id", "location"]
+      "exclude-from-grid": ["id", "location", "logo_url", "website_url"]
     }
   }
 }

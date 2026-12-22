@@ -3,12 +3,11 @@ package services
 import (
 	"context"
 
-	"github.com/turnerbenjamin/heterogen_portal/internal/model/resources"
 	"github.com/turnerbenjamin/querystack/querymodel"
 )
 
 type ResourceStore interface {
-	GetResource(resourceName string, accessLevel resources.TableAccess) (querymodel.Resource, error)
+	GetResource(resourceName string) (querymodel.Resource, error)
 }
 
 // QueryExecutor executes resource queries and returns their results.
@@ -59,7 +58,7 @@ func (s *QueryApiService) ExecuteQuery(
 	resourceName string,
 	queryString string,
 ) (*querymodel.ExecuteResult, error) {
-	resource, err := s.resourceStore.GetResource(resourceName, resources.TableAccessPublic)
+	resource, err := s.resourceStore.GetResource(resourceName)
 	if err != nil {
 		return nil, err
 	}

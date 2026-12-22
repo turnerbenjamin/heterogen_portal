@@ -1,6 +1,6 @@
 // GENERATED CODE
 // see cmd/modelbuilder/
-package resources
+package entities
 
 import (
 	"bytes"
@@ -43,38 +43,113 @@ type BusinessesModel struct {
 	EmailAddress  string `json:"email_address"`
 
 	// expansion
-	CreatedBy                      *UsersModel      `json:"created_by"`
-	FarmFieldsBusinessesBusinessId *FarmFieldsModel `json:"farm_fields_businesses_business_id"`
-	ModifiedBy                     *UsersModel      `json:"modified_by"`
+	CreatedBy                      *UsersModel       `json:"created_by"`
+	FarmFieldsBusinessesBusinessId *FarmFieldsModels `json:"farm_fields_businesses_business_id"`
+	ModifiedBy                     *UsersModel       `json:"modified_by"`
 
 	// projection
 	projection BusinessesProjection `json:"-"`
 }
 
-type businessesResource struct {
-	metadata querymodel.TableMetadata
+var ResourcePermissionBusinessesCreateGlobal = ResourcePermission{
+	DisplayName: "Businesses Create: Global",
+	Resource:    ResourceTypeBusinesses,
+	Scope:       ResourcePermissionScopeGlobal,
+	Verb:        ResourcePermissionVerbCreate,
 }
 
-func getBusinessesResource(accessLevel TableAccess) (*businessesResource, error) {
-	o := businessesResource{}
-	src := ""
-	switch accessLevel {
-	case TableAccessPublic:
-		src = "hg_api.businesses"
-	case TableAccessProtected:
-		src = "hg_api.businesses_protected"
+var ResourcePermissionBusinessesDeleteGlobal = ResourcePermission{
+	DisplayName: "Businesses Delete: Global",
+	Resource:    ResourceTypeBusinesses,
+	Scope:       ResourcePermissionScopeGlobal,
+	Verb:        ResourcePermissionVerbDelete,
+}
+
+var ResourcePermissionBusinessesDeleteRecord = ResourcePermission{
+	DisplayName: "Businesses Delete: Record",
+	Resource:    ResourceTypeBusinesses,
+	Scope:       ResourcePermissionScopeRecord,
+	Verb:        ResourcePermissionVerbDelete,
+}
+
+var ResourcePermissionBusinessesReadGlobal = ResourcePermission{
+	DisplayName: "Businesses Read: Global",
+	Resource:    ResourceTypeBusinesses,
+	Scope:       ResourcePermissionScopeGlobal,
+	Verb:        ResourcePermissionVerbRead,
+}
+
+var ResourcePermissionBusinessesReadRecord = ResourcePermission{
+	DisplayName: "Businesses Read: Record",
+	Resource:    ResourceTypeBusinesses,
+	Scope:       ResourcePermissionScopeRecord,
+	Verb:        ResourcePermissionVerbRead,
+}
+
+var ResourcePermissionBusinessesUpdateGlobal = ResourcePermission{
+	DisplayName: "Businesses Update: Global",
+	Resource:    ResourceTypeBusinesses,
+	Scope:       ResourcePermissionScopeGlobal,
+	Verb:        ResourcePermissionVerbUpdate,
+}
+
+var ResourcePermissionBusinessesUpdateRecord = ResourcePermission{
+	DisplayName: "Businesses Update: Record",
+	Resource:    ResourceTypeBusinesses,
+	Scope:       ResourcePermissionScopeRecord,
+	Verb:        ResourcePermissionVerbUpdate,
+}
+
+// GetValue returns the value from a given path
+func (m *BusinessesModel) GetValue(
+	v querymodel.ValueBuilder,
+	path []*querymodel.TraversalStep,
+	columnName string,
+) (querymodel.Value, error) {
+	if len(path) > 0 {
+		nextStep := path[0]
+		nextEntity, nextEntityIsNil, err := m.getRelatedEntity(nextStep.Relationship)
+		if err != nil {
+			return nil, err
+		}
+		if nextEntityIsNil {
+			return v.Null(), nil
+		}
+		return nextEntity.GetValue(v, path[1:], columnName)
+	}
+	val, err := m.getValue(columnName, v)
+	if err != nil {
+		return nil, err
+	}
+	if val == nil {
+		return v.Null(), nil
+	}
+	return val, nil
+}
+
+// getRelatedEntity returns the value from N:1/1:1 relationships as a TableModel
+// It will return an error for invalid relationships and relationship types
+func (m *BusinessesModel) getRelatedEntity(
+	relationship querymodel.RelationshipMetadata,
+) (querymodel.TableModel, bool, error) {
+	switch relationship.Id {
+	case "businesses_created_by_id_users_id":
+		v := m.CreatedBy
+		return v, v == nil, nil
+	case "businesses_modified_by_id_users_id":
+		v := m.ModifiedBy
+		return v, v == nil, nil
 	default:
-		return nil, fmt.Errorf("unable to get resource: invalid access level")
+		return nil, true, fmt.Errorf(
+			"unable to get related entity: unsupported relationship '%s'",
+			relationship.Id,
+		)
 	}
-	o.metadata = querymodel.TableMetadata{
-		Name:   "businesses",
-		Source: src,
-		PrimaryKeyColumn: querymodel.ColumnMetadata{
-			Name: "id",
-			Type: querymodel.DbTypeString,
-		},
-	}
-	return &o, nil
+}
+
+// Project adds a column to the model's projection set
+func (m *BusinessesModel) Project(columnName string) error {
+	return (&m.projection).Add(columnName)
 }
 
 // SetProjection sets a projection node and sets projection for itself and any
@@ -218,7 +293,7 @@ func (m *BusinessesModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
-	if m.projection.Has(businessesProjectionFkBusinessCreatedById) {
+	if m.projection.Has(businessesProjectionCreatedBy) {
 		err := marshalProperty(&buf, isFirst, "created_by", m.CreatedBy)
 		if err != nil {
 			return nil, err
@@ -250,7 +325,7 @@ func (m *BusinessesModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
-	if m.projection.Has(businessesProjectionFkFieldBusiness) {
+	if m.projection.Has(businessesProjectionFarmFieldsBusinessesBusinessId) {
 		err := marshalProperty(&buf, isFirst, "farm_fields_businesses_business_id", m.FarmFieldsBusinessesBusinessId)
 		if err != nil {
 			return nil, err
@@ -290,7 +365,7 @@ func (m *BusinessesModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
-	if m.projection.Has(businessesProjectionFkBusinessModifiedById) {
+	if m.projection.Has(businessesProjectionModifiedBy) {
 		err := marshalProperty(&buf, isFirst, "modified_by", m.ModifiedBy)
 		if err != nil {
 			return nil, err
@@ -349,53 +424,6 @@ func (m *BusinessesModel) MarshalJSON() ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-// GetValue returns the value from a given path
-func (m *BusinessesModel) GetValue(
-	v querymodel.ValueBuilder,
-	path []*querymodel.TraversalStep,
-	columnName string,
-) (querymodel.Value, error) {
-	if len(path) > 0 {
-		nextStep := path[0]
-		nextEntity, nextEntityIsNil, err := m.getRelatedEntity(nextStep.Relationship)
-		if err != nil {
-			return nil, err
-		}
-		if nextEntityIsNil {
-			return v.Null(), nil
-		}
-		return nextEntity.GetValue(v, path[1:], columnName)
-	}
-	val, err := m.getValue(columnName, v)
-	if err != nil {
-		return nil, err
-	}
-	if val == nil {
-		return v.Null(), nil
-	}
-	return val, nil
-}
-
-// getRelatedEntity returns the value from N:1/1:1 relationships as a TableModel
-// It will return an error for invalid relationships and relationship types
-func (m *BusinessesModel) getRelatedEntity(
-	relationship querymodel.RelationshipMetadata,
-) (querymodel.TableModel, bool, error) {
-	switch relationship.Id {
-	case "businesses_created_by_id_users_id":
-		v := m.CreatedBy
-		return v, v == nil, nil
-	case "businesses_modified_by_id_users_id":
-		v := m.ModifiedBy
-		return v, v == nil, nil
-	default:
-		return nil, true, fmt.Errorf(
-			"unable to get related entity: unsupported relationship '%s'",
-			relationship.Id,
-		)
-	}
-}
-
 // getValue returns the value from a given column
 func (m *BusinessesModel) getValue(
 	columnName string,
@@ -449,239 +477,12 @@ func (m *BusinessesModel) getValue(
 	}
 }
 
-// Project adds a column to the model's projection set
-func (m *BusinessesModel) Project(columnName string) error {
-	return (&m.projection).Add(columnName)
-}
-
-var businessesColumns = []columnDefinition{
-	{
-		requiredAccess: TableAccessPublic,
-		metadata: querymodel.ColumnMetadata{
-			Name: "address_line_1",
-			Type: querymodel.DbTypeString,
-		},
-	},
-	{
-		requiredAccess: TableAccessPublic,
-		metadata: querymodel.ColumnMetadata{
-			Name: "address_line_2",
-			Type: querymodel.DbTypeString,
-		},
-	},
-	{
-		requiredAccess: TableAccessPublic,
-		metadata: querymodel.ColumnMetadata{
-			Name: "business_type",
-			Type: querymodel.DbTypeEnum,
-		},
-	},
-	{
-		requiredAccess: TableAccessProtected,
-		metadata: querymodel.ColumnMetadata{
-			Name: "contact_number",
-			Type: querymodel.DbTypeString,
-		},
-	},
-	{
-		requiredAccess: TableAccessPublic,
-		metadata: querymodel.ColumnMetadata{
-			Name: "country",
-			Type: querymodel.DbTypeString,
-		},
-	},
-	{
-		requiredAccess: TableAccessPublic,
-		metadata: querymodel.ColumnMetadata{
-			Name: "county",
-			Type: querymodel.DbTypeString,
-		},
-	},
-	{
-		requiredAccess: TableAccessPublic,
-		metadata: querymodel.ColumnMetadata{
-			Name: "cph_number",
-			Type: querymodel.DbTypeString,
-		},
-	},
-	{
-		requiredAccess: TableAccessPublic,
-		metadata: querymodel.ColumnMetadata{
-			Name: "created_at",
-			Type: querymodel.DbTypeDate,
-		},
-	},
-	{
-		requiredAccess: TableAccessPublic,
-		metadata: querymodel.ColumnMetadata{
-			Name: "created_by_id",
-			Type: querymodel.DbTypeString,
-		},
-	},
-	{
-		requiredAccess: TableAccessPublic,
-		metadata: querymodel.ColumnMetadata{
-			Name: "description",
-			Type: querymodel.DbTypeString,
-		},
-	},
-	{
-		requiredAccess: TableAccessProtected,
-		metadata: querymodel.ColumnMetadata{
-			Name: "email_address",
-			Type: querymodel.DbTypeString,
-		},
-	},
-	{
-		requiredAccess: TableAccessPublic,
-		metadata: querymodel.ColumnMetadata{
-			Name: "id",
-			Type: querymodel.DbTypeString,
-		},
-	},
-	{
-		requiredAccess: TableAccessPublic,
-		metadata: querymodel.ColumnMetadata{
-			Name: "location",
-			Type: querymodel.DbTypePoint,
-		},
-	},
-	{
-		requiredAccess: TableAccessPublic,
-		metadata: querymodel.ColumnMetadata{
-			Name: "logo_url",
-			Type: querymodel.DbTypeString,
-		},
-	},
-	{
-		requiredAccess: TableAccessPublic,
-		metadata: querymodel.ColumnMetadata{
-			Name: "modified_at",
-			Type: querymodel.DbTypeDate,
-		},
-	},
-	{
-		requiredAccess: TableAccessPublic,
-		metadata: querymodel.ColumnMetadata{
-			Name: "modified_by_id",
-			Type: querymodel.DbTypeString,
-		},
-	},
-	{
-		requiredAccess: TableAccessPublic,
-		metadata: querymodel.ColumnMetadata{
-			Name: "postcode",
-			Type: querymodel.DbTypeString,
-		},
-	},
-	{
-		requiredAccess: TableAccessPublic,
-		metadata: querymodel.ColumnMetadata{
-			Name: "reference",
-			Type: querymodel.DbTypeString,
-		},
-	},
-	{
-		requiredAccess: TableAccessPublic,
-		metadata: querymodel.ColumnMetadata{
-			Name: "town",
-			Type: querymodel.DbTypeString,
-		},
-	},
-	{
-		requiredAccess: TableAccessPublic,
-		metadata: querymodel.ColumnMetadata{
-			Name: "trading_name",
-			Type: querymodel.DbTypeString,
-		},
-	},
-	{
-		requiredAccess: TableAccessPublic,
-		metadata: querymodel.ColumnMetadata{
-			Name: "website_url",
-			Type: querymodel.DbTypeString,
-		},
-	},
-}
-
-func buildBusinessesRelationships(resources *entityViews, _ TableAccess) (map[string]querymodel.RelationshipMetadata, error) {
-	o := map[string]querymodel.RelationshipMetadata{}
-
-	to0, err := resources.getUsersView(TableAccessPublic)
-	if err != nil {
-		return nil, err
-	}
-
-	o["created_by_id"] = querymodel.RelationshipMetadata{
-		Id:                  "businesses_created_by_id_users_id",
-		Type:                "N:1",
-		ColumnName:          "created_by_id",
-		ExpansionColumnName: "created_by",
-		To:                  to0,
-		FromColumn: querymodel.ColumnMetadata{
-			Name: "created_by_id",
-			Type: querymodel.DbTypeString,
-		},
-		ToColumn: querymodel.ColumnMetadata{
-			Name: "id",
-			Type: querymodel.DbTypeString,
-		},
-	}
-
-	to1, err := resources.getFarmFieldsView(TableAccessPublic)
-	if err != nil {
-		return nil, err
-	}
-
-	o["farm_fields_businesses_business_id"] = querymodel.RelationshipMetadata{
-		Id:                  "farm_fields_business_id_businesses_id",
-		Type:                "1:N",
-		ColumnName:          "farm_fields_businesses_business_id",
-		ExpansionColumnName: "farm_fields_businesses_business_id",
-		To:                  to1,
-		FromColumn: querymodel.ColumnMetadata{
-			Name: "farm_fields_businesses_business_id",
-			Type: querymodel.DbTypeString,
-		},
-		ToColumn: querymodel.ColumnMetadata{
-			Name: "business_id",
-			Type: querymodel.DbTypeString,
-		},
-	}
-
-	to2, err := resources.getUsersView(TableAccessPublic)
-	if err != nil {
-		return nil, err
-	}
-
-	o["modified_by_id"] = querymodel.RelationshipMetadata{
-		Id:                  "businesses_modified_by_id_users_id",
-		Type:                "N:1",
-		ColumnName:          "modified_by_id",
-		ExpansionColumnName: "modified_by",
-		To:                  to2,
-		FromColumn: querymodel.ColumnMetadata{
-			Name: "modified_by_id",
-			Type: querymodel.DbTypeString,
-		},
-		ToColumn: querymodel.ColumnMetadata{
-			Name: "id",
-			Type: querymodel.DbTypeString,
-		},
-	}
-	return o, nil
-}
-
-func (r businessesResource) GetMetadata() querymodel.TableMetadata {
-	return r.metadata
-}
-
-func (r businessesResource) InitProjection() querymodel.Projection {
+func InitBusinessesProjection() querymodel.Projection {
 	return new(BusinessesProjection)
 }
 
-// SliceFromJSON unmarshals a json array of businesses and returns it as a slice
-func (m businessesResource) SliceFromJSON(
+// BusinessesSliceFromJson unmarshals a json array of businesses and returns it as a slice
+func BusinessesSliceFromJson(
 	jsonData []byte,
 	projectionNode *querymodel.ProjectionNode,
 ) ([]querymodel.TableModel, error) {
@@ -705,7 +506,7 @@ func (m businessesResource) SliceFromJSON(
 }
 
 // TypedSliceFromJSON unmarshals a json array of businesses and returns it as a slice
-func (m businessesResource) TypedSliceFromJSON(
+func TypedBusinessesSliceFromJson(
 	jsonData []byte,
 	projectionNode *querymodel.ProjectionNode,
 ) ([]*BusinessesModel, error) {
@@ -737,16 +538,16 @@ const (
 	businessesProjectionCounty
 	businessesProjectionCphNumber
 	businessesProjectionCreatedAt
-	businessesProjectionFkBusinessCreatedById
+	businessesProjectionCreatedBy
 	businessesProjectionCreatedById
 	businessesProjectionDescription
 	businessesProjectionEmailAddress
-	businessesProjectionFkFieldBusiness
+	businessesProjectionFarmFieldsBusinessesBusinessId
 	businessesProjectionId
 	businessesProjectionLocation
 	businessesProjectionLogoUrl
 	businessesProjectionModifiedAt
-	businessesProjectionFkBusinessModifiedById
+	businessesProjectionModifiedBy
 	businessesProjectionModifiedById
 	businessesProjectionPostcode
 	businessesProjectionReference
@@ -775,7 +576,7 @@ func (p *BusinessesProjection) Add(columnName string) error {
 	case "created_at":
 		*p |= businessesProjectionCreatedAt
 	case "created_by":
-		*p |= businessesProjectionFkBusinessCreatedById
+		*p |= businessesProjectionCreatedBy
 	case "created_by_id":
 		*p |= businessesProjectionCreatedById
 	case "description":
@@ -783,7 +584,7 @@ func (p *BusinessesProjection) Add(columnName string) error {
 	case "email_address":
 		*p |= businessesProjectionEmailAddress
 	case "farm_fields_businesses_business_id":
-		*p |= businessesProjectionFkFieldBusiness
+		*p |= businessesProjectionFarmFieldsBusinessesBusinessId
 	case "id":
 		*p |= businessesProjectionId
 	case "location":
@@ -793,7 +594,7 @@ func (p *BusinessesProjection) Add(columnName string) error {
 	case "modified_at":
 		*p |= businessesProjectionModifiedAt
 	case "modified_by":
-		*p |= businessesProjectionFkBusinessModifiedById
+		*p |= businessesProjectionModifiedBy
 	case "modified_by_id":
 		*p |= businessesProjectionModifiedById
 	case "postcode":

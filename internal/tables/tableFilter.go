@@ -6,12 +6,13 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/turnerbenjamin/heterogen_portal/internal/model"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/columndefinitions"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/gridconfig"
 	"github.com/turnerbenjamin/querystack/querymodel"
 )
 
 func BuildTableFilter[T querymodel.TableModel](
-	tableData *model.TableDefinition[T],
+	tableData *gridconfig.GridConfig[T],
 	ast querymodel.FilterExpression,
 ) (FilterItem, error) {
 	pathBuilder := strings.Builder{}
@@ -55,7 +56,7 @@ func BuildTableFilter[T querymodel.TableModel](
 }
 
 func flattenExpression[T querymodel.TableModel](
-	tableData *model.TableDefinition[T],
+	tableData *gridconfig.GridConfig[T],
 	pathBuilder strings.Builder,
 	parentGroupType *querymodel.LogicalOperator,
 	ast querymodel.FilterExpression,
@@ -128,10 +129,10 @@ func flattenExpression[T querymodel.TableModel](
 }
 
 func getColDefinition[T querymodel.TableModel](
-	tableData *model.TableDefinition[T],
+	tableData *gridconfig.GridConfig[T],
 	pathBuilder strings.Builder,
 	col *querymodel.ResolvedColumn,
-) (*model.TableColumn[T], error) {
+) (*columndefinitions.TableColumn[T], error) {
 
 	pathBuilder.Reset()
 	for _, s := range col.ResolvedPath.Steps {

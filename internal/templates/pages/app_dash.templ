@@ -5,14 +5,14 @@ import (
     "github.com/turnerbenjamin/heterogen_portal/internal/templates/layouts"
     "github.com/turnerbenjamin/heterogen_portal/internal/templates/pagecontent"
 	"github.com/turnerbenjamin/heterogen_portal/internal/icons"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model/resources"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
 )
 
 
 templ AppDash(
     pageConfig templates.PageConfig, 
     icons *icons.IconSet,
-    user *resources.UsersModel,
+    user *entities.UsersModel,
 ) {
     @layouts.App(
         pageConfig,

@@ -1,12 +1,12 @@
 package inputs
 
-import "github.com/turnerbenjamin/heterogen_portal/internal/model"
 import "time"
+import "github.com/turnerbenjamin/heterogen_portal/internal/model/columndefinitions"
 
 templ DateInput(value *time.Time) {
   <input 
     type="date"
-    data-type={model.AppTypeDate}
+    data-type={columndefinitions.AppTypeDate}
     if value != nil{
       value={value.Format(time.DateOnly)}
     }

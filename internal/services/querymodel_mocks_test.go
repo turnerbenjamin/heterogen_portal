@@ -259,6 +259,66 @@ func (_c *MockResource_GetMetadata_Call) RunAndReturn(run func() querymodel.Tabl
 	return _c
 }
 
+// GetRelationship provides a mock function for the type MockResource
+func (_mock *MockResource) GetRelationship(s string) (querymodel.RelationshipMetadata, bool) {
+	ret := _mock.Called(s)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetRelationship")
+	}
+
+	var r0 querymodel.RelationshipMetadata
+	var r1 bool
+	if returnFunc, ok := ret.Get(0).(func(string) (querymodel.RelationshipMetadata, bool)); ok {
+		return returnFunc(s)
+	}
+	if returnFunc, ok := ret.Get(0).(func(string) querymodel.RelationshipMetadata); ok {
+		r0 = returnFunc(s)
+	} else {
+		r0 = ret.Get(0).(querymodel.RelationshipMetadata)
+	}
+	if returnFunc, ok := ret.Get(1).(func(string) bool); ok {
+		r1 = returnFunc(s)
+	} else {
+		r1 = ret.Get(1).(bool)
+	}
+	return r0, r1
+}
+
+// MockResource_GetRelationship_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetRelationship'
+type MockResource_GetRelationship_Call struct {
+	*mock.Call
+}
+
+// GetRelationship is a helper method to define mock.On call
+//   - s string
+func (_e *MockResource_Expecter) GetRelationship(s any) *MockResource_GetRelationship_Call {
+	return &MockResource_GetRelationship_Call{Call: _e.mock.On("GetRelationship", s)}
+}
+
+func (_c *MockResource_GetRelationship_Call) Run(run func(s string)) *MockResource_GetRelationship_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockResource_GetRelationship_Call) Return(relationshipMetadata querymodel.RelationshipMetadata, b bool) *MockResource_GetRelationship_Call {
+	_c.Call.Return(relationshipMetadata, b)
+	return _c
+}
+
+func (_c *MockResource_GetRelationship_Call) RunAndReturn(run func(s string) (querymodel.RelationshipMetadata, bool)) *MockResource_GetRelationship_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // InitProjection provides a mock function for the type MockResource
 func (_mock *MockResource) InitProjection() querymodel.Projection {
 	ret := _mock.Called()
@@ -440,6 +500,66 @@ func (_c *MockTypedResource_GetMetadata_Call[T]) Return(tableMetadata querymodel
 }
 
 func (_c *MockTypedResource_GetMetadata_Call[T]) RunAndReturn(run func() querymodel.TableMetadata) *MockTypedResource_GetMetadata_Call[T] {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetRelationship provides a mock function for the type MockTypedResource
+func (_mock *MockTypedResource[T]) GetRelationship(s string) (querymodel.RelationshipMetadata, bool) {
+	ret := _mock.Called(s)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetRelationship")
+	}
+
+	var r0 querymodel.RelationshipMetadata
+	var r1 bool
+	if returnFunc, ok := ret.Get(0).(func(string) (querymodel.RelationshipMetadata, bool)); ok {
+		return returnFunc(s)
+	}
+	if returnFunc, ok := ret.Get(0).(func(string) querymodel.RelationshipMetadata); ok {
+		r0 = returnFunc(s)
+	} else {
+		r0 = ret.Get(0).(querymodel.RelationshipMetadata)
+	}
+	if returnFunc, ok := ret.Get(1).(func(string) bool); ok {
+		r1 = returnFunc(s)
+	} else {
+		r1 = ret.Get(1).(bool)
+	}
+	return r0, r1
+}
+
+// MockTypedResource_GetRelationship_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetRelationship'
+type MockTypedResource_GetRelationship_Call[T querymodel.TableModel] struct {
+	*mock.Call
+}
+
+// GetRelationship is a helper method to define mock.On call
+//   - s string
+func (_e *MockTypedResource_Expecter[T]) GetRelationship(s any) *MockTypedResource_GetRelationship_Call[T] {
+	return &MockTypedResource_GetRelationship_Call[T]{Call: _e.mock.On("GetRelationship", s)}
+}
+
+func (_c *MockTypedResource_GetRelationship_Call[T]) Run(run func(s string)) *MockTypedResource_GetRelationship_Call[T] {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockTypedResource_GetRelationship_Call[T]) Return(relationshipMetadata querymodel.RelationshipMetadata, b bool) *MockTypedResource_GetRelationship_Call[T] {
+	_c.Call.Return(relationshipMetadata, b)
+	return _c
+}
+
+func (_c *MockTypedResource_GetRelationship_Call[T]) RunAndReturn(run func(s string) (querymodel.RelationshipMetadata, bool)) *MockTypedResource_GetRelationship_Call[T] {
 	_c.Call.Return(run)
 	return _c
 }

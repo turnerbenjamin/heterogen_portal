@@ -8,8 +8,9 @@ import (
 	"net/http"
 
 	"github.com/turnerbenjamin/heterogen_portal/internal/etc"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model/resources"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/columndefinitions"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/gridconfig"
 	"github.com/turnerbenjamin/heterogen_portal/internal/tables"
 	"github.com/turnerbenjamin/heterogen_portal/internal/templates"
 	"github.com/turnerbenjamin/querystack/querymodel"
@@ -19,15 +20,15 @@ type UsersService interface {
 	ExecuteQuery(
 		ctx context.Context,
 		queryString string,
-	) (*querymodel.TypedExecuteResult[*resources.UsersModel], error)
+	) (*querymodel.TypedExecuteResult[*entities.UsersModel], error)
 }
 
 type UsersHandler struct {
 	templateStore   TemplateStore
 	usersService    UsersService
-	TableDefinition model.TableDefinition[*resources.UsersModel]
+	TableDefinition gridconfig.GridConfig[*entities.UsersModel]
 
-	defaultSelect tables.SelectQuery[*resources.UsersModel]
+	defaultSelect tables.SelectQuery[*entities.UsersModel]
 }
 
 func NewUsersHandler(
@@ -38,11 +39,11 @@ func NewUsersHandler(
 		templateStore: templateStore,
 		usersService:  usersService,
 
-		TableDefinition: model.UsersTable,
-		defaultSelect: tables.BuildSelectQuery([]model.TableColumn[*resources.UsersModel]{
-			model.UsersDisplayNameColumn,
-			model.UsersGivenNameColumn,
-			model.UsersFamilyNameColumn,
+		TableDefinition: gridconfig.UsersAdminView,
+		defaultSelect: tables.BuildSelectQuery([]columndefinitions.TableColumn[*entities.UsersModel]{
+			columndefinitions.UsersDisplayNameColumn,
+			columndefinitions.UsersGivenNameColumn,
+			columndefinitions.UsersFamilyNameColumn,
 		}),
 	}
 
@@ -57,7 +58,7 @@ func (h *UsersHandler) GetRoot(w http.ResponseWriter, r *http.Request, c *Pipeli
 	}
 
 	d := c.state.TableData
-	d.TableDefinition = h.TableDefinition
+	d.GridConfig = h.TableDefinition
 
 	if len(d.Query.SelectQuery.Columns) == 0 {
 		d.Query.SetSelect(h.defaultSelect)

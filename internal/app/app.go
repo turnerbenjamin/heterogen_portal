@@ -11,7 +11,6 @@ import (
 	"github.com/turnerbenjamin/heterogen_portal/internal/db"
 	"github.com/turnerbenjamin/heterogen_portal/internal/etc"
 	"github.com/turnerbenjamin/heterogen_portal/internal/handlers"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model/resources"
 	"github.com/turnerbenjamin/heterogen_portal/internal/services"
 	"github.com/turnerbenjamin/heterogen_portal/internal/templates/templatestore"
 )
@@ -115,8 +114,8 @@ func Init(
 func initRepos(dbConnection *db.Database) *appRepos {
 	return &appRepos{
 		userRepo:           db.BuildUserRepo(dbConnection),
-		publicQueryRepo:    db.BuildQueryRepo(dbConnection, resources.TableAccessPublic),
-		protectedQueryRepo: db.BuildQueryRepo(dbConnection, resources.TableAccessProtected),
+		publicQueryRepo:    db.BuildQueryRepo(dbConnection, db.ExecuteAsAppUser),
+		protectedQueryRepo: db.BuildQueryRepo(dbConnection, db.ExecuteAsAuthenticatedUser),
 	}
 }
 

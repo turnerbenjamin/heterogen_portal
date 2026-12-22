@@ -10,9 +10,9 @@ import (
 // intended for end users such as toast messages and page errors. It can also
 // hold an inner error which may be logged.
 type AppError struct {
-	Code         int
-	ErrorMessage string
-	InnerError   error
+	Code         int    `json:"code"`
+	ErrorMessage string `json:"error"`
+	InnerError   error  `json:"-"`
 }
 
 // NewServerError is a helper for creating a server error which will display the

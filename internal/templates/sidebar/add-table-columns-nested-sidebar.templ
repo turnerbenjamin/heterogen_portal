@@ -35,7 +35,7 @@ templ addTableColumnsNestedSidebarContent[T querymodel.TableModel](
         onsubmit="hg.editColumns.addColumns(event)"
     >
         <div id="add-columns-options" class="option-group mt-7 mb-7">
-        for _, column := range tableData.TableDefinition.MainGridColumns{
+        for _, column := range tableData.GridConfig.MainGridColumns{
             {{
                 hiddenClass := "";
                 _, doHide := tableData.Query.SelectQuery.ColumnSet[column.Path]

@@ -1,0 +1,24 @@
+// GENERATED CODE
+// see cmd/modelbuilder/
+package gridconfig
+
+import (
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/columndefinitions"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
+)
+
+var UsersAdminView = GridConfig[*entities.UsersModel]{
+	DisplayName:       "User",
+	PluralDisplayName: "Users",
+	MainGridColumnsMap: map[string]columndefinitions.TableColumn[*entities.UsersModel]{
+		"created_at":     columndefinitions.UsersCreatedAtColumn,
+		"created_by_id":  columndefinitions.UsersCreatedByIdColumn,
+		"display_name":   columndefinitions.UsersDisplayNameColumn,
+		"email_address":  columndefinitions.UsersEmailAddressColumn,
+		"family_name":    columndefinitions.UsersFamilyNameColumn,
+		"given_name":     columndefinitions.UsersGivenNameColumn,
+		"modified_at":    columndefinitions.UsersModifiedAtColumn,
+		"modified_by_id": columndefinitions.UsersModifiedByIdColumn,
+	},
+	EnumTypes: []columndefinitions.AppColTypeEnum{},
+}

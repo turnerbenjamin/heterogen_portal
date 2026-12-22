@@ -49,3 +49,33 @@ func SnakeToPascal(s string) string {
 
 	return strings.Join(parts, "")
 }
+
+func SnakeToDisplay(s string) string {
+	parts := strings.Split(s, "_")
+
+	for i, part := range parts {
+		if part == "" {
+			continue
+		}
+		parts[i] = strings.ToUpper(part[:1]) + strings.ToLower(part[1:])
+	}
+
+	return strings.Join(parts, " ")
+}
+
+func SnakeToCamel(s string) string {
+	parts := strings.Split(s, "_")
+
+	for i, part := range parts {
+		if part == "" {
+			continue
+		}
+		if i == 0 {
+			parts[i] = strings.ToLower(part)
+		} else {
+			parts[i] = strings.ToUpper(part[:1]) + strings.ToLower(part[1:])
+		}
+	}
+
+	return strings.Join(parts, "")
+}

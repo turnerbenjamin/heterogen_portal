@@ -3,14 +3,14 @@ package sidebar
 import "github.com/turnerbenjamin/querystack/querymodel"
 import "github.com/turnerbenjamin/heterogen_portal/internal/icons"
 import "github.com/turnerbenjamin/heterogen_portal/internal/tables"
-import "github.com/turnerbenjamin/heterogen_portal/internal/model"
 import "github.com/turnerbenjamin/heterogen_portal/internal/templates/components/filters"
 import "github.com/turnerbenjamin/heterogen_portal/internal/templates/components/inputs"
 import "github.com/turnerbenjamin/heterogen_portal/internal/templates/components"
+import "github.com/turnerbenjamin/heterogen_portal/internal/model/columndefinitions"
 
 templ EditTableFiltersSidebar[T querymodel.TableModel](
     resourceEndpoint string,
-    inputBuilder model.UiInputControlBuilder,
+    inputBuilder columndefinitions.UiInputControlBuilder,
     icons *icons.IconSet,
     tableData tables.TableData[T],
 ){
@@ -32,7 +32,7 @@ templ EditTableFiltersSidebar[T querymodel.TableModel](
 
 templ editTableFiltersSidebarContent[T querymodel.TableModel](
     resourceEndpoint string,
-    inputBuilder model.UiInputControlBuilder,
+    inputBuilder columndefinitions.UiInputControlBuilder,
     icons *icons.IconSet,
     tableData tables.TableData[T],
 ){
@@ -62,7 +62,7 @@ templ editTableFiltersSidebarContent[T querymodel.TableModel](
                 @inputs.IdentifierInput(nil)
                 @inputs.LookupInput("", nil)
                 @inputs.PointInput()
-                for _, t := range tableData.TableDefinition.EnumTypes{
+                for _, t := range tableData.GridConfig.EnumTypes{
                     @inputs.Enuminput(t.TypeName, t.Options, nil)
                 }
             </template>

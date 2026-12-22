@@ -1,6 +1,6 @@
 // GENERATED CODE
 // see cmd/modelbuilder/
-package resources
+package entities
 
 import (
 	"bytes"
@@ -36,30 +36,115 @@ type FarmFieldsModel struct {
 	projection FarmFieldsProjection `json:"-"`
 }
 
-type farmFieldsResource struct {
-	metadata querymodel.TableMetadata
+var ResourcePermissionFarmFieldsCreateGlobal = ResourcePermission{
+	DisplayName: "Farm Fields Create: Global",
+	Resource:    ResourceTypeFarmFields,
+	Scope:       ResourcePermissionScopeGlobal,
+	Verb:        ResourcePermissionVerbCreate,
 }
 
-func getFarmFieldsResource(accessLevel TableAccess) (*farmFieldsResource, error) {
-	o := farmFieldsResource{}
-	src := ""
-	switch accessLevel {
-	case TableAccessPublic:
-		src = "hg_api.farm_fields"
-	case TableAccessProtected:
-		src = "hg_api.farm_fields"
+var ResourcePermissionFarmFieldsCreateRecord = ResourcePermission{
+	DisplayName: "Farm Fields Create: Record",
+	Resource:    ResourceTypeFarmFields,
+	Scope:       ResourcePermissionScopeRecord,
+	Verb:        ResourcePermissionVerbCreate,
+}
+
+var ResourcePermissionFarmFieldsDeleteGlobal = ResourcePermission{
+	DisplayName: "Farm Fields Delete: Global",
+	Resource:    ResourceTypeFarmFields,
+	Scope:       ResourcePermissionScopeGlobal,
+	Verb:        ResourcePermissionVerbDelete,
+}
+
+var ResourcePermissionFarmFieldsDeleteRecord = ResourcePermission{
+	DisplayName: "Farm Fields Delete: Record",
+	Resource:    ResourceTypeFarmFields,
+	Scope:       ResourcePermissionScopeRecord,
+	Verb:        ResourcePermissionVerbDelete,
+}
+
+var ResourcePermissionFarmFieldsReadGlobal = ResourcePermission{
+	DisplayName: "Farm Fields Read: Global",
+	Resource:    ResourceTypeFarmFields,
+	Scope:       ResourcePermissionScopeGlobal,
+	Verb:        ResourcePermissionVerbRead,
+}
+
+var ResourcePermissionFarmFieldsReadRecord = ResourcePermission{
+	DisplayName: "Farm Fields Read: Record",
+	Resource:    ResourceTypeFarmFields,
+	Scope:       ResourcePermissionScopeRecord,
+	Verb:        ResourcePermissionVerbRead,
+}
+
+var ResourcePermissionFarmFieldsUpdateGlobal = ResourcePermission{
+	DisplayName: "Farm Fields Update: Global",
+	Resource:    ResourceTypeFarmFields,
+	Scope:       ResourcePermissionScopeGlobal,
+	Verb:        ResourcePermissionVerbUpdate,
+}
+
+var ResourcePermissionFarmFieldsUpdateRecord = ResourcePermission{
+	DisplayName: "Farm Fields Update: Record",
+	Resource:    ResourceTypeFarmFields,
+	Scope:       ResourcePermissionScopeRecord,
+	Verb:        ResourcePermissionVerbUpdate,
+}
+
+// GetValue returns the value from a given path
+func (m *FarmFieldsModel) GetValue(
+	v querymodel.ValueBuilder,
+	path []*querymodel.TraversalStep,
+	columnName string,
+) (querymodel.Value, error) {
+	if len(path) > 0 {
+		nextStep := path[0]
+		nextEntity, nextEntityIsNil, err := m.getRelatedEntity(nextStep.Relationship)
+		if err != nil {
+			return nil, err
+		}
+		if nextEntityIsNil {
+			return v.Null(), nil
+		}
+		return nextEntity.GetValue(v, path[1:], columnName)
+	}
+	val, err := m.getValue(columnName, v)
+	if err != nil {
+		return nil, err
+	}
+	if val == nil {
+		return v.Null(), nil
+	}
+	return val, nil
+}
+
+// getRelatedEntity returns the value from N:1/1:1 relationships as a TableModel
+// It will return an error for invalid relationships and relationship types
+func (m *FarmFieldsModel) getRelatedEntity(
+	relationship querymodel.RelationshipMetadata,
+) (querymodel.TableModel, bool, error) {
+	switch relationship.Id {
+	case "farm_fields_business_id_businesses_id":
+		v := m.Business
+		return v, v == nil, nil
+	case "farm_fields_created_by_id_users_id":
+		v := m.CreatedBy
+		return v, v == nil, nil
+	case "farm_fields_modified_by_id_users_id":
+		v := m.ModifiedBy
+		return v, v == nil, nil
 	default:
-		return nil, fmt.Errorf("unable to get resource: invalid access level")
+		return nil, true, fmt.Errorf(
+			"unable to get related entity: unsupported relationship '%s'",
+			relationship.Id,
+		)
 	}
-	o.metadata = querymodel.TableMetadata{
-		Name:   "farm_fields",
-		Source: src,
-		PrimaryKeyColumn: querymodel.ColumnMetadata{
-			Name: "id",
-			Type: querymodel.DbTypeString,
-		},
-	}
-	return &o, nil
+}
+
+// Project adds a column to the model's projection set
+func (m *FarmFieldsModel) Project(columnName string) error {
+	return (&m.projection).Add(columnName)
 }
 
 // SetProjection sets a projection node and sets projection for itself and any
@@ -139,7 +224,7 @@ func (m *FarmFieldsModel) MarshalJSON() ([]byte, error) {
 	buf.WriteByte('{')
 
 	isFirst := true
-	if m.projection.Has(farmFieldsProjectionFkFieldBusiness) {
+	if m.projection.Has(farmFieldsProjectionBusiness) {
 		err := marshalProperty(&buf, isFirst, "business", m.Business)
 		if err != nil {
 			return nil, err
@@ -163,7 +248,7 @@ func (m *FarmFieldsModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
-	if m.projection.Has(farmFieldsProjectionFkFieldCreatedById) {
+	if m.projection.Has(farmFieldsProjectionCreatedBy) {
 		err := marshalProperty(&buf, isFirst, "created_by", m.CreatedBy)
 		if err != nil {
 			return nil, err
@@ -203,7 +288,7 @@ func (m *FarmFieldsModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
-	if m.projection.Has(farmFieldsProjectionFkFieldModifiedById) {
+	if m.projection.Has(farmFieldsProjectionModifiedBy) {
 		err := marshalProperty(&buf, isFirst, "modified_by", m.ModifiedBy)
 		if err != nil {
 			return nil, err
@@ -228,56 +313,6 @@ func (m *FarmFieldsModel) MarshalJSON() ([]byte, error) {
 
 	buf.WriteByte('}')
 	return buf.Bytes(), nil
-}
-
-// GetValue returns the value from a given path
-func (m *FarmFieldsModel) GetValue(
-	v querymodel.ValueBuilder,
-	path []*querymodel.TraversalStep,
-	columnName string,
-) (querymodel.Value, error) {
-	if len(path) > 0 {
-		nextStep := path[0]
-		nextEntity, nextEntityIsNil, err := m.getRelatedEntity(nextStep.Relationship)
-		if err != nil {
-			return nil, err
-		}
-		if nextEntityIsNil {
-			return v.Null(), nil
-		}
-		return nextEntity.GetValue(v, path[1:], columnName)
-	}
-	val, err := m.getValue(columnName, v)
-	if err != nil {
-		return nil, err
-	}
-	if val == nil {
-		return v.Null(), nil
-	}
-	return val, nil
-}
-
-// getRelatedEntity returns the value from N:1/1:1 relationships as a TableModel
-// It will return an error for invalid relationships and relationship types
-func (m *FarmFieldsModel) getRelatedEntity(
-	relationship querymodel.RelationshipMetadata,
-) (querymodel.TableModel, bool, error) {
-	switch relationship.Id {
-	case "farm_fields_business_id_businesses_id":
-		v := m.Business
-		return v, v == nil, nil
-	case "farm_fields_created_by_id_users_id":
-		v := m.CreatedBy
-		return v, v == nil, nil
-	case "farm_fields_modified_by_id_users_id":
-		v := m.ModifiedBy
-		return v, v == nil, nil
-	default:
-		return nil, true, fmt.Errorf(
-			"unable to get related entity: unsupported relationship '%s'",
-			relationship.Id,
-		)
-	}
 }
 
 // getValue returns the value from a given column
@@ -307,148 +342,12 @@ func (m *FarmFieldsModel) getValue(
 	}
 }
 
-// Project adds a column to the model's projection set
-func (m *FarmFieldsModel) Project(columnName string) error {
-	return (&m.projection).Add(columnName)
-}
-
-var farmFieldsColumns = []columnDefinition{
-	{
-		requiredAccess: TableAccessPublic,
-		metadata: querymodel.ColumnMetadata{
-			Name: "business_id",
-			Type: querymodel.DbTypeString,
-		},
-	},
-	{
-		requiredAccess: TableAccessPublic,
-		metadata: querymodel.ColumnMetadata{
-			Name: "created_at",
-			Type: querymodel.DbTypeDate,
-		},
-	},
-	{
-		requiredAccess: TableAccessPublic,
-		metadata: querymodel.ColumnMetadata{
-			Name: "created_by_id",
-			Type: querymodel.DbTypeString,
-		},
-	},
-	{
-		requiredAccess: TableAccessPublic,
-		metadata: querymodel.ColumnMetadata{
-			Name: "id",
-			Type: querymodel.DbTypeString,
-		},
-	},
-	{
-		requiredAccess: TableAccessPublic,
-		metadata: querymodel.ColumnMetadata{
-			Name: "location",
-			Type: querymodel.DbTypePoint,
-		},
-	},
-	{
-		requiredAccess: TableAccessPublic,
-		metadata: querymodel.ColumnMetadata{
-			Name: "modified_at",
-			Type: querymodel.DbTypeDate,
-		},
-	},
-	{
-		requiredAccess: TableAccessPublic,
-		metadata: querymodel.ColumnMetadata{
-			Name: "modified_by_id",
-			Type: querymodel.DbTypeString,
-		},
-	},
-	{
-		requiredAccess: TableAccessPublic,
-		metadata: querymodel.ColumnMetadata{
-			Name: "reference",
-			Type: querymodel.DbTypeString,
-		},
-	},
-}
-
-func buildFarmFieldsRelationships(resources *entityViews, _ TableAccess) (map[string]querymodel.RelationshipMetadata, error) {
-	o := map[string]querymodel.RelationshipMetadata{}
-
-	to0, err := resources.getBusinessesView(TableAccessPublic)
-	if err != nil {
-		return nil, err
-	}
-
-	o["business_id"] = querymodel.RelationshipMetadata{
-		Id:                  "farm_fields_business_id_businesses_id",
-		Type:                "N:1",
-		ColumnName:          "business_id",
-		ExpansionColumnName: "business",
-		To:                  to0,
-		FromColumn: querymodel.ColumnMetadata{
-			Name: "business_id",
-			Type: querymodel.DbTypeString,
-		},
-		ToColumn: querymodel.ColumnMetadata{
-			Name: "id",
-			Type: querymodel.DbTypeString,
-		},
-	}
-
-	to1, err := resources.getUsersView(TableAccessPublic)
-	if err != nil {
-		return nil, err
-	}
-
-	o["created_by_id"] = querymodel.RelationshipMetadata{
-		Id:                  "farm_fields_created_by_id_users_id",
-		Type:                "N:1",
-		ColumnName:          "created_by_id",
-		ExpansionColumnName: "created_by",
-		To:                  to1,
-		FromColumn: querymodel.ColumnMetadata{
-			Name: "created_by_id",
-			Type: querymodel.DbTypeString,
-		},
-		ToColumn: querymodel.ColumnMetadata{
-			Name: "id",
-			Type: querymodel.DbTypeString,
-		},
-	}
-
-	to2, err := resources.getUsersView(TableAccessPublic)
-	if err != nil {
-		return nil, err
-	}
-
-	o["modified_by_id"] = querymodel.RelationshipMetadata{
-		Id:                  "farm_fields_modified_by_id_users_id",
-		Type:                "N:1",
-		ColumnName:          "modified_by_id",
-		ExpansionColumnName: "modified_by",
-		To:                  to2,
-		FromColumn: querymodel.ColumnMetadata{
-			Name: "modified_by_id",
-			Type: querymodel.DbTypeString,
-		},
-		ToColumn: querymodel.ColumnMetadata{
-			Name: "id",
-			Type: querymodel.DbTypeString,
-		},
-	}
-	return o, nil
-}
-
-func (r farmFieldsResource) GetMetadata() querymodel.TableMetadata {
-	return r.metadata
-}
-
-func (r farmFieldsResource) InitProjection() querymodel.Projection {
+func InitFarmFieldsProjection() querymodel.Projection {
 	return new(FarmFieldsProjection)
 }
 
-// SliceFromJSON unmarshals a json array of farm_fields and returns it as a slice
-func (m farmFieldsResource) SliceFromJSON(
+// FarmFieldsSliceFromJson unmarshals a json array of farm_fields and returns it as a slice
+func FarmFieldsSliceFromJson(
 	jsonData []byte,
 	projectionNode *querymodel.ProjectionNode,
 ) ([]querymodel.TableModel, error) {
@@ -472,7 +371,7 @@ func (m farmFieldsResource) SliceFromJSON(
 }
 
 // TypedSliceFromJSON unmarshals a json array of farm_fields and returns it as a slice
-func (m farmFieldsResource) TypedSliceFromJSON(
+func TypedFarmFieldsSliceFromJson(
 	jsonData []byte,
 	projectionNode *querymodel.ProjectionNode,
 ) ([]*FarmFieldsModel, error) {
@@ -496,15 +395,15 @@ func (m farmFieldsResource) TypedSliceFromJSON(
 type FarmFieldsProjection uint64
 
 const (
-	farmFieldsProjectionFkFieldBusiness FarmFieldsProjection = 1 << iota
+	farmFieldsProjectionBusiness FarmFieldsProjection = 1 << iota
 	farmFieldsProjectionBusinessId
 	farmFieldsProjectionCreatedAt
-	farmFieldsProjectionFkFieldCreatedById
+	farmFieldsProjectionCreatedBy
 	farmFieldsProjectionCreatedById
 	farmFieldsProjectionId
 	farmFieldsProjectionLocation
 	farmFieldsProjectionModifiedAt
-	farmFieldsProjectionFkFieldModifiedById
+	farmFieldsProjectionModifiedBy
 	farmFieldsProjectionModifiedById
 	farmFieldsProjectionReference
 )
@@ -513,13 +412,13 @@ const (
 func (p *FarmFieldsProjection) Add(columnName string) error {
 	switch columnName {
 	case "business":
-		*p |= farmFieldsProjectionFkFieldBusiness
+		*p |= farmFieldsProjectionBusiness
 	case "business_id":
 		*p |= farmFieldsProjectionBusinessId
 	case "created_at":
 		*p |= farmFieldsProjectionCreatedAt
 	case "created_by":
-		*p |= farmFieldsProjectionFkFieldCreatedById
+		*p |= farmFieldsProjectionCreatedBy
 	case "created_by_id":
 		*p |= farmFieldsProjectionCreatedById
 	case "id":
@@ -529,7 +428,7 @@ func (p *FarmFieldsProjection) Add(columnName string) error {
 	case "modified_at":
 		*p |= farmFieldsProjectionModifiedAt
 	case "modified_by":
-		*p |= farmFieldsProjectionFkFieldModifiedById
+		*p |= farmFieldsProjectionModifiedBy
 	case "modified_by_id":
 		*p |= farmFieldsProjectionModifiedById
 	case "reference":

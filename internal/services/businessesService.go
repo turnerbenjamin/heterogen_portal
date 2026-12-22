@@ -3,7 +3,8 @@ package services
 import (
 	"context"
 
-	"github.com/turnerbenjamin/heterogen_portal/internal/model/resources"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/views"
 	"github.com/turnerbenjamin/querystack"
 	"github.com/turnerbenjamin/querystack/querymodel"
 )
@@ -21,14 +22,14 @@ type NewQueryStackQueryExecutor func(
 ) (*querystack.QueryExecutor, error)
 
 type BusinessService struct {
-	protectedResource  querymodel.TypedResource[*resources.BusinessesModel]
+	protectedResource  querymodel.TypedResource[*entities.BusinessesModel]
 	queryExecutor      *querystack.QueryExecutor
 	typedQueryExecutor func(
 		executor *querystack.QueryExecutor,
-		resource querymodel.TypedResource[*resources.BusinessesModel],
+		resource querymodel.TypedResource[*entities.BusinessesModel],
 		ctx context.Context,
 		queryString string,
-	) (*querymodel.TypedExecuteResult[*resources.BusinessesModel], error)
+	) (*querymodel.TypedExecuteResult[*entities.BusinessesModel], error)
 }
 
 func NewBusinessesService(
@@ -37,7 +38,12 @@ func NewBusinessesService(
 	paginationTokenSigner querymodel.PayloadSigner,
 	paginationTokenSecret []byte,
 ) (*BusinessService, error) {
-	protectedResource, err := resources.GetBusinessesResource(resources.TableAccessProtected)
+	protectedResource, err := views.NewBusinessesPermissionAwareView(
+		entities.ResourcePermissionScopeGlobal,
+		entities.NewPermissionCollection([]entities.ResourcePermission{
+			entities.ResourcePermissionBusinessesReadGlobal,
+		}),
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -60,14 +66,14 @@ func NewBusinessesService(
 	return &BusinessService{
 		protectedResource:  protectedResource,
 		queryExecutor:      queryExecutor,
-		typedQueryExecutor: querystack.Execute[*resources.BusinessesModel],
+		typedQueryExecutor: querystack.Execute[*entities.BusinessesModel],
 	}, nil
 }
 
 func (s *BusinessService) ExecuteQuery(
 	ctx context.Context,
 	queryString string,
-) (*querymodel.TypedExecuteResult[*resources.BusinessesModel], error) {
+) (*querymodel.TypedExecuteResult[*entities.BusinessesModel], error) {
 	results, err := s.typedQueryExecutor(
 		s.queryExecutor,
 		s.protectedResource,
