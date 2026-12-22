@@ -761,7 +761,7 @@ func writeCallInputBuilder(
 			return nil
 		}
 
-		w.Write("return %s.BoolInput(%s)", builderIdentifier, valueIdentifier)
+		w.Write("return %s.BoolInput(&%s)", builderIdentifier, valueIdentifier)
 		return nil
 
 	default:
@@ -873,7 +873,7 @@ func writeCallTableCellBuilder(
 			return nil
 		}
 
-		w.Write("return %s.BoolCell(%s)", builderIdentifier, valueIdentifier)
+		w.Write("return %s.BoolCell(&%s)", builderIdentifier, valueIdentifier)
 		return nil
 
 	default:

@@ -51,7 +51,12 @@ func NewUsersHandler(
 }
 
 // GetRootHandler returns a handler for the application root.
-func (h *UsersHandler) GetRoot(w http.ResponseWriter, r *http.Request, c *PipelineContext[*UsersTableState]) *etc.AppError {
+func (h *UsersHandler) GetRoot(
+	w http.ResponseWriter,
+	r *http.Request,
+	c *PipelineContext[*MainGridState[*entities.UsersModel]],
+
+) *etc.AppError {
 	pageConfig := templates.PageConfig{
 		ContentOnly: DoSendContentOnly(r),
 		Title:       "HETEROGEN - USERS",
@@ -83,7 +88,7 @@ func (h *UsersHandler) GetRoot(w http.ResponseWriter, r *http.Request, c *Pipeli
 
 	d.Rows = result.Data
 
-	err = h.templateStore.ExecutePageUsers(
+	err = h.templateStore.ExecutePageUsersMainGrid(
 		r.Context(),
 		w,
 		pageConfig,

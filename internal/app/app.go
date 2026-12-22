@@ -11,6 +11,7 @@ import (
 	"github.com/turnerbenjamin/heterogen_portal/internal/db"
 	"github.com/turnerbenjamin/heterogen_portal/internal/etc"
 	"github.com/turnerbenjamin/heterogen_portal/internal/handlers"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/views"
 	"github.com/turnerbenjamin/heterogen_portal/internal/services"
 	"github.com/turnerbenjamin/heterogen_portal/internal/templates/templatestore"
 )
@@ -22,18 +23,20 @@ type appRepos struct {
 }
 
 type appServices struct {
-	authService       *services.AuthService
-	queryApiService   *services.QueryApiService
-	businessesService *services.BusinessService
-	usersService      *services.UsersService
+	authService          *services.AuthService
+	queryApiService      *services.QueryApiService
+	businessesService    *services.BusinessService
+	usersService         *services.UsersService
+	securityRolesService *services.SecurityRolesService
 }
 
 type appHandlers struct {
-	authHandler       *handlers.AuthHandler
-	errorHandler      *handlers.ErrorHandler
-	queryApiHandler   *handlers.QueryApiHandler
-	usersHandler      *handlers.UsersHandler
-	businessesHandler *handlers.BusinessesHandler
+	authHandler          *handlers.AuthHandler
+	errorHandler         *handlers.ErrorHandler
+	queryApiHandler      *handlers.QueryApiHandler
+	usersHandler         *handlers.UsersHandler
+	businessesHandler    *handlers.BusinessesHandler
+	securityRolesHandler *handlers.SecurityRolesHandler
 }
 
 type application struct {
@@ -125,6 +128,16 @@ func initServices(
 	dependencies *appDependencies,
 	repos *appRepos,
 ) (*appServices, error) {
+	gridServiceFactory, err := services.NewGridServiceFactory(
+		repos.protectedQueryRepo,
+		dependencies.queryExecutorFactory,
+		dependencies.payloadSigner,
+		appSettings.QueryTokenSecret,
+	)
+	if err != nil {
+		return nil, err
+	}
+
 	authService, err := services.NewAuthService(
 		ctx,
 		appSettings,
@@ -152,30 +165,35 @@ func initServices(
 	}
 
 	businessesService, err := services.NewBusinessesService(
-		repos.protectedQueryRepo,
-		dependencies.queryExecutorFactory,
-		dependencies.payloadSigner,
-		appSettings.QueryTokenSecret,
+		gridServiceFactory,
+		views.NewBusinessesPermissionAwareView,
 	)
 	if err != nil {
 		return nil, err
 	}
 
 	usersService, err := services.NewUsersService(
-		repos.protectedQueryRepo,
-		dependencies.queryExecutorFactory,
-		dependencies.payloadSigner,
-		appSettings.QueryTokenSecret,
+		gridServiceFactory,
+		views.NewUsersPermissionAwareView,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	securityRolesService, err := services.NewSecurityRolesService(
+		gridServiceFactory,
+		views.NewSecurityRolesPermissionAwareView,
 	)
 	if err != nil {
 		return nil, err
 	}
 
 	return &appServices{
-		authService:       authService,
-		queryApiService:   queryApiService,
-		businessesService: businessesService,
-		usersService:      usersService,
+		authService:          authService,
+		queryApiService:      queryApiService,
+		businessesService:    businessesService,
+		usersService:         usersService,
+		securityRolesService: securityRolesService,
 	}, nil
 }
 
@@ -200,6 +218,11 @@ func initHandlers(
 		return nil, err
 	}
 
+	securityRolesHandler, err := handlers.NewSecurityRolesHandler(
+		templateStore,
+		services.securityRolesService,
+	)
+
 	return &appHandlers{
 		authHandler: handlers.NewAuthHandler(
 			templateStore,
@@ -214,8 +237,9 @@ func initHandlers(
 			dependencies.decodeUrl,
 			dependencies.jsonSerialiser,
 		),
-		usersHandler:      usersHandler,
-		businessesHandler: businessesHandler,
+		usersHandler:         usersHandler,
+		businessesHandler:    businessesHandler,
+		securityRolesHandler: securityRolesHandler,
 	}, nil
 }
 

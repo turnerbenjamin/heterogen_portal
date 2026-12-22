@@ -9,16 +9,17 @@
     "users-admin-view": {
       "identifier": "UsersAdminView",
       "table-name": "users",
-      "rootPermission": "global",
-      "version": 1,
       "exclude-from-grid": ["id", "oid"]
     },
     "businesses-admin-view": {
       "identifier": "BusinessesAdminView",
       "table-name": "businesses",
-      "rootPermission": "global",
-      "version": 1,
       "exclude-from-grid": ["id", "location", "logo_url", "website_url"]
+    },
+    "security-roles-admin-view": {
+      "identifier": "SecurityRolesAdminView",
+      "table-name": "security_roles",
+      "exclude-from-grid": ["id"]
     }
   }
 }

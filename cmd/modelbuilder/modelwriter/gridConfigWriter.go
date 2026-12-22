@@ -190,6 +190,7 @@ func (w *gridConfigWriter) write() error {
 	)
 	w.wtr.WriteLine("DisplayName: %s,", writer.StrLit(w.table.DisplayName))
 	w.wtr.WriteLine("PluralDisplayName: %s,", writer.StrLit(w.table.PluralDisplayName))
+
 	w.wtr.WriteLine(
 		"MainGridColumnsMap: map[string]columndefinitions.TableColumn[*entities.%s]{",
 		w.table.Identifiers.ModelStruct,
@@ -201,6 +202,19 @@ func (w *gridConfigWriter) write() error {
 		w.wtr.WriteLine("%s: columndefinitions.%s,", writer.StrLit(col.ValuePath), col.Identifier)
 	}
 	w.wtr.WriteLine("},")
+
+	w.wtr.WriteLine(
+		"MainGridColumns: []columndefinitions.TableColumn[*entities.%s]{",
+		w.table.Identifiers.ModelStruct,
+	)
+	for _, col := range w.columnDefinitions {
+		if _, exists := excludeFromGrid[col.ValuePath]; exists {
+			continue
+		}
+		w.wtr.WriteLine("columndefinitions.%s,", col.Identifier)
+	}
+	w.wtr.WriteLine("},")
+
 	w.wtr.WriteLine("EnumTypes: []columndefinitions.AppColTypeEnum{")
 	for _, e := range w.table.Enums {
 		w.wtr.WriteLine("{")

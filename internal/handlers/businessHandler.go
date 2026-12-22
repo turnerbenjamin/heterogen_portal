@@ -58,7 +58,7 @@ func NewBusinessesHandler(
 func (h *BusinessesHandler) GetRoot(
 	w http.ResponseWriter,
 	r *http.Request,
-	c *PipelineContext[*BusinessesTableState],
+	c *PipelineContext[*MainGridState[*entities.BusinessesModel]],
 ) *etc.AppError {
 	pageConfig := templates.PageConfig{
 		ContentOnly: DoSendContentOnly(r),
@@ -98,7 +98,7 @@ func (h *BusinessesHandler) GetRoot(
 	d.Filter = tableFilter
 	d.Rows = result.Data
 
-	err = h.templateStore.ExecutePageBusinesses(
+	err = h.templateStore.ExecutePageBusinessesMainGrid(
 		r.Context(),
 		w,
 		pageConfig,

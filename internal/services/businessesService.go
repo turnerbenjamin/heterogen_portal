@@ -5,40 +5,21 @@ import (
 
 	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
 	"github.com/turnerbenjamin/heterogen_portal/internal/model/views"
-	"github.com/turnerbenjamin/querystack"
 	"github.com/turnerbenjamin/querystack/querymodel"
 )
 
-// QueryExecutor executes resource queries and returns their results.
-type TypedQueryExecutor[T querymodel.TableModel] interface {
-}
-
-type NewQueryStackQueryExecutor func(
-	repository querymodel.Repository,
-	paginationTokenSigner querymodel.PayloadSigner,
-	paginationTokenSecret []byte,
-	sqlFlavor querymodel.SqlFlavour,
-	queryConfig querymodel.QueryConfig,
-) (*querystack.QueryExecutor, error)
-
 type BusinessService struct {
-	protectedResource  querymodel.TypedResource[*entities.BusinessesModel]
-	queryExecutor      *querystack.QueryExecutor
-	typedQueryExecutor func(
-		executor *querystack.QueryExecutor,
-		resource querymodel.TypedResource[*entities.BusinessesModel],
-		ctx context.Context,
-		queryString string,
-	) (*querymodel.TypedExecuteResult[*entities.BusinessesModel], error)
+	gridService *GridService[*entities.BusinessesModel]
 }
 
 func NewBusinessesService(
-	queryRepo querymodel.Repository,
-	queryExecutorFactory NewQueryStackQueryExecutor,
-	paginationTokenSigner querymodel.PayloadSigner,
-	paginationTokenSecret []byte,
+	gridServiceFactory *GridServiceFactory,
+	businessViewConstructor func(
+		rootScope entities.ResourcePermissionScope,
+		permissions *entities.PermissionCollection,
+	) (*views.BusinessesPermissionAwareView, error),
 ) (*BusinessService, error) {
-	protectedResource, err := views.NewBusinessesPermissionAwareView(
+	gridView, err := businessViewConstructor(
 		entities.ResourcePermissionScopeGlobal,
 		entities.NewPermissionCollection([]entities.ResourcePermission{
 			entities.ResourcePermissionBusinessesReadGlobal,
@@ -48,25 +29,8 @@ func NewBusinessesService(
 		return nil, err
 	}
 
-	queryExecutor, err := queryExecutorFactory(
-		queryRepo,
-		paginationTokenSigner,
-		paginationTokenSecret,
-		querymodel.SqlFlavorAzureSql,
-		querymodel.QueryConfig{
-			DefaultPageSize:   100,
-			MaxRecordsPerPage: 100_000,
-			MaxDepth:          10,
-		},
-	)
-	if err != nil {
-		return nil, err
-	}
-
 	return &BusinessService{
-		protectedResource:  protectedResource,
-		queryExecutor:      queryExecutor,
-		typedQueryExecutor: querystack.Execute[*entities.BusinessesModel],
+		gridService: gridServiceFactory.NewGridService(gridView),
 	}, nil
 }
 
@@ -74,15 +38,5 @@ func (s *BusinessService) ExecuteQuery(
 	ctx context.Context,
 	queryString string,
 ) (*querymodel.TypedExecuteResult[*entities.BusinessesModel], error) {
-	results, err := s.typedQueryExecutor(
-		s.queryExecutor,
-		s.protectedResource,
-		ctx,
-		queryString,
-	)
-
-	if err != nil {
-		return nil, err
-	}
-	return results, nil
+	return s.gridService.ExecuteQuery(ctx, queryString)
 }

@@ -59,6 +59,16 @@ templ App(
                         <ul>
                             <li 
                                 class="hx-anchor" 
+                                hx-get="/security-roles" 
+                                hx-swap="innerHTML" 
+                                hx-target="#page-content"
+                                hx-push-url="true"
+                                hx-indicator="main"
+                            >
+                                Security Roles
+                            </li>
+                            <li 
+                                class="hx-anchor" 
                                 hx-get="/users" 
                                 hx-swap="innerHTML" 
                                 hx-target="#page-content"
