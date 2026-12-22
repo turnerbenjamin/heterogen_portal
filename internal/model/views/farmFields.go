@@ -36,7 +36,7 @@ func (v *FarmFieldsViewPublic) TypedSliceFromJSON(
 }
 
 func (v *FarmFieldsViewPublic) GetMetadata() querymodel.TableMetadata {
-	return FarmFieldsViewPublicMetadata
+	return FarmFieldsMetadata
 }
 
 func (v *FarmFieldsViewPublic) GetRelationship(
@@ -98,7 +98,7 @@ func (v *FarmFieldsViewPublic) GetRelationship(
 	return querymodel.RelationshipMetadata{}, false
 }
 
-var FarmFieldsViewPublicMetadata = querymodel.TableMetadata{
+var FarmFieldsMetadata = querymodel.TableMetadata{
 	Name:   "farm_fields",
 	Source: "hg_api.farm_fields",
 	PrimaryKeyColumns: []querymodel.ColumnMetadata{

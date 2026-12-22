@@ -148,18 +148,32 @@ var BusinessesCreatedAtColumn = TableColumn[*entities.BusinessesModel]{
 }
 
 var BusinessesCreatedByIdColumn = TableColumn[*entities.BusinessesModel]{
-	DisplayName: "Created By Id",
+	DisplayName: "Created By",
 	Path:        "created_by_id",
-	Type:        AppColTypeIdentifier{},
+	Expansion: &Expansion{
+		Path:   "created_by",
+		Select: "display_name",
+	},
+	Type: AppColTypeLookup{
+		TableName: "users",
+	},
 	BuildInput: func(r *entities.BusinessesModel, b UiInputControlBuilder) templ.Component {
-		v := r.CreatedById
-		s := v.String()
-		return b.IdentifierInput(&s)
+		intermediateVal1 := r.CreatedBy
+		if intermediateVal1 == nil {
+			return b.StringInput(nil)
+		}
+
+		v := intermediateVal1.DisplayName
+		return b.StringInput(&v)
 	},
 	BuildTableCell: func(r *entities.BusinessesModel, b UiTableCellBuilder) templ.Component {
-		v := r.CreatedById
-		s := v.String()
-		return b.IdentifierCell(&s)
+		intermediateVal1 := r.CreatedBy
+		if intermediateVal1 == nil {
+			return b.StringCell(nil)
+		}
+
+		v := intermediateVal1.DisplayName
+		return b.StringCell(&v)
 	},
 }
 
@@ -259,18 +273,32 @@ var BusinessesModifiedAtColumn = TableColumn[*entities.BusinessesModel]{
 }
 
 var BusinessesModifiedByIdColumn = TableColumn[*entities.BusinessesModel]{
-	DisplayName: "Modified By Id",
+	DisplayName: "Modified By",
 	Path:        "modified_by_id",
-	Type:        AppColTypeIdentifier{},
+	Expansion: &Expansion{
+		Path:   "modified_by",
+		Select: "display_name",
+	},
+	Type: AppColTypeLookup{
+		TableName: "users",
+	},
 	BuildInput: func(r *entities.BusinessesModel, b UiInputControlBuilder) templ.Component {
-		v := r.ModifiedById
-		s := v.String()
-		return b.IdentifierInput(&s)
+		intermediateVal1 := r.ModifiedBy
+		if intermediateVal1 == nil {
+			return b.StringInput(nil)
+		}
+
+		v := intermediateVal1.DisplayName
+		return b.StringInput(&v)
 	},
 	BuildTableCell: func(r *entities.BusinessesModel, b UiTableCellBuilder) templ.Component {
-		v := r.ModifiedById
-		s := v.String()
-		return b.IdentifierCell(&s)
+		intermediateVal1 := r.ModifiedBy
+		if intermediateVal1 == nil {
+			return b.StringCell(nil)
+		}
+
+		v := intermediateVal1.DisplayName
+		return b.StringCell(&v)
 	},
 }
 

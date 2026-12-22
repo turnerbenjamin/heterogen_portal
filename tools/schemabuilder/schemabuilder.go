@@ -189,26 +189,25 @@ type RelationshipData struct {
 
 type PublicViewIdentifiers struct {
 	Struct       string
-	MetadataVar  string
 	SingletonVar string
 }
 
-type ProtectedViewIdentifiers struct {
+type PermissionAwareViewIdentifiers struct {
 	Struct      string
-	MetadataVar string
 	Constructor string
 }
 
 type View struct {
-	Name               string
-	FullyQualifiedName string
-	Columns            []string
-	ColumnMap          map[string]struct{}
+	Name                  string
+	MetadataVarIdentifier string
+	FullyQualifiedName    string
+	Columns               []string
+	ColumnMap             map[string]struct{}
 }
 
 type ViewsIdentifiers struct {
 	Public    *PublicViewIdentifiers
-	Protected *ProtectedViewIdentifiers
+	PermissionAware *PermissionAwareViewIdentifiers
 }
 
 type Views struct {
@@ -826,10 +825,11 @@ func buildViews(
 		pascalTableName := writer.SnakeToPascal(tableData.Name)
 
 		v := View{
-			Name:               rawView.Name,
-			FullyQualifiedName: fmt.Sprintf("%s.%s", rawView.Schema, rawView.Name),
-			Columns:            rawView.Columns,
-			ColumnMap:          map[string]struct{}{},
+			Name:                  rawView.Name,
+			MetadataVarIdentifier: fmt.Sprintf("%sMetadata", writer.SnakeToPascal(rawView.Name)),
+			FullyQualifiedName:    fmt.Sprintf("%s.%s", rawView.Schema, rawView.Name),
+			Columns:               rawView.Columns,
+			ColumnMap:             map[string]struct{}{},
 		}
 
 		for _, col := range v.Columns {
@@ -841,15 +841,17 @@ func buildViews(
 			o.Identifiers.Public = &PublicViewIdentifiers{
 				Struct:       fmt.Sprintf("%sViewPublic", pascalTableName),
 				SingletonVar: fmt.Sprintf("%sViewPublicSingleton", pascalTableName),
-				MetadataVar:  fmt.Sprintf("%sViewPublicMetadata", pascalTableName),
+			}
+			o.Identifiers.PermissionAware = &PermissionAwareViewIdentifiers{
+				Struct:      fmt.Sprintf("%sPermissionAwareView", pascalTableName),
+				Constructor: fmt.Sprintf("New%sPermissionAwareView", pascalTableName),
 			}
 			o.Public = &v
 
 		case expectedProtectedViewName:
-			o.Identifiers.Protected = &ProtectedViewIdentifiers{
+			o.Identifiers.PermissionAware = &PermissionAwareViewIdentifiers{
 				Struct:      fmt.Sprintf("%sPermissionAwareView", pascalTableName),
 				Constructor: fmt.Sprintf("New%sPermissionAwareView", pascalTableName),
-				MetadataVar: fmt.Sprintf("%sViewProtectedMetadata", pascalTableName),
 			}
 
 			o.Protected = &v
@@ -1126,8 +1128,15 @@ func parseUniqueIdentifierType(
 	relationships RelationshipData,
 	columnData *schemarepo.ColumnSchemaData,
 ) (*TypeData, error) {
+	var relationship *Relationship
+	for _, r := range relationships.ManyToOneRelationships {
+		if r.ColumnName == columnData.Name {
+			relationship = r
+			break
+		}
+	}
 
-	if relationship, exists := relationships.Map[columnData.Name]; exists {
+	if relationship != nil {
 		return &TypeData{
 			DbType:                   MsqlTypeUniqueIdentifier,
 			GoTypeIdentifier:         GoColTypeId,

@@ -36,7 +36,7 @@ func (v *MiscPermissionsViewPublic) TypedSliceFromJSON(
 }
 
 func (v *MiscPermissionsViewPublic) GetMetadata() querymodel.TableMetadata {
-	return MiscPermissionsViewPublicMetadata
+	return MiscPermissionsMetadata
 }
 
 func (v *MiscPermissionsViewPublic) GetRelationship(
@@ -64,7 +64,7 @@ func (v *MiscPermissionsViewPublic) GetRelationship(
 	return querymodel.RelationshipMetadata{}, false
 }
 
-var MiscPermissionsViewPublicMetadata = querymodel.TableMetadata{
+var MiscPermissionsMetadata = querymodel.TableMetadata{
 	Name:   "misc_permissions",
 	Source: "hg_api.misc_permissions",
 	PrimaryKeyColumns: []querymodel.ColumnMetadata{

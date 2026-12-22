@@ -36,7 +36,7 @@ func (v *UsersViewPublic) TypedSliceFromJSON(
 }
 
 func (v *UsersViewPublic) GetMetadata() querymodel.TableMetadata {
-	return UsersViewPublicMetadata
+	return UsersMetadata
 }
 
 func (v *UsersViewPublic) GetRelationship(
@@ -217,7 +217,7 @@ func (v *UsersViewPublic) GetRelationship(
 	return querymodel.RelationshipMetadata{}, false
 }
 
-var UsersViewPublicMetadata = querymodel.TableMetadata{
+var UsersMetadata = querymodel.TableMetadata{
 	Name:   "users",
 	Source: "hg_api.users",
 	PrimaryKeyColumns: []querymodel.ColumnMetadata{
@@ -249,6 +249,59 @@ var UsersViewPublicMetadata = querymodel.TableMetadata{
 		},
 		"modified_by_id": {
 			Name: "modified_by_id",
+			Type: querymodel.DbTypeString,
+		},
+	},
+}
+
+var UsersProtectedMetadata = querymodel.TableMetadata{
+	Name:   "users",
+	Source: "hg_api.users_protected",
+	PrimaryKeyColumns: []querymodel.ColumnMetadata{
+		{
+			Name: "id",
+			Type: querymodel.DbTypeString,
+		},
+	},
+	Columns: map[string]querymodel.ColumnMetadata{
+		"created_at": {
+			Name: "created_at",
+			Type: querymodel.DbTypeDate,
+		},
+		"created_by_id": {
+			Name: "created_by_id",
+			Type: querymodel.DbTypeString,
+		},
+		"display_name": {
+			Name: "display_name",
+			Type: querymodel.DbTypeString,
+		},
+		"email_address": {
+			Name: "email_address",
+			Type: querymodel.DbTypeString,
+		},
+		"family_name": {
+			Name: "family_name",
+			Type: querymodel.DbTypeString,
+		},
+		"given_name": {
+			Name: "given_name",
+			Type: querymodel.DbTypeString,
+		},
+		"id": {
+			Name: "id",
+			Type: querymodel.DbTypeString,
+		},
+		"modified_at": {
+			Name: "modified_at",
+			Type: querymodel.DbTypeDate,
+		},
+		"modified_by_id": {
+			Name: "modified_by_id",
+			Type: querymodel.DbTypeString,
+		},
+		"oid": {
+			Name: "oid",
 			Type: querymodel.DbTypeString,
 		},
 	},

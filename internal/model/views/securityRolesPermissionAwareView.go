@@ -9,66 +9,62 @@ import (
 	"github.com/turnerbenjamin/querystack/querymodel"
 )
 
-type BusinessesPermissionAwareView struct {
+type SecurityRolesPermissionAwareView struct {
 	rootResource  entities.ResourceType
 	rootScope     entities.ResourcePermissionScope
 	permissions   *entities.PermissionCollection
 	resourceStore map[string]querymodel.Resource
 }
 
-func NewBusinessesPermissionAwareView(
+func NewSecurityRolesPermissionAwareView(
 	rootScope entities.ResourcePermissionScope,
 	permissions *entities.PermissionCollection,
-) (*BusinessesPermissionAwareView, error) {
-	if !permissions.Has(
-		entities.ResourceTypeBusinesses,
+) (*SecurityRolesPermissionAwareView, error) {
+	if rootScope != entities.ResourcePermissionScopeNil && !permissions.Has(
+		entities.ResourceTypeSecurityRoles,
 		entities.ResourcePermissionVerbRead,
 		rootScope,
 	) {
 		return nil, fmt.Errorf("unable to build view: expected permisions to permission matching the root scope for the root entity")
 	}
 
-	return &BusinessesPermissionAwareView{
-		rootResource:  entities.ResourceTypeBusinesses,
+	return &SecurityRolesPermissionAwareView{
+		rootResource:  entities.ResourceTypeSecurityRoles,
 		rootScope:     rootScope,
 		permissions:   permissions,
 		resourceStore: make(map[string]querymodel.Resource),
 	}, nil
 }
 
-func (v *BusinessesPermissionAwareView) InitProjection() querymodel.Projection {
-	return entities.InitBusinessesProjection()
+func (v *SecurityRolesPermissionAwareView) InitProjection() querymodel.Projection {
+	return entities.InitSecurityRolesProjection()
 }
 
-func (v *BusinessesPermissionAwareView) SliceFromJSON(
+func (v *SecurityRolesPermissionAwareView) SliceFromJSON(
 	jsonData []byte,
 	projectionNode *querymodel.ProjectionNode,
 ) ([]querymodel.TableModel, error) {
-	return entities.BusinessesSliceFromJson(
+	return entities.SecurityRolesSliceFromJson(
 		jsonData,
 		projectionNode,
 	)
 }
 
-func (v *BusinessesPermissionAwareView) TypedSliceFromJSON(
+func (v *SecurityRolesPermissionAwareView) TypedSliceFromJSON(
 	jsonData []byte,
 	projectionNode *querymodel.ProjectionNode,
-) ([]*entities.BusinessesModel, error) {
-	return entities.TypedBusinessesSliceFromJson(
+) ([]*entities.SecurityRolesModel, error) {
+	return entities.TypedSecurityRolesSliceFromJson(
 		jsonData,
 		projectionNode,
 	)
 }
 
-func (v *BusinessesPermissionAwareView) GetMetadata() querymodel.TableMetadata {
-	if v.rootScope == entities.ResourcePermissionScopeNil {
-		return BusinessesViewPublicMetadata
-	} else {
-		return BusinessesViewProtectedMetadata
-	}
+func (v *SecurityRolesPermissionAwareView) GetMetadata() querymodel.TableMetadata {
+	return SecurityRolesMetadata
 }
 
-func (v *BusinessesPermissionAwareView) GetRelationship(
+func (v *SecurityRolesPermissionAwareView) GetRelationship(
 	relationshipName string,
 ) (querymodel.RelationshipMetadata, bool) {
 	switch relationshipName {
@@ -85,7 +81,7 @@ func (v *BusinessesPermissionAwareView) GetRelationship(
 		}
 
 		return querymodel.RelationshipMetadata{
-			Id:                  "businesses_created_by_id_users_id",
+			Id:                  "security_roles_created_by_id_users_id",
 			Type:                "N:1",
 			ColumnName:          "created_by_id",
 			ExpansionColumnName: "created_by",
@@ -100,11 +96,11 @@ func (v *BusinessesPermissionAwareView) GetRelationship(
 			},
 		}, true
 
-	case "farm_fields_businesses_business_id":
-		doesInheritAgency := true
+	case "misc_permission_grants_security_roles_security_role_id":
+		doesInheritAgency := false
 		toResource, exists := v.GetRelatedResource(
-			"farm_fields_businesses_business_id",
-			entities.ResourceTypeFarmFields,
+			"misc_permission_grants_security_roles_security_role_id",
+			entities.ResourceTypeMiscPermissionGrants,
 			doesInheritAgency,
 		)
 		if !exists {
@@ -112,17 +108,44 @@ func (v *BusinessesPermissionAwareView) GetRelationship(
 		}
 
 		return querymodel.RelationshipMetadata{
-			Id:                  "farm_fields_business_id_businesses_id",
+			Id:                  "misc_permission_grants_security_role_id_security_roles_id",
 			Type:                "1:N",
 			ColumnName:          "id",
-			ExpansionColumnName: "farm_fields_businesses_business_id",
+			ExpansionColumnName: "misc_permission_grants_security_roles_security_role_id",
 			To:                  toResource,
 			FromColumn: querymodel.ColumnMetadata{
 				Name: "id",
 				Type: querymodel.DbTypeString,
 			},
 			ToColumn: querymodel.ColumnMetadata{
-				Name: "business_id",
+				Name: "security_role_id",
+				Type: querymodel.DbTypeString,
+			},
+		}, true
+
+	case "resource_permission_grants_security_roles_security_role_id":
+		doesInheritAgency := false
+		toResource, exists := v.GetRelatedResource(
+			"resource_permission_grants_security_roles_security_role_id",
+			entities.ResourceTypeResourcePermissionGrants,
+			doesInheritAgency,
+		)
+		if !exists {
+			return querymodel.RelationshipMetadata{}, false
+		}
+
+		return querymodel.RelationshipMetadata{
+			Id:                  "resource_permission_grants_security_role_id_security_roles_id",
+			Type:                "1:N",
+			ColumnName:          "id",
+			ExpansionColumnName: "resource_permission_grants_security_roles_security_role_id",
+			To:                  toResource,
+			FromColumn: querymodel.ColumnMetadata{
+				Name: "id",
+				Type: querymodel.DbTypeString,
+			},
+			ToColumn: querymodel.ColumnMetadata{
+				Name: "security_role_id",
 				Type: querymodel.DbTypeString,
 			},
 		}, true
@@ -139,7 +162,7 @@ func (v *BusinessesPermissionAwareView) GetRelationship(
 		}
 
 		return querymodel.RelationshipMetadata{
-			Id:                  "businesses_modified_by_id_users_id",
+			Id:                  "security_roles_modified_by_id_users_id",
 			Type:                "N:1",
 			ColumnName:          "modified_by_id",
 			ExpansionColumnName: "modified_by",
@@ -157,7 +180,7 @@ func (v *BusinessesPermissionAwareView) GetRelationship(
 	return querymodel.RelationshipMetadata{}, false
 }
 
-func (v *BusinessesPermissionAwareView) GetRelatedResource(
+func (v *SecurityRolesPermissionAwareView) GetRelatedResource(
 	key string,
 	resourceType entities.ResourceType,
 	doesInheritAgency bool,
@@ -180,7 +203,7 @@ func (v *BusinessesPermissionAwareView) GetRelatedResource(
 			scope = entities.ResourcePermissionScopeGlobal
 		}
 
-		r, err := NewBusinessesPermissionAwareView(
+		r, err := NewUsersPermissionAwareView(
 			scope,
 			v.permissions,
 		)
@@ -191,10 +214,24 @@ func (v *BusinessesPermissionAwareView) GetRelatedResource(
 		v.resourceStore[key] = r
 		return r, true
 
-	// FIELD VIEWS
-	case entities.ResourceTypeFarmFields:
+	// SECURITY ROLE MISC PERMISSION VIEWS
+	case entities.ResourceTypeMiscPermissionGrants:
 		scope := entities.ResourcePermissionScopeNil
-		r, err := NewBusinessesPermissionAwareView(
+		r, err := NewMiscPermissionGrantsPermissionAwareView(
+			scope,
+			v.permissions,
+		)
+		if err != nil {
+			return nil, false
+		}
+
+		v.resourceStore[key] = r
+		return r, true
+
+	// SECURITY ROLE PERMISSION VIEWS
+	case entities.ResourceTypeResourcePermissionGrants:
+		scope := entities.ResourcePermissionScopeNil
+		r, err := NewResourcePermissionGrantsPermissionAwareView(
 			scope,
 			v.permissions,
 		)
@@ -207,101 +244,4 @@ func (v *BusinessesPermissionAwareView) GetRelatedResource(
 
 	}
 	return nil, false
-}
-
-var BusinessesViewProtectedMetadata = querymodel.TableMetadata{
-	Name:   "businesses",
-	Source: "hg_api.businesses_protected",
-	PrimaryKeyColumns: []querymodel.ColumnMetadata{
-		{
-			Name: "id",
-			Type: querymodel.DbTypeString,
-		},
-	},
-	Columns: map[string]querymodel.ColumnMetadata{
-		"address_line_1": {
-			Name: "address_line_1",
-			Type: querymodel.DbTypeString,
-		},
-		"address_line_2": {
-			Name: "address_line_2",
-			Type: querymodel.DbTypeString,
-		},
-		"business_type": {
-			Name: "business_type",
-			Type: querymodel.DbTypeEnum,
-		},
-		"contact_number": {
-			Name: "contact_number",
-			Type: querymodel.DbTypeString,
-		},
-		"country": {
-			Name: "country",
-			Type: querymodel.DbTypeString,
-		},
-		"county": {
-			Name: "county",
-			Type: querymodel.DbTypeString,
-		},
-		"cph_number": {
-			Name: "cph_number",
-			Type: querymodel.DbTypeString,
-		},
-		"created_at": {
-			Name: "created_at",
-			Type: querymodel.DbTypeDate,
-		},
-		"created_by_id": {
-			Name: "created_by_id",
-			Type: querymodel.DbTypeString,
-		},
-		"description": {
-			Name: "description",
-			Type: querymodel.DbTypeString,
-		},
-		"email_address": {
-			Name: "email_address",
-			Type: querymodel.DbTypeString,
-		},
-		"id": {
-			Name: "id",
-			Type: querymodel.DbTypeString,
-		},
-		"location": {
-			Name: "location",
-			Type: querymodel.DbTypePoint,
-		},
-		"logo_url": {
-			Name: "logo_url",
-			Type: querymodel.DbTypeString,
-		},
-		"modified_at": {
-			Name: "modified_at",
-			Type: querymodel.DbTypeDate,
-		},
-		"modified_by_id": {
-			Name: "modified_by_id",
-			Type: querymodel.DbTypeString,
-		},
-		"postcode": {
-			Name: "postcode",
-			Type: querymodel.DbTypeString,
-		},
-		"reference": {
-			Name: "reference",
-			Type: querymodel.DbTypeString,
-		},
-		"town": {
-			Name: "town",
-			Type: querymodel.DbTypeString,
-		},
-		"trading_name": {
-			Name: "trading_name",
-			Type: querymodel.DbTypeString,
-		},
-		"website_url": {
-			Name: "website_url",
-			Type: querymodel.DbTypeString,
-		},
-	},
 }

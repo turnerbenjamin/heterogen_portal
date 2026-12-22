@@ -36,7 +36,7 @@ func (v *BusinessesViewPublic) TypedSliceFromJSON(
 }
 
 func (v *BusinessesViewPublic) GetMetadata() querymodel.TableMetadata {
-	return BusinessesViewPublicMetadata
+	return BusinessesMetadata
 }
 
 func (v *BusinessesViewPublic) GetRelationship(
@@ -98,7 +98,7 @@ func (v *BusinessesViewPublic) GetRelationship(
 	return querymodel.RelationshipMetadata{}, false
 }
 
-var BusinessesViewPublicMetadata = querymodel.TableMetadata{
+var BusinessesMetadata = querymodel.TableMetadata{
 	Name:   "businesses",
 	Source: "hg_api.businesses",
 	PrimaryKeyColumns: []querymodel.ColumnMetadata{
@@ -142,6 +142,103 @@ var BusinessesViewPublicMetadata = querymodel.TableMetadata{
 		},
 		"description": {
 			Name: "description",
+			Type: querymodel.DbTypeString,
+		},
+		"id": {
+			Name: "id",
+			Type: querymodel.DbTypeString,
+		},
+		"location": {
+			Name: "location",
+			Type: querymodel.DbTypePoint,
+		},
+		"logo_url": {
+			Name: "logo_url",
+			Type: querymodel.DbTypeString,
+		},
+		"modified_at": {
+			Name: "modified_at",
+			Type: querymodel.DbTypeDate,
+		},
+		"modified_by_id": {
+			Name: "modified_by_id",
+			Type: querymodel.DbTypeString,
+		},
+		"postcode": {
+			Name: "postcode",
+			Type: querymodel.DbTypeString,
+		},
+		"reference": {
+			Name: "reference",
+			Type: querymodel.DbTypeString,
+		},
+		"town": {
+			Name: "town",
+			Type: querymodel.DbTypeString,
+		},
+		"trading_name": {
+			Name: "trading_name",
+			Type: querymodel.DbTypeString,
+		},
+		"website_url": {
+			Name: "website_url",
+			Type: querymodel.DbTypeString,
+		},
+	},
+}
+
+var BusinessesProtectedMetadata = querymodel.TableMetadata{
+	Name:   "businesses",
+	Source: "hg_api.businesses_protected",
+	PrimaryKeyColumns: []querymodel.ColumnMetadata{
+		{
+			Name: "id",
+			Type: querymodel.DbTypeString,
+		},
+	},
+	Columns: map[string]querymodel.ColumnMetadata{
+		"address_line_1": {
+			Name: "address_line_1",
+			Type: querymodel.DbTypeString,
+		},
+		"address_line_2": {
+			Name: "address_line_2",
+			Type: querymodel.DbTypeString,
+		},
+		"business_type": {
+			Name: "business_type",
+			Type: querymodel.DbTypeEnum,
+		},
+		"contact_number": {
+			Name: "contact_number",
+			Type: querymodel.DbTypeString,
+		},
+		"country": {
+			Name: "country",
+			Type: querymodel.DbTypeString,
+		},
+		"county": {
+			Name: "county",
+			Type: querymodel.DbTypeString,
+		},
+		"cph_number": {
+			Name: "cph_number",
+			Type: querymodel.DbTypeString,
+		},
+		"created_at": {
+			Name: "created_at",
+			Type: querymodel.DbTypeDate,
+		},
+		"created_by_id": {
+			Name: "created_by_id",
+			Type: querymodel.DbTypeString,
+		},
+		"description": {
+			Name: "description",
+			Type: querymodel.DbTypeString,
+		},
+		"email_address": {
+			Name: "email_address",
 			Type: querymodel.DbTypeString,
 		},
 		"id": {

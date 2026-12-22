@@ -7,46 +7,46 @@ import (
 	"github.com/turnerbenjamin/querystack/querymodel"
 )
 
-type ResourcePermissionGrantsViewPublic struct{}
+type MiscPermissionGrantsViewPublic struct{}
 
-var ResourcePermissionGrantsViewPublicSingleton = &ResourcePermissionGrantsViewPublic{}
+var MiscPermissionGrantsViewPublicSingleton = &MiscPermissionGrantsViewPublic{}
 
-func (v *ResourcePermissionGrantsViewPublic) InitProjection() querymodel.Projection {
-	return entities.InitResourcePermissionGrantsProjection()
+func (v *MiscPermissionGrantsViewPublic) InitProjection() querymodel.Projection {
+	return entities.InitMiscPermissionGrantsProjection()
 }
 
-func (v *ResourcePermissionGrantsViewPublic) SliceFromJSON(
+func (v *MiscPermissionGrantsViewPublic) SliceFromJSON(
 	jsonData []byte,
 	projectionNode *querymodel.ProjectionNode,
 ) ([]querymodel.TableModel, error) {
-	return entities.ResourcePermissionGrantsSliceFromJson(
+	return entities.MiscPermissionGrantsSliceFromJson(
 		jsonData,
 		projectionNode,
 	)
 }
 
-func (v *ResourcePermissionGrantsViewPublic) TypedSliceFromJSON(
+func (v *MiscPermissionGrantsViewPublic) TypedSliceFromJSON(
 	jsonData []byte,
 	projectionNode *querymodel.ProjectionNode,
-) ([]*entities.ResourcePermissionGrantsModel, error) {
-	return entities.TypedResourcePermissionGrantsSliceFromJson(
+) ([]*entities.MiscPermissionGrantsModel, error) {
+	return entities.TypedMiscPermissionGrantsSliceFromJson(
 		jsonData,
 		projectionNode,
 	)
 }
 
-func (v *ResourcePermissionGrantsViewPublic) GetMetadata() querymodel.TableMetadata {
-	return ResourcePermissionGrantsViewPublicMetadata
+func (v *MiscPermissionGrantsViewPublic) GetMetadata() querymodel.TableMetadata {
+	return MiscPermissionGrantsMetadata
 }
 
-func (v *ResourcePermissionGrantsViewPublic) GetRelationship(
+func (v *MiscPermissionGrantsViewPublic) GetRelationship(
 	relationshipName string,
 ) (querymodel.RelationshipMetadata, bool) {
 	switch relationshipName {
 
 	case "granted_by":
 		return querymodel.RelationshipMetadata{
-			Id:                  "resource_permission_grants_granted_by_id_users_id",
+			Id:                  "misc_permission_grants_granted_by_id_users_id",
 			Type:                "N:1",
 			ColumnName:          "granted_by_id",
 			ExpansionColumnName: "granted_by",
@@ -61,15 +61,15 @@ func (v *ResourcePermissionGrantsViewPublic) GetRelationship(
 			},
 		}, true
 
-	case "resource_permission":
+	case "misc_permission":
 		return querymodel.RelationshipMetadata{
-			Id:                  "resource_permission_grants_resource_permission_id_resource_permissions_id",
+			Id:                  "misc_permission_grants_misc_permission_id_misc_permissions_id",
 			Type:                "N:1",
-			ColumnName:          "resource_permission_id",
-			ExpansionColumnName: "resource_permission",
-			To:                  ResourcePermissionsViewPublicSingleton,
+			ColumnName:          "misc_permission_id",
+			ExpansionColumnName: "misc_permission",
+			To:                  MiscPermissionsViewPublicSingleton,
 			FromColumn: querymodel.ColumnMetadata{
-				Name: "resource_permission_id",
+				Name: "misc_permission_id",
 				Type: querymodel.DbTypeString,
 			},
 			ToColumn: querymodel.ColumnMetadata{
@@ -80,7 +80,7 @@ func (v *ResourcePermissionGrantsViewPublic) GetRelationship(
 
 	case "security_role":
 		return querymodel.RelationshipMetadata{
-			Id:                  "resource_permission_grants_security_role_id_security_roles_id",
+			Id:                  "misc_permission_grants_security_role_id_security_roles_id",
 			Type:                "N:1",
 			ColumnName:          "security_role_id",
 			ExpansionColumnName: "security_role",
@@ -98,16 +98,16 @@ func (v *ResourcePermissionGrantsViewPublic) GetRelationship(
 	return querymodel.RelationshipMetadata{}, false
 }
 
-var ResourcePermissionGrantsViewPublicMetadata = querymodel.TableMetadata{
-	Name:   "resource_permission_grants",
-	Source: "hg_api.resource_permission_grants",
+var MiscPermissionGrantsMetadata = querymodel.TableMetadata{
+	Name:   "misc_permission_grants",
+	Source: "hg_api.misc_permission_grants",
 	PrimaryKeyColumns: []querymodel.ColumnMetadata{
 		{
 			Name: "security_role_id",
 			Type: querymodel.DbTypeString,
 		},
 		{
-			Name: "resource_permission_id",
+			Name: "misc_permission_id",
 			Type: querymodel.DbTypeString,
 		},
 	},
@@ -120,8 +120,8 @@ var ResourcePermissionGrantsViewPublicMetadata = querymodel.TableMetadata{
 			Name: "granted_by_id",
 			Type: querymodel.DbTypeString,
 		},
-		"resource_permission_id": {
-			Name: "resource_permission_id",
+		"misc_permission_id": {
+			Name: "misc_permission_id",
 			Type: querymodel.DbTypeString,
 		},
 		"security_role_id": {

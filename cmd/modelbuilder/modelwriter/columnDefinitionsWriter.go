@@ -593,7 +593,7 @@ func generateBuilderFunc(
 	switch c := column.TypeData.AppType.(type) {
 	case schemabuilder.AppColTypeLookup:
 		traversalSteps = append(traversalSteps, c.Relationship)
-		column = c.Relationship.RelatedColumn
+		column = c.Relationship.RelatedTable.PrimaryColumn
 	}
 
 	fwtr := writer.New()
@@ -885,9 +885,11 @@ func writeCallTableCellBuilder(
 
 func buildExpansionStatement(pathComponents []string, column *schemabuilder.Column) *Expansion {
 	segments := slices.Clone(pathComponents)
+
 	switch c := column.TypeData.AppType.(type) {
 	case schemabuilder.AppColTypeLookup:
-		segments = append(segments, c.Relationship.RelatedColumnName)
+		segments[len(segments)-1] = c.Relationship.ExpansionColumn.Name
+		segments = append(segments, c.Relationship.RelatedTable.PrimaryColumn.Name)
 	}
 
 	if len(segments) == 1 {

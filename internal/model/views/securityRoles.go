@@ -36,7 +36,7 @@ func (v *SecurityRolesViewPublic) TypedSliceFromJSON(
 }
 
 func (v *SecurityRolesViewPublic) GetMetadata() querymodel.TableMetadata {
-	return SecurityRolesViewPublicMetadata
+	return SecurityRolesMetadata
 }
 
 func (v *SecurityRolesViewPublic) GetRelationship(
@@ -115,7 +115,7 @@ func (v *SecurityRolesViewPublic) GetRelationship(
 	return querymodel.RelationshipMetadata{}, false
 }
 
-var SecurityRolesViewPublicMetadata = querymodel.TableMetadata{
+var SecurityRolesMetadata = querymodel.TableMetadata{
 	Name:   "security_roles",
 	Source: "hg_api.security_roles",
 	PrimaryKeyColumns: []querymodel.ColumnMetadata{

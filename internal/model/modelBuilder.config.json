@@ -18,8 +18,7 @@
       "table-name": "businesses",
       "rootPermission": "global",
       "version": 1,
-      "exclude-from-grid": ["id", "location", "logo_url", "website_url"],
-      "related-columns": ["created_by_id/given_name"]
+      "exclude-from-grid": ["id", "location", "logo_url", "website_url"]
     }
   }
 }

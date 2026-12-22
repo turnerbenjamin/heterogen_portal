@@ -20,7 +20,7 @@ func NewUsersPermissionAwareView(
 	rootScope entities.ResourcePermissionScope,
 	permissions *entities.PermissionCollection,
 ) (*UsersPermissionAwareView, error) {
-	if !permissions.Has(
+	if rootScope != entities.ResourcePermissionScopeNil && !permissions.Has(
 		entities.ResourceTypeUsers,
 		entities.ResourcePermissionVerbRead,
 		rootScope,
@@ -61,11 +61,11 @@ func (v *UsersPermissionAwareView) TypedSliceFromJSON(
 }
 
 func (v *UsersPermissionAwareView) GetMetadata() querymodel.TableMetadata {
-	if v.rootScope == entities.ResourcePermissionScopeNil {
-		return UsersViewPublicMetadata
-	} else {
-		return UsersViewProtectedMetadata
+	if v.rootScope != entities.ResourcePermissionScopeNil {
+		return UsersProtectedMetadata
 	}
+
+	return UsersMetadata
 }
 
 func (v *UsersPermissionAwareView) GetRelationship(
@@ -383,7 +383,7 @@ func (v *UsersPermissionAwareView) GetRelatedResource(
 	// FIELD VIEWS
 	case entities.ResourceTypeFarmFields:
 		scope := entities.ResourcePermissionScopeNil
-		r, err := NewUsersPermissionAwareView(
+		r, err := NewFarmFieldsPermissionAwareView(
 			scope,
 			v.permissions,
 		)
@@ -401,7 +401,7 @@ func (v *UsersPermissionAwareView) GetRelatedResource(
 			scope = entities.ResourcePermissionScopeGlobal
 		}
 
-		r, err := NewUsersPermissionAwareView(
+		r, err := NewBusinessesPermissionAwareView(
 			scope,
 			v.permissions,
 		)
@@ -415,7 +415,7 @@ func (v *UsersPermissionAwareView) GetRelatedResource(
 	// SECURITY ROLE MISC PERMISSION VIEWS
 	case entities.ResourceTypeMiscPermissionGrants:
 		scope := entities.ResourcePermissionScopeNil
-		r, err := NewUsersPermissionAwareView(
+		r, err := NewMiscPermissionGrantsPermissionAwareView(
 			scope,
 			v.permissions,
 		)
@@ -429,7 +429,7 @@ func (v *UsersPermissionAwareView) GetRelatedResource(
 	// SECURITY ROLE PERMISSION VIEWS
 	case entities.ResourceTypeResourcePermissionGrants:
 		scope := entities.ResourcePermissionScopeNil
-		r, err := NewUsersPermissionAwareView(
+		r, err := NewResourcePermissionGrantsPermissionAwareView(
 			scope,
 			v.permissions,
 		)
@@ -443,7 +443,7 @@ func (v *UsersPermissionAwareView) GetRelatedResource(
 	// SECURITY ROLE VIEWS
 	case entities.ResourceTypeSecurityRoles:
 		scope := entities.ResourcePermissionScopeNil
-		r, err := NewUsersPermissionAwareView(
+		r, err := NewSecurityRolesPermissionAwareView(
 			scope,
 			v.permissions,
 		)
@@ -456,57 +456,4 @@ func (v *UsersPermissionAwareView) GetRelatedResource(
 
 	}
 	return nil, false
-}
-
-var UsersViewProtectedMetadata = querymodel.TableMetadata{
-	Name:   "users",
-	Source: "hg_api.users_protected",
-	PrimaryKeyColumns: []querymodel.ColumnMetadata{
-		{
-			Name: "id",
-			Type: querymodel.DbTypeString,
-		},
-	},
-	Columns: map[string]querymodel.ColumnMetadata{
-		"created_at": {
-			Name: "created_at",
-			Type: querymodel.DbTypeDate,
-		},
-		"created_by_id": {
-			Name: "created_by_id",
-			Type: querymodel.DbTypeString,
-		},
-		"display_name": {
-			Name: "display_name",
-			Type: querymodel.DbTypeString,
-		},
-		"email_address": {
-			Name: "email_address",
-			Type: querymodel.DbTypeString,
-		},
-		"family_name": {
-			Name: "family_name",
-			Type: querymodel.DbTypeString,
-		},
-		"given_name": {
-			Name: "given_name",
-			Type: querymodel.DbTypeString,
-		},
-		"id": {
-			Name: "id",
-			Type: querymodel.DbTypeString,
-		},
-		"modified_at": {
-			Name: "modified_at",
-			Type: querymodel.DbTypeDate,
-		},
-		"modified_by_id": {
-			Name: "modified_by_id",
-			Type: querymodel.DbTypeString,
-		},
-		"oid": {
-			Name: "oid",
-			Type: querymodel.DbTypeString,
-		},
-	},
 }

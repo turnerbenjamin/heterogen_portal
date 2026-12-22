@@ -36,7 +36,7 @@ func (v *ResourcesViewPublic) TypedSliceFromJSON(
 }
 
 func (v *ResourcesViewPublic) GetMetadata() querymodel.TableMetadata {
-	return ResourcesViewPublicMetadata
+	return ResourcesMetadata
 }
 
 func (v *ResourcesViewPublic) GetRelationship(
@@ -64,7 +64,7 @@ func (v *ResourcesViewPublic) GetRelationship(
 	return querymodel.RelationshipMetadata{}, false
 }
 
-var ResourcesViewPublicMetadata = querymodel.TableMetadata{
+var ResourcesMetadata = querymodel.TableMetadata{
 	Name:   "resources",
 	Source: "hg_api.resources",
 	PrimaryKeyColumns: []querymodel.ColumnMetadata{
