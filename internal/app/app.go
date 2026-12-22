@@ -222,6 +222,9 @@ func initHandlers(
 		templateStore,
 		services.securityRolesService,
 	)
+	if err != nil {
+		return nil, err
+	}
 
 	return &appHandlers{
 		authHandler: handlers.NewAuthHandler(
