@@ -106,7 +106,7 @@ func App(
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<div id=\"app\"><aside id=\"title-bar\">Title</aside><nav id=\"nav-bar\"><ul><li class=\"hx-anchor\" hx-get=\"/users\" hx-swap=\"innerHTML\" hx-target=\"#page-content\" hx-push-url=\"true\" hx-indicator=\"main\">Users</li><li class=\"hx-anchor\" hx-get=\"/businesses\" hx-swap=\"innerHTML\" hx-target=\"#page-content\" hx-push-url=\"true\" hx-indicator=\"main\">Businesses</li></ul></nav><div id=\"page-content\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<div id=\"app\"><aside id=\"title-bar\">Title</aside><nav id=\"nav-bar\"><ul><li class=\"hx-anchor\" hx-get=\"/security-roles\" hx-swap=\"innerHTML\" hx-target=\"#page-content\" hx-push-url=\"true\" hx-indicator=\"main\">Security Roles</li><li class=\"hx-anchor\" hx-get=\"/users\" hx-swap=\"innerHTML\" hx-target=\"#page-content\" hx-push-url=\"true\" hx-indicator=\"main\">Users</li><li class=\"hx-anchor\" hx-get=\"/businesses\" hx-swap=\"innerHTML\" hx-target=\"#page-content\" hx-push-url=\"true\" hx-indicator=\"main\">Businesses</li></ul></nav><div id=\"page-content\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

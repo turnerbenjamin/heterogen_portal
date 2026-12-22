@@ -10,6 +10,7 @@ import (
 var UsersAdminView = GridConfig[*entities.UsersModel]{
 	DisplayName:       "User",
 	PluralDisplayName: "Users",
+
 	MainGridColumnsMap: map[string]columndefinitions.TableColumn[*entities.UsersModel]{
 		"created_at":     columndefinitions.UsersCreatedAtColumn,
 		"created_by_id":  columndefinitions.UsersCreatedByIdColumn,
@@ -20,5 +21,21 @@ var UsersAdminView = GridConfig[*entities.UsersModel]{
 		"modified_at":    columndefinitions.UsersModifiedAtColumn,
 		"modified_by_id": columndefinitions.UsersModifiedByIdColumn,
 	},
+
+	MainGridColumns: []columndefinitions.TableColumn[*entities.UsersModel]{
+		columndefinitions.UsersCreatedAtColumn,
+		columndefinitions.UsersCreatedByIdColumn,
+		columndefinitions.UsersDisplayNameColumn,
+		columndefinitions.UsersEmailAddressColumn,
+		columndefinitions.UsersFamilyNameColumn,
+		columndefinitions.UsersGivenNameColumn,
+		columndefinitions.UsersModifiedAtColumn,
+		columndefinitions.UsersModifiedByIdColumn,
+	},
+
 	EnumTypes: []columndefinitions.AppColTypeEnum{},
+
+	ResourcePermissions: []entities.ResourcePermission{
+		entities.ResourcePermissionUsersReadGlobal,
+	},
 }

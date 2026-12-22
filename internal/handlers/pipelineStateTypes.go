@@ -41,52 +41,29 @@ func (s *userState) SetUser(v *entities.UsersModel) {
 	s.user = v
 }
 
-type UsersTableState struct {
+type MainGridState[T querymodel.TableModel] struct {
 	User      *entities.UsersModel
-	TableData *tables.TableData[*entities.UsersModel]
+	TableData *tables.TableData[T]
 }
 
-func UsersTableStateInit() *UsersTableState {
-	return &UsersTableState{
-		TableData: &tables.TableData[*entities.UsersModel]{
-			GridConfig: gridconfig.UsersAdminView,
+func MainGridStateInit[T querymodel.TableModel](
+	gridConfig gridconfig.GridConfig[T],
+) *MainGridState[T] {
+	return &MainGridState[T]{
+		TableData: &tables.TableData[T]{
+			GridConfig: gridConfig,
 		},
 	}
 }
 
-func (s *UsersTableState) GetUser() *entities.UsersModel {
+func (s *MainGridState[T]) GetUser() *entities.UsersModel {
 	return s.User
 }
 
-func (s *UsersTableState) SetUser(v *entities.UsersModel) {
+func (s *MainGridState[T]) SetUser(v *entities.UsersModel) {
 	s.User = v
 }
 
-func (s *UsersTableState) GetTableData() *tables.TableData[*entities.UsersModel] {
-	return s.TableData
-}
-
-type BusinessesTableState struct {
-	User      *entities.UsersModel
-	TableData *tables.TableData[*entities.BusinessesModel]
-}
-
-func BusinessesTableStateInit() *BusinessesTableState {
-	return &BusinessesTableState{
-		TableData: &tables.TableData[*entities.BusinessesModel]{
-			GridConfig: gridconfig.BusinessesAdminView,
-		},
-	}
-}
-
-func (s *BusinessesTableState) GetUser() *entities.UsersModel {
-	return s.User
-}
-
-func (s *BusinessesTableState) SetUser(v *entities.UsersModel) {
-	s.User = v
-}
-
-func (s *BusinessesTableState) GetTableData() *tables.TableData[*entities.BusinessesModel] {
+func (s *MainGridState[T]) GetTableData() *tables.TableData[T] {
 	return s.TableData
 }

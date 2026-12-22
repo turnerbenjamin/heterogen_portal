@@ -7,18 +7,26 @@
   },
   "table-definitions": {
     "users-admin-view": {
-      "identifier": "UsersAdminView",
       "table-name": "users",
-      "rootPermission": "global",
-      "version": 1,
-      "exclude-from-grid": ["id", "oid"]
+      "exclude-from-grid": ["id", "oid"],
+      "view-type": "protected",
+      "permissions": {
+        "users": "global"
+      }
     },
     "businesses-admin-view": {
-      "identifier": "BusinessesAdminView",
       "table-name": "businesses",
-      "rootPermission": "global",
-      "version": 1,
-      "exclude-from-grid": ["id", "location", "logo_url", "website_url"]
+      "exclude-from-grid": ["id", "location", "logo_url", "website_url"],
+      "view-type": "protected",
+      "permissions": {
+        "businesses": "global"
+      }
+    },
+    "security-roles-admin-view": {
+      "table-name": "security_roles",
+      "exclude-from-grid": ["id"],
+      "view-type": "public",
+      "permissions": {}
     }
   }
 }

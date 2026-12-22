@@ -73,7 +73,7 @@ func WriteEntities(metadata *schemabuilder.Schema, path string) error {
 		raw := ew.wtr.String()
 		formatted, err := format.Source([]byte(raw))
 		if err != nil {
-			return err
+			return fmt.Errorf("unable to write entity: %v", err)
 		}
 
 		entityPath := fmt.Sprintf("%s/%s.go", entityDir, table.Name)
@@ -269,7 +269,7 @@ func marshalProperty(buf *bytes.Buffer, isFirst bool, columnName string, value a
 	raw := wtr.String()
 	formatted, err := format.Source([]byte(raw))
 	if err != nil {
-		return err
+		return fmt.Errorf("unable to write entity model common: %v", err)
 	}
 
 	fn := fmt.Sprintf("%s/entity_model_common.go", entityDir)

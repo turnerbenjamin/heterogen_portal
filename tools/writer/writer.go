@@ -38,7 +38,9 @@ func StrLit(str string) string {
 }
 
 func SnakeToPascal(s string) string {
-	parts := strings.Split(s, "_")
+	parts := strings.FieldsFunc(s, func(r rune) bool {
+		return r == '_' || r == '-'
+	})
 
 	for i, part := range parts {
 		if part == "" {
@@ -51,7 +53,9 @@ func SnakeToPascal(s string) string {
 }
 
 func SnakeToDisplay(s string) string {
-	parts := strings.Split(s, "_")
+	parts := strings.FieldsFunc(s, func(r rune) bool {
+		return r == '_' || r == '-'
+	})
 
 	for i, part := range parts {
 		if part == "" {
@@ -64,7 +68,9 @@ func SnakeToDisplay(s string) string {
 }
 
 func SnakeToCamel(s string) string {
-	parts := strings.Split(s, "_")
+	parts := strings.FieldsFunc(s, func(r rune) bool {
+		return r == '_' || r == '-'
+	})
 
 	for i, part := range parts {
 		if part == "" {

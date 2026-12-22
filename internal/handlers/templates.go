@@ -27,7 +27,7 @@ type TemplateStore interface {
 		pageConfig templates.PageConfig,
 	) error
 
-	ExecutePageUsers(
+	ExecutePageUsersMainGrid(
 		ctx context.Context,
 		w io.Writer,
 		pageConfig templates.PageConfig,
@@ -35,11 +35,19 @@ type TemplateStore interface {
 		resourceEndpoint string,
 	) error
 
-	ExecutePageBusinesses(
+	ExecutePageBusinessesMainGrid(
 		ctx context.Context,
 		w io.Writer,
 		pageConfig templates.PageConfig,
 		tableData *tables.TableData[*entities.BusinessesModel],
+		resourceEndpoint string,
+	) error
+
+	ExecutePageSecurityRolesMainGrid(
+		ctx context.Context,
+		w io.Writer,
+		pageConfig templates.PageConfig,
+		tableData *tables.TableData[*entities.SecurityRolesModel],
 		resourceEndpoint string,
 	) error
 

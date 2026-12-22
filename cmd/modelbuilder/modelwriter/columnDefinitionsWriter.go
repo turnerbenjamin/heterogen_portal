@@ -21,6 +21,7 @@ type Expansion struct {
 
 type columnDefinition struct {
 	Identifier         string
+	Name               string
 	ValuePath          string
 	FilterPath         string
 	Expansion          *Expansion
@@ -122,7 +123,7 @@ func writeColumnDefinitions(
 	raw := w.wtr.String()
 	formatted, err := format.Source([]byte(raw))
 	if err != nil {
-		log.Fatal(err)
+		log.Fatal(fmt.Errorf("unable to write column definitions: %v", err))
 	}
 
 	filePath := fmt.Sprintf(
@@ -379,7 +380,7 @@ type TableColumn[T querymodel.TableModel] struct{
 	raw := wtr.String()
 	formatted, err := format.Source([]byte(raw))
 	if err != nil {
-		log.Fatal(err)
+		log.Fatal(fmt.Errorf("unable to write column definition column: %v", err))
 	}
 
 	filePath := fmt.Sprintf("%s/columnDefinitionsCommon.go", columnDefinitionDir)
@@ -535,6 +536,7 @@ func buildColumnDef(
 	})
 
 	return &columnDefinition{
+		Name: columnName,
 		Identifier: fmt.Sprintf(
 			"%s%sColumn",
 			writer.SnakeToPascal(table.Name),
@@ -761,7 +763,7 @@ func writeCallInputBuilder(
 			return nil
 		}
 
-		w.Write("return %s.BoolInput(%s)", builderIdentifier, valueIdentifier)
+		w.Write("return %s.BoolInput(&%s)", builderIdentifier, valueIdentifier)
 		return nil
 
 	default:
@@ -873,7 +875,7 @@ func writeCallTableCellBuilder(
 			return nil
 		}
 
-		w.Write("return %s.BoolCell(%s)", builderIdentifier, valueIdentifier)
+		w.Write("return %s.BoolCell(&%s)", builderIdentifier, valueIdentifier)
 		return nil
 
 	default:
