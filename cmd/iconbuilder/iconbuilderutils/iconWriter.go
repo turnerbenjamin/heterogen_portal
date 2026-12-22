@@ -1,6 +1,7 @@
 package iconbuilderutils
 
 import (
+	"fmt"
 	"go/format"
 	"log"
 	"os"
@@ -26,8 +27,7 @@ func WriteIcons(path string, icons []svgData) {
 	raw := w.String()
 	formatted, err := format.Source([]byte(raw))
 	if err != nil {
-		_ = os.WriteFile(strings.Replace(path, ".go", ".raw.go", 1), []byte(raw), 0644)
-		log.Fatal(err)
+		log.Fatal(fmt.Errorf("unable to write icons: %v", err))
 	}
 
 	err = os.WriteFile(path, formatted, 0644)

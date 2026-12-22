@@ -75,7 +75,7 @@ func writePackage(pkg queryPackage) error {
 	raw := wtr.String()
 	formatted, err := format.Source([]byte(raw))
 	if err != nil {
-		return err
+		return fmt.Errorf("unable to write query builder file: %v", err)
 	}
 
 	resourcePath := fmt.Sprintf("%s/queryStore.go", pkg.path)

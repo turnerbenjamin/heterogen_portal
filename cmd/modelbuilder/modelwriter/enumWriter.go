@@ -1,6 +1,7 @@
 package modelwriter
 
 import (
+	"fmt"
 	"go/format"
 	"log"
 	"os"
@@ -44,7 +45,8 @@ func (w *enumWriter) Write() {
 	raw := w.wtr.String()
 	formatted, err := format.Source([]byte(raw))
 	if err != nil {
-		log.Fatal(err)
+		log.Fatal(fmt.Errorf("unable to write enums: %v", err))
+
 	}
 
 	err = os.WriteFile(w.path, formatted, 0644)

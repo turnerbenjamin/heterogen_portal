@@ -10,9 +10,10 @@ import (
 )
 
 type TableDefinition struct {
-	Identifier      string   `json:"identifier"`
-	TableName       string   `json:"table-name"`
-	ExcludeFromGrid []string `json:"exclude-from-grid"`
+	TableName       string            `json:"table-name"`
+	ExcludeFromGrid []string          `json:"exclude-from-grid"`
+	ViewType        string            `json:"view-type"`
+	Permissions     map[string]string `json:"permissions"`
 }
 
 type SchemaNames struct {

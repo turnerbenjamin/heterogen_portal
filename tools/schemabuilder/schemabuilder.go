@@ -206,7 +206,7 @@ type View struct {
 }
 
 type ViewsIdentifiers struct {
-	Public    *PublicViewIdentifiers
+	Public          *PublicViewIdentifiers
 	PermissionAware *PermissionAwareViewIdentifiers
 }
 
@@ -375,8 +375,9 @@ type EnumData struct {
 }
 
 type Schema struct {
-	TableData TableData
-	EnumData  EnumData
+	TableData             TableData
+	EnumData              EnumData
+	ResourcePermissionMap map[string]map[ResourcePermissionVerb]map[ResourcePermissionScope]*ResourcePermission
 }
 
 func BuildSchemaModel(
@@ -413,6 +414,11 @@ func buildModel(
 	schemaNames schemarepo.SchemaNames,
 	metadata *schemarepo.DatabaseSchema,
 ) (*Schema, error) {
+	permissionData, err := buildPermissionData(metadata)
+	if err != nil {
+		return nil, err
+	}
+
 	enumData := buildEnumData(metadata)
 
 	schema := &Schema{
@@ -420,7 +426,8 @@ func buildModel(
 			Map:     make(map[string]*Table),
 			Ordered: make([]*Table, 0),
 		},
-		EnumData: enumData,
+		EnumData:              enumData,
+		ResourcePermissionMap: permissionData,
 	}
 
 	// Build Table
@@ -463,6 +470,34 @@ func buildModel(
 	}
 
 	return schema, nil
+}
+
+func buildPermissionData(
+	metadata *schemarepo.DatabaseSchema,
+) (map[string]map[ResourcePermissionVerb]map[ResourcePermissionScope]*ResourcePermission, error) {
+	o := map[string]map[ResourcePermissionVerb]map[ResourcePermissionScope]*ResourcePermission{}
+	var err error
+
+	for _, t := range metadata.Tables {
+		for _, p := range t.ResourceData.Permissions {
+			if _, exists := o[t.Name]; !exists {
+				o[t.Name] = map[ResourcePermissionVerb]map[ResourcePermissionScope]*ResourcePermission{}
+			}
+
+			v := ResourcePermissionVerb(p.Verb)
+			if _, exists := o[t.Name][v]; !exists {
+				o[t.Name][v] = map[ResourcePermissionScope]*ResourcePermission{}
+			}
+
+			s := ResourcePermissionScope(p.Scope)
+
+			o[t.Name][v][s], err = NewResourcePermission(t, p)
+			if err != nil {
+				return nil, err
+			}
+		}
+	}
+	return o, nil
 }
 
 func (s Schema) enrichAgencyData() error {

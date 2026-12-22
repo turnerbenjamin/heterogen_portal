@@ -92,7 +92,7 @@ import (
 	raw := wtr.String()
 	formatted, err := format.Source([]byte(raw))
 	if err != nil {
-		return err
+		return fmt.Errorf("unable to build public resource store: %v", err)
 	}
 
 	fn := fmt.Sprintf("%s/publicResourceStore.go", viewDir)
@@ -146,7 +146,7 @@ func WriteMainViewFile(
 	raw := vw.wtr.String()
 	formatted, err := format.Source([]byte(raw))
 	if err != nil {
-		return err
+		return fmt.Errorf("unable to build main view file: %v", err)
 	}
 
 	fn := fmt.Sprintf("%s/%s.go", viewDir, writer.SnakeToCamel(vw.table.Name))
@@ -190,7 +190,7 @@ func WritePermissionAwareViewFile(
 	raw := vw.wtr.String()
 	formatted, err := format.Source([]byte(raw))
 	if err != nil {
-		return err
+		return fmt.Errorf("unable to build permission aware view file: %v", err)
 	}
 
 	fn := fmt.Sprintf("%s/%s.go", viewDir, writer.SnakeToCamel(vw.table.Name+"_permission_aware_view"))

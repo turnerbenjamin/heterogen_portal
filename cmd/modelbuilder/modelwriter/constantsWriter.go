@@ -35,7 +35,7 @@ func (w *constantsWriter) Write() {
 	raw := w.wtr.String()
 	formatted, err := format.Source([]byte(raw))
 	if err != nil {
-		log.Fatal(err)
+		log.Fatal(fmt.Errorf("unable to write constants: %v", err))
 	}
 
 	err = os.WriteFile(w.path, formatted, 0644)
