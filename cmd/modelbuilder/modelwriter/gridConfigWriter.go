@@ -334,11 +334,6 @@ type GridConfig[T querymodel.TableModel] struct {
 }
 
 func (w *gridConfigWriter) write() error {
-	excludeFromGrid := map[string]struct{}{}
-	for _, col := range w.config.ExcludeFromGrid {
-		excludeFromGrid[col] = struct{}{}
-	}
-
 	orderedPermissions := make([]*schemabuilder.ResourcePermission, 0, len(w.permissions))
 	for _, p := range w.permissions {
 		orderedPermissions = append(orderedPermissions, p)
@@ -361,9 +356,6 @@ func (w *gridConfigWriter) write() error {
 		w.table.Identifiers.ModelStruct,
 	)
 	for _, col := range w.columnDefinitions {
-		if _, exists := excludeFromGrid[col.ValuePath]; exists {
-			continue
-		}
 		w.wtr.WriteLine("%s: columndefinitions.%s,", writer.StrLit(col.ValuePath), col.Identifier)
 	}
 	w.wtr.WriteLine("},")
@@ -374,9 +366,6 @@ func (w *gridConfigWriter) write() error {
 		w.table.Identifiers.ModelStruct,
 	)
 	for _, col := range w.columnDefinitions {
-		if _, exists := excludeFromGrid[col.ValuePath]; exists {
-			continue
-		}
 		w.wtr.WriteLine("columndefinitions.%s,", col.Identifier)
 	}
 	w.wtr.WriteLine("},")
