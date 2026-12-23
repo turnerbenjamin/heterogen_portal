@@ -1,0 +1,16 @@
+package forms
+
+import (
+	"github.com/turnerbenjamin/heterogen_portal/internal/templates"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
+)
+
+templ SecurityRolesMainForm(
+    formContext *templates.FormContext[*entities.SecurityRolesModel],
+) {
+ <div>
+  <h2>Security Roles Form</h2>
+  <p>Form Mode: {formContext.FormMode}</p>
+  <p>RecordId: {formContext.EntityId}</p>
+ </div>
+}

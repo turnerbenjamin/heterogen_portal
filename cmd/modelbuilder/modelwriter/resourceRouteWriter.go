@@ -14,31 +14,50 @@ import (
 	"github.com/turnerbenjamin/heterogen_portal/tools/writer"
 )
 
-type gridConfigWriter struct {
+type GridViewPermisisons struct {
+	rootScope           schemabuilder.ResourcePermissionScope
+	rootScopeIdentifier string
+	permissions         Permissions
+}
+
+type Permissions struct {
+	Map     map[string]*schemabuilder.ResourcePermission
+	Ordered []*schemabuilder.ResourcePermission
+}
+
+type GridColumns struct {
+	Map     map[string]*columnDefinition
+	Ordered []*columnDefinition
+}
+
+type ResourceRouteGridDef struct {
+}
+
+type ResourceRouteWriter struct {
 	identifier        string
-	config            builderconfig.TableDefinition
+	config            builderconfig.ResourceRouteDefinitions
 	table             *schemabuilder.Table
-	columnDefinitions []*columnDefinition
-	permissions       map[string]*schemabuilder.ResourcePermission
+	columnDefinitions *GridColumns
+	gridPermissions   *GridViewPermisisons
 	wtr               *writer.Writer
 }
 
-func WriteGridConfigs(
+func WriteResourceRoutes(
 	config builderconfig.BuilderConfig,
 	columnDefinitions map[string][]*columnDefinition,
 	path string,
 	metadata *schemabuilder.Schema,
 ) error {
-	gridConfigDir := fmt.Sprintf("%s/gridconfig/", path)
-	if err := os.MkdirAll(filepath.Dir(gridConfigDir), 0o755); err != nil {
+	resourceRouteDir := fmt.Sprintf("%s/resourceroutes/", path)
+	if err := os.MkdirAll(filepath.Dir(resourceRouteDir), 0o755); err != nil {
 		return err
 	}
 
-	for k, c := range config.TableDefinitions {
+	for k, c := range config.ResourceRouteDefinitions {
 		tableColumns, tableColumnsExist := columnDefinitions[c.TableName]
 		if !tableColumnsExist {
 			return fmt.Errorf(
-				"unable to write grid config: no table columns found for '%s'",
+				"unable to write resource routes: no table columns found for '%s'",
 				c.TableName,
 			)
 		}
@@ -46,16 +65,16 @@ func WriteGridConfigs(
 		table, tableExists := metadata.TableData.Map[c.TableName]
 		if !tableExists {
 			return fmt.Errorf(
-				"unable to write grid config: no table data found for '%s'",
+				"unable to write resource routes: no table data found for '%s'",
 				c.TableName,
 			)
 		}
 
 		identifier := writer.SnakeToPascal(k)
-		if err := writeGridConfig(
+		if err := writeResourceRouteConfig(
 			metadata,
 			identifier,
-			gridConfigDir,
+			resourceRouteDir,
 			c,
 			table,
 			tableColumns,
@@ -64,8 +83,8 @@ func WriteGridConfigs(
 		}
 	}
 
-	if len(config.TableDefinitions) > 0 {
-		if err := writeGridConfigCommon(gridConfigDir); err != nil {
+	if len(config.ResourceRouteDefinitions) > 0 {
+		if err := writeResourceRouteCommon(resourceRouteDir); err != nil {
 			return err
 		}
 	}
@@ -73,11 +92,11 @@ func WriteGridConfigs(
 	return nil
 }
 
-func writeGridConfig(
+func writeResourceRouteConfig(
 	metadata *schemabuilder.Schema,
 	identifier string,
-	gridConfigDir string,
-	config builderconfig.TableDefinition,
+	resourceRouteConfig string,
+	config builderconfig.ResourceRouteDefinitions,
 	table *schemabuilder.Table,
 	tableColumnDefinitions []*columnDefinition,
 ) error {
@@ -101,8 +120,8 @@ func writeGridConfig(
 		return err
 	}
 
-	w := &gridConfigWriter{
-		permissions:       permissions,
+	w := &ResourceRouteWriter{
+		gridPermissions:   permissions,
 		config:            config,
 		identifier:        identifier,
 		table:             table,
@@ -118,13 +137,13 @@ func writeGridConfig(
 	raw := w.wtr.String()
 	formatted, err := format.Source([]byte(raw))
 	if err != nil {
-		log.Fatal(fmt.Errorf("unable to write grid config: %v", err))
+		log.Fatal(fmt.Errorf("unable to write resource route: %v", err))
 	}
 
 	camelIdentifier := strings.ToLower(string(identifier[:1])) + identifier[1:]
 	filePath := fmt.Sprintf(
 		"%s/%s.go",
-		gridConfigDir,
+		resourceRouteConfig,
 		camelIdentifier,
 	)
 
@@ -137,16 +156,19 @@ func writeGridConfig(
 
 func parseGridColumnDefinitions(
 	identifier string,
-	config builderconfig.TableDefinition,
+	config builderconfig.ResourceRouteDefinitions,
 	table *schemabuilder.Table,
 	tableColumnDefinitions []*columnDefinition,
-	permissions map[string]*schemabuilder.ResourcePermission,
-) ([]*columnDefinition, error) {
-	o := []*columnDefinition{}
+	gridViewPermissions *GridViewPermisisons,
+) (*GridColumns, error) {
+	o := &GridColumns{
+		Map:     make(map[string]*columnDefinition),
+		Ordered: make([]*columnDefinition, 0),
+	}
 
 	var v *schemabuilder.View
-	switch strings.ToLower(config.ViewType) {
-	case "public":
+	switch gridViewPermissions.rootScope {
+	case schemabuilder.ResourcePermissionScopeNil:
 		if table.Views.Public == nil {
 			return nil, fmt.Errorf(
 				"unable to parse grid columns for %s: %s does not have a public view",
@@ -156,7 +178,7 @@ func parseGridColumnDefinitions(
 		}
 		v = table.Views.Public
 
-	case "protected":
+	case schemabuilder.ResourcePermissionScopeRecord, schemabuilder.ResourcePermissionScopeGlobal:
 		if table.Views.Protected == nil {
 			return nil, fmt.Errorf(
 				"unable to parse grid columns for %s: %s does not have a protected view",
@@ -165,7 +187,7 @@ func parseGridColumnDefinitions(
 			)
 		}
 
-		_, tablePermissionExists := permissions[table.Name]
+		_, tablePermissionExists := gridViewPermissions.permissions.Map[table.Name]
 		if !tablePermissionExists {
 			return nil, fmt.Errorf(
 				"unable to parse grid columns for %s: protected views require a resource permission to be specified for %s",
@@ -173,13 +195,14 @@ func parseGridColumnDefinitions(
 				table.Name,
 			)
 		}
+
 		v = table.Views.Protected
 
 	default:
 		return nil, fmt.Errorf(
-			"unable to parse grid columns for %s: invalid view type '%s'",
+			"unable to parse grid columns for %s: invalid rls scope '%s'",
 			identifier,
-			config.ViewType,
+			config.ViewRlsScope,
 		)
 	}
 
@@ -197,8 +220,13 @@ func parseGridColumnDefinitions(
 			continue
 		}
 
-		o = append(o, col)
+		o.Ordered = append(o.Ordered, col)
+		o.Map[col.Name] = col
 	}
+
+	slices.SortFunc(o.Ordered, func(a *columnDefinition, b *columnDefinition) int {
+		return strings.Compare(a.Identifier, b.Identifier)
+	})
 
 	return o, nil
 }
@@ -206,13 +234,35 @@ func parseGridColumnDefinitions(
 func parsePermissions(
 	metadata *schemabuilder.Schema,
 	identifier string,
-	config builderconfig.TableDefinition,
-) (map[string]*schemabuilder.ResourcePermission, error) {
+	config builderconfig.ResourceRouteDefinitions,
+) (*GridViewPermisisons, error) {
 	if config.Permissions == nil {
 		config.Permissions = map[string]string{}
 	}
 
-	o := map[string]*schemabuilder.ResourcePermission{}
+	o := &GridViewPermisisons{
+		permissions: Permissions{
+			Map:     make(map[string]*schemabuilder.ResourcePermission),
+			Ordered: make([]*schemabuilder.ResourcePermission, 0),
+		},
+	}
+
+	switch strings.ToLower(config.ViewRlsScope) {
+	case "global":
+		o.rootScopeIdentifier = "entities.ResourcePermissionScopeGlobal"
+		o.rootScope = schemabuilder.ResourcePermissionScopeGlobal
+	case "record":
+		o.rootScopeIdentifier = "entities.ResourcePermissionScopeRecord"
+		o.rootScope = schemabuilder.ResourcePermissionScopeRecord
+	case "nil":
+		o.rootScopeIdentifier = "entities.ResourcePermissionScopeNil"
+		o.rootScope = schemabuilder.ResourcePermissionScopeNil
+	default:
+		return nil, fmt.Errorf(
+			"unable to parse resource route permissions: invalid rls scope %s",
+			config.ViewRlsScope,
+		)
+	}
 
 	for r, s := range config.Permissions {
 		var scope schemabuilder.ResourcePermissionScope
@@ -254,20 +304,27 @@ func parsePermissions(
 				r,
 			)
 		}
-		o[r] = p
+		o.permissions.Map[r] = p
+		o.permissions.Ordered = append(o.permissions.Ordered, p)
 	}
+
+	slices.SortFunc(o.permissions.Ordered, func(a *schemabuilder.ResourcePermission, b *schemabuilder.ResourcePermission) int {
+		return strings.Compare(a.VarIdentifier, b.VarIdentifier)
+	})
+
 	return o, nil
 }
 
-func (w *gridConfigWriter) writePackageDefinition() {
+func (w *ResourceRouteWriter) writePackageDefinition() {
 
 	deps := []string{
 		"github.com/turnerbenjamin/heterogen_portal/internal/model/columndefinitions",
 		"github.com/turnerbenjamin/heterogen_portal/internal/model/entities",
+		"github.com/turnerbenjamin/heterogen_portal/internal/model/views",
 	}
 
 	doUseEnums := false
-	for _, cd := range w.columnDefinitions {
+	for _, cd := range w.columnDefinitions.Ordered {
 		switch cd.AppColType.(type) {
 		case schemabuilder.AppColTypeEnum:
 			doUseEnums = true
@@ -281,7 +338,7 @@ func (w *gridConfigWriter) writePackageDefinition() {
 
 	w.wtr.Write(`//GENERATED CODE
 // see cmd/modelbuilder/
-package gridconfig
+package resourceroutes
 
 import (
 `)
@@ -294,12 +351,12 @@ import (
 	w.wtr.NewLine()
 }
 
-func writeGridConfigCommon(gridConfigDir string) error {
+func writeResourceRouteCommon(gridConfigDir string) error {
 	wtr := writer.New()
 	wtr.Write(`
-// GENERATED CODE
+// GENERATED CODE]
 // see cmd/modelbuilder/
-package gridconfig
+package resourceroutes
 
 import (
 	"github.com/turnerbenjamin/heterogen_portal/internal/model/columndefinitions"
@@ -308,23 +365,25 @@ import (
 )
 
 type GridConfig[T querymodel.TableModel] struct {
+	GridView 					 querymodel.TypedResource[T]
 	DisplayName        string
 	PluralDisplayName  string
 	MainGridColumns    []columndefinitions.TableColumn[T]
 	MainGridColumnsMap map[string]columndefinitions.TableColumn[T]
 	EnumTypes          []columndefinitions.AppColTypeEnum
 	ResourcePermissions []entities.ResourcePermission
+	DefaultSelect       []columndefinitions.TableColumn[T]
 }
 `)
 
 	raw := wtr.String()
 	formatted, err := format.Source([]byte(raw))
 	if err != nil {
-		log.Fatal(fmt.Errorf("unable to write grid config common: %v", err))
+		log.Fatal(fmt.Errorf("unable to write resource routes common: %v", err))
 
 	}
 
-	filePath := fmt.Sprintf("%s/gridConfigsCommon.go", gridConfigDir)
+	filePath := fmt.Sprintf("%s/resourceRoutesCommon.go", gridConfigDir)
 
 	err = os.WriteFile(filePath, formatted, 0644)
 	if err != nil {
@@ -333,44 +392,56 @@ type GridConfig[T querymodel.TableModel] struct {
 	return nil
 }
 
-func (w *gridConfigWriter) write() error {
-	orderedPermissions := make([]*schemabuilder.ResourcePermission, 0, len(w.permissions))
-	for _, p := range w.permissions {
-		orderedPermissions = append(orderedPermissions, p)
+func (w *ResourceRouteWriter) write() error {
+	gridViewIdentifier := fmt.Sprintf("%sGridView", w.identifier)
+
+	w.wtr.WriteLine(
+		"var %s = views.%s(",
+		gridViewIdentifier,
+		w.table.Views.Identifiers.PermissionAware.Constructor,
+	)
+	w.wtr.WriteLine("  %s,", w.gridPermissions.rootScopeIdentifier)
+	w.wtr.WriteLine("  entities.NewPermissionCollection([]entities.ResourcePermission{")
+	for _, p := range w.gridPermissions.permissions.Ordered {
+		w.wtr.WriteLine("entities.%s,", p.VarIdentifier)
 	}
-	slices.SortFunc(orderedPermissions, func(a *schemabuilder.ResourcePermission, b *schemabuilder.ResourcePermission) int {
-		return strings.Compare(a.VarIdentifier, b.VarIdentifier)
-	})
+	w.wtr.WriteLine("  }),")
+	w.wtr.WriteLine(")")
+	w.wtr.NewLine()
 
 	w.wtr.WriteLine(
 		"var %s = GridConfig[*entities.%s] {",
 		w.identifier,
 		w.table.Identifiers.ModelStruct,
 	)
+	w.wtr.WriteLine("GridView: %s,", gridViewIdentifier)
 	w.wtr.WriteLine("DisplayName: %s,", writer.StrLit(w.table.DisplayName))
 	w.wtr.WriteLine("PluralDisplayName: %s,", writer.StrLit(w.table.PluralDisplayName))
 	w.wtr.NewLine()
 
+	// Main Grid Columns Map
 	w.wtr.WriteLine(
 		"MainGridColumnsMap: map[string]columndefinitions.TableColumn[*entities.%s]{",
 		w.table.Identifiers.ModelStruct,
 	)
-	for _, col := range w.columnDefinitions {
+	for _, col := range w.columnDefinitions.Ordered {
 		w.wtr.WriteLine("%s: columndefinitions.%s,", writer.StrLit(col.ValuePath), col.Identifier)
 	}
 	w.wtr.WriteLine("},")
 	w.wtr.NewLine()
 
+	// Main Grid Columns Ordered
 	w.wtr.WriteLine(
 		"MainGridColumns: []columndefinitions.TableColumn[*entities.%s]{",
 		w.table.Identifiers.ModelStruct,
 	)
-	for _, col := range w.columnDefinitions {
+	for _, col := range w.columnDefinitions.Ordered {
 		w.wtr.WriteLine("columndefinitions.%s,", col.Identifier)
 	}
 	w.wtr.WriteLine("},")
 	w.wtr.NewLine()
 
+	// Enums
 	w.wtr.WriteLine("EnumTypes: []columndefinitions.AppColTypeEnum{")
 	for _, e := range w.table.Enums {
 		w.wtr.WriteLine("{")
@@ -381,11 +452,31 @@ func (w *gridConfigWriter) write() error {
 	w.wtr.WriteLine("},")
 	w.wtr.NewLine()
 
+	// Resource Permissions
 	w.wtr.WriteLine("ResourcePermissions: []entities.ResourcePermission{")
-	for _, e := range orderedPermissions {
+	for _, e := range w.gridPermissions.permissions.Ordered {
 		w.wtr.WriteLine("entities.%s,", e.VarIdentifier)
 	}
 	w.wtr.WriteLine("},")
+	w.wtr.NewLine()
+
+	// Default Select
+	w.wtr.WriteLine(
+		"DefaultSelect: []columndefinitions.TableColumn[*entities.%s]{",
+		w.table.Identifiers.ModelStruct,
+	)
+	for _, colname := range w.config.DefaultSelect {
+		col, exists := w.columnDefinitions.Map[colname]
+		if !exists {
+			return fmt.Errorf(
+				"unable to write default selects: unable to find col definition for %s",
+				colname,
+			)
+		}
+		w.wtr.WriteLine("columndefinitions.%s,", col.Identifier)
+	}
+	w.wtr.WriteLine("},")
+	w.wtr.NewLine()
 
 	w.wtr.WriteLine("}")
 

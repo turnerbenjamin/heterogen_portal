@@ -3,8 +3,6 @@
 package views
 
 import (
-	"fmt"
-
 	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
 	"github.com/turnerbenjamin/querystack/querymodel"
 )
@@ -19,13 +17,13 @@ type MiscPermissionsPermissionAwareView struct {
 func NewMiscPermissionsPermissionAwareView(
 	rootScope entities.ResourcePermissionScope,
 	permissions *entities.PermissionCollection,
-) (*MiscPermissionsPermissionAwareView, error) {
+) *MiscPermissionsPermissionAwareView {
 	if rootScope != entities.ResourcePermissionScopeNil && !permissions.Has(
 		entities.ResourceTypeMiscPermissions,
 		entities.ResourcePermissionVerbRead,
 		rootScope,
 	) {
-		return nil, fmt.Errorf("unable to build view: expected permisions to permission matching the root scope for the root entity")
+		panic("unable to build view: expected permisions to permission matching the root scope for the root entity")
 	}
 
 	return &MiscPermissionsPermissionAwareView{
@@ -33,7 +31,7 @@ func NewMiscPermissionsPermissionAwareView(
 		rootScope:     rootScope,
 		permissions:   permissions,
 		resourceStore: make(map[string]querymodel.Resource),
-	}, nil
+	}
 }
 
 func (v *MiscPermissionsPermissionAwareView) InitProjection() querymodel.Projection {
@@ -112,13 +110,10 @@ func (v *MiscPermissionsPermissionAwareView) GetRelatedResource(
 	// SECURITY ROLE MISC PERMISSION VIEWS
 	case entities.ResourceTypeMiscPermissionGrants:
 		scope := entities.ResourcePermissionScopeNil
-		r, err := NewMiscPermissionGrantsPermissionAwareView(
+		r := NewMiscPermissionGrantsPermissionAwareView(
 			scope,
 			v.permissions,
 		)
-		if err != nil {
-			return nil, false
-		}
 
 		v.resourceStore[key] = r
 		return r, true

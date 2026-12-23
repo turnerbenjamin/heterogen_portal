@@ -3,8 +3,6 @@
 package views
 
 import (
-	"fmt"
-
 	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
 	"github.com/turnerbenjamin/querystack/querymodel"
 )
@@ -19,13 +17,13 @@ type SecurityRolesPermissionAwareView struct {
 func NewSecurityRolesPermissionAwareView(
 	rootScope entities.ResourcePermissionScope,
 	permissions *entities.PermissionCollection,
-) (*SecurityRolesPermissionAwareView, error) {
+) *SecurityRolesPermissionAwareView {
 	if rootScope != entities.ResourcePermissionScopeNil && !permissions.Has(
 		entities.ResourceTypeSecurityRoles,
 		entities.ResourcePermissionVerbRead,
 		rootScope,
 	) {
-		return nil, fmt.Errorf("unable to build view: expected permisions to permission matching the root scope for the root entity")
+		panic("unable to build view: expected permisions to permission matching the root scope for the root entity")
 	}
 
 	return &SecurityRolesPermissionAwareView{
@@ -33,7 +31,7 @@ func NewSecurityRolesPermissionAwareView(
 		rootScope:     rootScope,
 		permissions:   permissions,
 		resourceStore: make(map[string]querymodel.Resource),
-	}, nil
+	}
 }
 
 func (v *SecurityRolesPermissionAwareView) InitProjection() querymodel.Projection {
@@ -203,13 +201,10 @@ func (v *SecurityRolesPermissionAwareView) GetRelatedResource(
 			scope = entities.ResourcePermissionScopeGlobal
 		}
 
-		r, err := NewUsersPermissionAwareView(
+		r := NewUsersPermissionAwareView(
 			scope,
 			v.permissions,
 		)
-		if err != nil {
-			return nil, false
-		}
 
 		v.resourceStore[key] = r
 		return r, true
@@ -217,13 +212,10 @@ func (v *SecurityRolesPermissionAwareView) GetRelatedResource(
 	// SECURITY ROLE MISC PERMISSION VIEWS
 	case entities.ResourceTypeMiscPermissionGrants:
 		scope := entities.ResourcePermissionScopeNil
-		r, err := NewMiscPermissionGrantsPermissionAwareView(
+		r := NewMiscPermissionGrantsPermissionAwareView(
 			scope,
 			v.permissions,
 		)
-		if err != nil {
-			return nil, false
-		}
 
 		v.resourceStore[key] = r
 		return r, true
@@ -231,13 +223,10 @@ func (v *SecurityRolesPermissionAwareView) GetRelatedResource(
 	// SECURITY ROLE PERMISSION VIEWS
 	case entities.ResourceTypeResourcePermissionGrants:
 		scope := entities.ResourcePermissionScopeNil
-		r, err := NewResourcePermissionGrantsPermissionAwareView(
+		r := NewResourcePermissionGrantsPermissionAwareView(
 			scope,
 			v.permissions,
 		)
-		if err != nil {
-			return nil, false
-		}
 
 		v.resourceStore[key] = r
 		return r, true

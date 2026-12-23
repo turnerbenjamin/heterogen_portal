@@ -2,8 +2,9 @@ package handlers
 
 import (
 	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model/gridconfig"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/resourceroutes"
 	"github.com/turnerbenjamin/heterogen_portal/internal/tables"
+	"github.com/turnerbenjamin/heterogen_portal/internal/templates"
 	"github.com/turnerbenjamin/querystack/querymodel"
 )
 
@@ -47,7 +48,7 @@ type MainGridState[T querymodel.TableModel] struct {
 }
 
 func MainGridStateInit[T querymodel.TableModel](
-	gridConfig gridconfig.GridConfig[T],
+	gridConfig resourceroutes.GridConfig[T],
 ) *MainGridState[T] {
 	return &MainGridState[T]{
 		TableData: &tables.TableData[T]{
@@ -66,4 +67,27 @@ func (s *MainGridState[T]) SetUser(v *entities.UsersModel) {
 
 func (s *MainGridState[T]) GetTableData() *tables.TableData[T] {
 	return s.TableData
+}
+
+type MainFormState[T querymodel.TableModel] struct {
+	User        *entities.UsersModel
+	FormContext *templates.FormContext[T]
+}
+
+func MainFormStateInit[T querymodel.TableModel]() *MainFormState[T] {
+	return &MainFormState[T]{
+		FormContext: &templates.FormContext[T]{},
+	}
+}
+
+func (s *MainFormState[T]) GetUser() *entities.UsersModel {
+	return s.User
+}
+
+func (s *MainFormState[T]) SetUser(v *entities.UsersModel) {
+	s.User = v
+}
+
+func (s *MainFormState[T]) GetFormContext() *templates.FormContext[T] {
+	return s.FormContext
 }

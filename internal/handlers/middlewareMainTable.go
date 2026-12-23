@@ -7,7 +7,7 @@ import (
 	"github.com/turnerbenjamin/heterogen_portal/internal/constants"
 	"github.com/turnerbenjamin/heterogen_portal/internal/etc"
 	"github.com/turnerbenjamin/heterogen_portal/internal/model/columndefinitions"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model/gridconfig"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/resourceroutes"
 	"github.com/turnerbenjamin/heterogen_portal/internal/tables"
 	"github.com/turnerbenjamin/querystack/querymodel"
 )
@@ -36,7 +36,7 @@ func MainTableRequestEnrichment[MT querymodel.TableModel, PT TableState[MT]]() M
 
 func parseTableQuery[T querymodel.TableModel](
 	r *http.Request,
-	tableDefinition gridconfig.GridConfig[T],
+	tableDefinition resourceroutes.GridConfig[T],
 ) (*tables.TableQuery[T], error) {
 	queryValues := r.URL.Query()
 
@@ -53,7 +53,7 @@ func parseTableQuery[T querymodel.TableModel](
 
 func parseSelectQuery[T querymodel.TableModel](
 	selectQuery string,
-	gridConfig gridconfig.GridConfig[T],
+	gridConfig resourceroutes.GridConfig[T],
 ) (tables.SelectQuery[T], error) {
 	if selectQuery == "" {
 		return tables.SelectQuery[T]{

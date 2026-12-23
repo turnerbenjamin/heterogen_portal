@@ -2,7 +2,7 @@ package tables
 
 import (
 	"github.com/turnerbenjamin/heterogen_portal/internal/model/columndefinitions"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model/gridconfig"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/resourceroutes"
 	"github.com/turnerbenjamin/querystack/querymodel"
 )
 
@@ -46,7 +46,7 @@ func (r FilterRule[T]) isFilterItem() {}
 
 type TableData[T querymodel.TableModel] struct {
 	RequestTarget MainTableRequestTarget
-	GridConfig    gridconfig.GridConfig[T]
+	GridConfig    resourceroutes.GridConfig[T]
 
 	Query *TableQuery[T]
 

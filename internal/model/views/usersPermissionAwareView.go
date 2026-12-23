@@ -3,8 +3,6 @@
 package views
 
 import (
-	"fmt"
-
 	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
 	"github.com/turnerbenjamin/querystack/querymodel"
 )
@@ -19,13 +17,13 @@ type UsersPermissionAwareView struct {
 func NewUsersPermissionAwareView(
 	rootScope entities.ResourcePermissionScope,
 	permissions *entities.PermissionCollection,
-) (*UsersPermissionAwareView, error) {
+) *UsersPermissionAwareView {
 	if rootScope != entities.ResourcePermissionScopeNil && !permissions.Has(
 		entities.ResourceTypeUsers,
 		entities.ResourcePermissionVerbRead,
 		rootScope,
 	) {
-		return nil, fmt.Errorf("unable to build view: expected permisions to permission matching the root scope for the root entity")
+		panic("unable to build view: expected permisions to permission matching the root scope for the root entity")
 	}
 
 	return &UsersPermissionAwareView{
@@ -33,7 +31,7 @@ func NewUsersPermissionAwareView(
 		rootScope:     rootScope,
 		permissions:   permissions,
 		resourceStore: make(map[string]querymodel.Resource),
-	}, nil
+	}
 }
 
 func (v *UsersPermissionAwareView) InitProjection() querymodel.Projection {
@@ -369,13 +367,10 @@ func (v *UsersPermissionAwareView) GetRelatedResource(
 			scope = entities.ResourcePermissionScopeGlobal
 		}
 
-		r, err := NewUsersPermissionAwareView(
+		r := NewUsersPermissionAwareView(
 			scope,
 			v.permissions,
 		)
-		if err != nil {
-			return nil, false
-		}
 
 		v.resourceStore[key] = r
 		return r, true
@@ -383,13 +378,10 @@ func (v *UsersPermissionAwareView) GetRelatedResource(
 	// FIELD VIEWS
 	case entities.ResourceTypeFarmFields:
 		scope := entities.ResourcePermissionScopeNil
-		r, err := NewFarmFieldsPermissionAwareView(
+		r := NewFarmFieldsPermissionAwareView(
 			scope,
 			v.permissions,
 		)
-		if err != nil {
-			return nil, false
-		}
 
 		v.resourceStore[key] = r
 		return r, true
@@ -401,13 +393,10 @@ func (v *UsersPermissionAwareView) GetRelatedResource(
 			scope = entities.ResourcePermissionScopeGlobal
 		}
 
-		r, err := NewBusinessesPermissionAwareView(
+		r := NewBusinessesPermissionAwareView(
 			scope,
 			v.permissions,
 		)
-		if err != nil {
-			return nil, false
-		}
 
 		v.resourceStore[key] = r
 		return r, true
@@ -415,13 +404,10 @@ func (v *UsersPermissionAwareView) GetRelatedResource(
 	// SECURITY ROLE MISC PERMISSION VIEWS
 	case entities.ResourceTypeMiscPermissionGrants:
 		scope := entities.ResourcePermissionScopeNil
-		r, err := NewMiscPermissionGrantsPermissionAwareView(
+		r := NewMiscPermissionGrantsPermissionAwareView(
 			scope,
 			v.permissions,
 		)
-		if err != nil {
-			return nil, false
-		}
 
 		v.resourceStore[key] = r
 		return r, true
@@ -429,13 +415,10 @@ func (v *UsersPermissionAwareView) GetRelatedResource(
 	// SECURITY ROLE PERMISSION VIEWS
 	case entities.ResourceTypeResourcePermissionGrants:
 		scope := entities.ResourcePermissionScopeNil
-		r, err := NewResourcePermissionGrantsPermissionAwareView(
+		r := NewResourcePermissionGrantsPermissionAwareView(
 			scope,
 			v.permissions,
 		)
-		if err != nil {
-			return nil, false
-		}
 
 		v.resourceStore[key] = r
 		return r, true
@@ -443,13 +426,10 @@ func (v *UsersPermissionAwareView) GetRelatedResource(
 	// SECURITY ROLE VIEWS
 	case entities.ResourceTypeSecurityRoles:
 		scope := entities.ResourcePermissionScopeNil
-		r, err := NewSecurityRolesPermissionAwareView(
+		r := NewSecurityRolesPermissionAwareView(
 			scope,
 			v.permissions,
 		)
-		if err != nil {
-			return nil, false
-		}
 
 		v.resourceStore[key] = r
 		return r, true

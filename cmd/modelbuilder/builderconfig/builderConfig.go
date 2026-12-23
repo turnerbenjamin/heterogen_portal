@@ -9,11 +9,12 @@ import (
 	"path/filepath"
 )
 
-type TableDefinition struct {
+type ResourceRouteDefinitions struct {
 	TableName       string            `json:"table-name"`
 	ExcludeFromGrid []string          `json:"exclude-from-grid"`
-	ViewType        string            `json:"view-type"`
+	ViewRlsScope    string            `json:"view-rls-scope"`
 	Permissions     map[string]string `json:"permissions"`
+	DefaultSelect   []string          `json:"default-select"`
 }
 
 type SchemaNames struct {
@@ -24,8 +25,8 @@ type SchemaNames struct {
 }
 
 type BuilderConfig struct {
-	SchemaNames      SchemaNames                `json:"schema-names"`
-	TableDefinitions map[string]TableDefinition `json:"table-definitions"`
+	SchemaNames              SchemaNames                         `json:"schema-names"`
+	ResourceRouteDefinitions map[string]ResourceRouteDefinitions `json:"resource-route-definitions"`
 }
 
 type Paths struct {

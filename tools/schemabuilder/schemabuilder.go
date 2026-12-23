@@ -226,6 +226,7 @@ const (
 type ResourcePermissionScope uint8
 
 const (
+	ResourcePermissionScopeNil    ResourcePermissionScope = 0
 	ResourcePermissionScopeGlobal ResourcePermissionScope = 1
 	ResourcePermissionScopeRecord ResourcePermissionScope = 2
 )
