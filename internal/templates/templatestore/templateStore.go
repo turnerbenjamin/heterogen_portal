@@ -20,6 +20,40 @@ func NewStore() *Store {
 	return &Store{}
 }
 
+func (s *Store) ExecuteMainGrid[T querymodel.TableModel](
+	ctx context.Context,
+	w io.Writer,
+	pageConfig templates.PageConfig,
+	tableData *tables.TableData[T],
+	resourceEndpoint string,
+) error {
+	page := pages.MainTable(
+		pageConfig,
+		icons.Set,
+		InputComponentBuilder,
+		TableCellComponentBuilder,
+		*tableData,
+		resourceEndpoint,
+	)
+	return page.Render(ctx, w)
+}
+
+func (s *Store) ExecuteMainForm[T querymodel.TableModel](
+	ctx context.Context,
+	w io.Writer,
+	pageConfig templates.PageConfig,
+	formConstructor templates.FormConstructor[T],
+	formContext *templates.FormContext[T],
+) error {
+	page := pages.MainFormPage(
+		pageConfig,
+		icons.Set,
+		formConstructor,
+		formContext,
+	)
+	return page.Render(ctx, w)
+}
+
 func (s *Store) ExecutePageApp(
 	ctx context.Context,
 	w io.Writer,
@@ -42,24 +76,6 @@ func (s *Store) ExecutePageUserSignedOut(
 	page := pages.UserSignedOut(
 		pageConfig,
 		icons.Set,
-	)
-	return page.Render(ctx, w)
-}
-
-func (s *Store) ExecuteMainGrid[T querymodel.TableModel](
-	ctx context.Context,
-	w io.Writer,
-	pageConfig templates.PageConfig,
-	tableData *tables.TableData[T],
-	resourceEndpoint string,
-) error {
-	page := pages.MainTable(
-		pageConfig,
-		icons.Set,
-		InputComponentBuilder,
-		TableCellComponentBuilder,
-		*tableData,
-		resourceEndpoint,
 	)
 	return page.Render(ctx, w)
 }

@@ -24,6 +24,14 @@ type MainGridTemplateExecutor[T querymodel.TableModel] func(
 	resourceEndpoint string,
 ) error
 
+type MainFormTemplateExecutor[T querymodel.TableModel] func(
+	ctx context.Context,
+	w io.Writer,
+	pageConfig templates.PageConfig,
+	formConstructor templates.FormConstructor[T],
+	formContext *templates.FormContext[T],
+) error
+
 type TypedQueryService[T querymodel.TableModel] interface {
 	ExecuteQuery(
 		ctx context.Context,
@@ -34,6 +42,8 @@ type TypedQueryService[T querymodel.TableModel] interface {
 type ResourceRouteHandler[T querymodel.TableModel] struct {
 	MainGridTitle            string
 	MainGridTemplateExecutor MainGridTemplateExecutor[T]
+	MainFormTemplateExecutor MainFormTemplateExecutor[T]
+	MainFormConstructor      templates.FormConstructor[T]
 	TypedQueryService        TypedQueryService[T]
 	defaultSelect            tables.SelectQuery[T]
 	TableDefinition          resourceroutes.GridConfig[T]
@@ -41,6 +51,8 @@ type ResourceRouteHandler[T querymodel.TableModel] struct {
 
 func NewResourceRouteHandler[T querymodel.TableModel](
 	mainGridTemplateExecutor MainGridTemplateExecutor[T],
+	mainFormTemplateExecutor MainFormTemplateExecutor[T],
+	mainFormConstructor templates.FormConstructor[T],
 	service TypedQueryService[T],
 	gridConfig resourceroutes.GridConfig[T],
 ) (*ResourceRouteHandler[T], error) {
@@ -49,6 +61,8 @@ func NewResourceRouteHandler[T querymodel.TableModel](
 	h := &ResourceRouteHandler[T]{
 		MainGridTitle:            fmt.Sprintf("HETEROGEN - %s", gridConfig.DisplayName),
 		MainGridTemplateExecutor: mainGridTemplateExecutor,
+		MainFormTemplateExecutor: mainFormTemplateExecutor,
+		MainFormConstructor:      mainFormConstructor,
 		TypedQueryService:        service,
 		TableDefinition:          gridConfig,
 		defaultSelect:            defaultSelect,
@@ -104,5 +118,58 @@ func (h *ResourceRouteHandler[T]) GetMainGrid(
 	if err != nil {
 		return etc.NewServerError(err)
 	}
+	return nil
+}
+
+func (h *ResourceRouteHandler[T]) GetMainEditForm(
+	w http.ResponseWriter,
+	r *http.Request,
+	c *PipelineContext[*MainFormState[T]],
+) *etc.AppError {
+	c.state.FormContext.FormMode = templates.FormModeEdit
+	c.state.FormContext.EntityId = r.PathValue("id")
+
+	pageConfig := templates.PageConfig{
+		ContentOnly: DoSendContentOnly(r),
+		Title:       h.MainGridTitle,
+	}
+
+	err := h.MainFormTemplateExecutor(
+		r.Context(),
+		w,
+		pageConfig,
+		h.MainFormConstructor,
+		c.state.FormContext,
+	)
+	if err != nil {
+		return etc.NewServerError(err)
+	}
+
+	return nil
+}
+
+func (h *ResourceRouteHandler[T]) GetMainCreateForm(
+	w http.ResponseWriter,
+	r *http.Request,
+	c *PipelineContext[*MainFormState[T]],
+) *etc.AppError {
+	c.state.FormContext.FormMode = templates.FormModeCreate
+
+	pageConfig := templates.PageConfig{
+		ContentOnly: DoSendContentOnly(r),
+		Title:       h.MainGridTitle,
+	}
+
+	err := h.MainFormTemplateExecutor(
+		r.Context(),
+		w,
+		pageConfig,
+		h.MainFormConstructor,
+		c.state.FormContext,
+	)
+	if err != nil {
+		return etc.NewServerError(err)
+	}
+
 	return nil
 }

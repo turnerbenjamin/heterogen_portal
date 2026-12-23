@@ -9,6 +9,8 @@ import (
 	"github.com/turnerbenjamin/heterogen_portal/internal/constants"
 	h "github.com/turnerbenjamin/heterogen_portal/internal/handlers"
 	"github.com/turnerbenjamin/heterogen_portal/internal/model/resourceroutes"
+	"github.com/turnerbenjamin/heterogen_portal/internal/templates"
+	"github.com/turnerbenjamin/heterogen_portal/internal/templates/forms"
 	"github.com/turnerbenjamin/querystack/querymodel"
 )
 
@@ -83,15 +85,27 @@ func (app *application) addRoutes() error {
 		),
 	)
 
-	if err := app.addResourceRoute("/users", resourceroutes.UsersAdminView); err != nil {
+	if err := app.addResourceRoute(
+		"/users",
+		resourceroutes.UsersAdminView,
+		forms.UsersMainForm,
+	); err != nil {
 		return err
 	}
 
-	if err := app.addResourceRoute("/businesses", resourceroutes.BusinessesAdminView); err != nil {
+	if err := app.addResourceRoute(
+		"/businesses",
+		resourceroutes.BusinessesAdminView,
+		forms.BusinessesMainForm,
+	); err != nil {
 		return err
 	}
 
-	if err := app.addResourceRoute("/security-roles", resourceroutes.SecurityRolesAdminView); err != nil {
+	if err := app.addResourceRoute(
+		"/security-roles",
+		resourceroutes.SecurityRolesAdminView,
+		forms.SecurityRolesMainForm,
+	); err != nil {
 		return err
 	}
 
@@ -101,11 +115,14 @@ func (app *application) addRoutes() error {
 func (app *application) addResourceRoute[T querymodel.TableModel](
 	resourceRoot string,
 	gridConfig resourceroutes.GridConfig[T],
+	mainFormConstructor templates.FormConstructor[T],
 ) error {
 	gridService := app.services.gridServiceFactory.NewGridService(gridConfig.GridView)
 
 	handler, err := h.NewResourceRouteHandler(
 		app.templateStore.ExecuteMainGrid,
+		app.templateStore.ExecuteMainForm,
+		mainFormConstructor,
 		gridService,
 		gridConfig,
 	)
@@ -113,6 +130,59 @@ func (app *application) addResourceRoute[T querymodel.TableModel](
 		return err
 	}
 
+	if err := app.addResourceMainGridRoute(resourceRoot, handler, gridConfig); err != nil {
+		return err
+	}
+
+	if err := app.addResourceMainFormRoutes(resourceRoot, handler); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (app *application) addResourceMainFormRoutes[T querymodel.TableModel](
+	resourceRoot string,
+	handler *h.ResourceRouteHandler[T],
+) error {
+
+	pipeline := h.NewPipelineBuilder(
+		app.handlers.errorHandler,
+		os.Stdout,
+		h.MainFormStateInit[T],
+	)
+
+	app.addRoute(
+		fmt.Sprintf("GET %s/{id}", resourceRoot),
+		pipeline.New(
+			h.ContentTypeHtml,
+			[]h.Middleware[*h.MainFormState[T]]{
+				h.ParseJwtMiddleware[*h.MainFormState[T]](app.services.authService),
+				h.RequireSignInMiddleware[*h.MainFormState[T]](app.services.authService),
+			},
+			handler.GetMainEditForm,
+		),
+	)
+
+	app.addRoute(
+		fmt.Sprintf("GET %s/new", resourceRoot),
+		pipeline.New(
+			h.ContentTypeHtml,
+			[]h.Middleware[*h.MainFormState[T]]{
+				h.ParseJwtMiddleware[*h.MainFormState[T]](app.services.authService),
+				h.RequireSignInMiddleware[*h.MainFormState[T]](app.services.authService),
+			},
+			handler.GetMainCreateForm,
+		),
+	)
+	return nil
+}
+
+func (app *application) addResourceMainGridRoute[T querymodel.TableModel](
+	resourceRoot string,
+	handler *h.ResourceRouteHandler[T],
+	gridConfig resourceroutes.GridConfig[T],
+) error {
 	pipeline := h.NewPipelineBuilder(
 		app.handlers.errorHandler,
 		os.Stdout,
