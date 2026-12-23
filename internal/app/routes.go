@@ -116,7 +116,7 @@ func (app *application) addRoutes() {
 				h.RequireSignInMiddleware[*h.MainGridState[*entities.UsersModel]](app.services.authService),
 				h.MainTableRequestEnrichment[*entities.UsersModel, *h.MainGridState[*entities.UsersModel]](),
 			},
-			app.handlers.usersHandler.GetRoot,
+			app.handlers.usersHandler.GetMainGrid,
 		),
 	)
 
@@ -129,7 +129,7 @@ func (app *application) addRoutes() {
 				h.RequireSignInMiddleware[*h.MainGridState[*entities.BusinessesModel]](app.services.authService),
 				h.MainTableRequestEnrichment[*entities.BusinessesModel, *h.MainGridState[*entities.BusinessesModel]](),
 			},
-			app.handlers.businessesHandler.GetRoot,
+			app.handlers.businessesHandler.GetMainGrid,
 		),
 	)
 
@@ -142,7 +142,7 @@ func (app *application) addRoutes() {
 				h.RequireSignInMiddleware[*h.MainGridState[*entities.SecurityRolesModel]](app.services.authService),
 				h.MainTableRequestEnrichment[*entities.SecurityRolesModel, *h.MainGridState[*entities.SecurityRolesModel]](),
 			},
-			app.handlers.securityRolesHandler.GetRoot,
+			app.handlers.securityRolesHandler.GetMainGrid,
 		),
 	)
 }

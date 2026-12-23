@@ -11,15 +11,16 @@ import (
 	"github.com/turnerbenjamin/heterogen_portal/internal/templates"
 	"github.com/turnerbenjamin/heterogen_portal/internal/templates/components"
 	"github.com/turnerbenjamin/heterogen_portal/internal/templates/pages"
+	"github.com/turnerbenjamin/querystack/querymodel"
 )
 
-type store struct{}
+type Store struct{}
 
-func NewStore() *store {
-	return &store{}
+func NewStore() *Store {
+	return &Store{}
 }
 
-func (s *store) ExecutePageApp(
+func (s *Store) ExecutePageApp(
 	ctx context.Context,
 	w io.Writer,
 	pageConfig templates.PageConfig,
@@ -33,7 +34,7 @@ func (s *store) ExecutePageApp(
 	return page.Render(ctx, w)
 }
 
-func (s *store) ExecutePageUserSignedOut(
+func (s *Store) ExecutePageUserSignedOut(
 	ctx context.Context,
 	w io.Writer,
 	pageConfig templates.PageConfig,
@@ -45,11 +46,11 @@ func (s *store) ExecutePageUserSignedOut(
 	return page.Render(ctx, w)
 }
 
-func (s *store) ExecutePageUsersMainGrid(
+func (s *Store) ExecuteMainGrid[T querymodel.TableModel](
 	ctx context.Context,
 	w io.Writer,
 	pageConfig templates.PageConfig,
-	tableData *tables.TableData[*entities.UsersModel],
+	tableData *tables.TableData[T],
 	resourceEndpoint string,
 ) error {
 	page := pages.MainTable(
@@ -63,43 +64,7 @@ func (s *store) ExecutePageUsersMainGrid(
 	return page.Render(ctx, w)
 }
 
-func (s *store) ExecutePageBusinessesMainGrid(
-	ctx context.Context,
-	w io.Writer,
-	pageConfig templates.PageConfig,
-	tableData *tables.TableData[*entities.BusinessesModel],
-	resourceEndpoint string,
-) error {
-	page := pages.MainTable(
-		pageConfig,
-		icons.Set,
-		InputComponentBuilder,
-		TableCellComponentBuilder,
-		*tableData,
-		resourceEndpoint,
-	)
-	return page.Render(ctx, w)
-}
-
-func (s *store) ExecutePageSecurityRolesMainGrid(
-	ctx context.Context,
-	w io.Writer,
-	pageConfig templates.PageConfig,
-	tableData *tables.TableData[*entities.SecurityRolesModel],
-	resourceEndpoint string,
-) error {
-	page := pages.MainTable(
-		pageConfig,
-		icons.Set,
-		InputComponentBuilder,
-		TableCellComponentBuilder,
-		*tableData,
-		resourceEndpoint,
-	)
-	return page.Render(ctx, w)
-}
-
-func (s *store) ExecutePageOutOfAppError(
+func (s *Store) ExecutePageOutOfAppError(
 	ctx context.Context,
 	w io.Writer,
 	pageConfig templates.PageConfig,
@@ -108,7 +73,7 @@ func (s *store) ExecutePageOutOfAppError(
 	return page.Render(ctx, w)
 }
 
-func (s *store) ExecuteRenderAppError(
+func (s *Store) ExecuteRenderAppError(
 	ctx context.Context,
 	w io.Writer,
 	errorData *etc.AppError,

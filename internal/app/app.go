@@ -11,6 +11,8 @@ import (
 	"github.com/turnerbenjamin/heterogen_portal/internal/db"
 	"github.com/turnerbenjamin/heterogen_portal/internal/etc"
 	"github.com/turnerbenjamin/heterogen_portal/internal/handlers"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/gridconfig"
 	"github.com/turnerbenjamin/heterogen_portal/internal/model/views"
 	"github.com/turnerbenjamin/heterogen_portal/internal/services"
 	"github.com/turnerbenjamin/heterogen_portal/internal/templates/templatestore"
@@ -34,16 +36,16 @@ type appHandlers struct {
 	authHandler          *handlers.AuthHandler
 	errorHandler         *handlers.ErrorHandler
 	queryApiHandler      *handlers.QueryApiHandler
-	usersHandler         *handlers.UsersHandler
-	businessesHandler    *handlers.BusinessesHandler
-	securityRolesHandler *handlers.SecurityRolesHandler
+	usersHandler         *handlers.ResourceRouteHandler[*entities.UsersModel]
+	businessesHandler    *handlers.ResourceRouteHandler[*entities.BusinessesModel]
+	securityRolesHandler *handlers.ResourceRouteHandler[*entities.SecurityRolesModel]
 }
 
 type application struct {
 	appContext       context.Context
 	dbConnection     *db.Database
 	staticFileSystem fs.FS
-	templateStore    handlers.TemplateStore
+	templateStore    *templatestore.Store
 	services         *appServices
 	handlers         *appHandlers
 	serveMux         *http.ServeMux
@@ -199,28 +201,34 @@ func initServices(
 
 func initHandlers(
 	dependencies *appDependencies,
-	templateStore handlers.TemplateStore,
+	templateStore *templatestore.Store,
 	services *appServices,
 ) (*appHandlers, error) {
-	usersHandler, err := handlers.NewUsersHandler(
-		templateStore,
+	usersHandler, err := handlers.NewResourceRouteHandler(
+		"Users",
+		templateStore.ExecuteMainGrid,
 		services.usersService,
+		gridconfig.UsersAdminView,
 	)
 	if err != nil {
 		return nil, err
 	}
 
-	businessesHandler, err := handlers.NewBusinessesHandler(
-		templateStore,
+	businessesHandler, err := handlers.NewResourceRouteHandler(
+		"Businesses",
+		templateStore.ExecuteMainGrid,
 		services.businessesService,
+		gridconfig.BusinessesAdminView,
 	)
 	if err != nil {
 		return nil, err
 	}
 
-	securityRolesHandler, err := handlers.NewSecurityRolesHandler(
-		templateStore,
+	securityRolesHandler, err := handlers.NewResourceRouteHandler(
+		"Security Roles",
+		templateStore.ExecuteMainGrid,
 		services.securityRolesService,
+		gridconfig.SecurityRolesAdminView,
 	)
 	if err != nil {
 		return nil, err

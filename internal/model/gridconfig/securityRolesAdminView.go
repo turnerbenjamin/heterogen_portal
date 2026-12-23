@@ -30,4 +30,9 @@ var SecurityRolesAdminView = GridConfig[*entities.SecurityRolesModel]{
 	EnumTypes: []columndefinitions.AppColTypeEnum{},
 
 	ResourcePermissions: []entities.ResourcePermission{},
+
+	DefaultSelect: []columndefinitions.TableColumn[*entities.SecurityRolesModel]{
+		columndefinitions.SecurityRolesDisplayNameColumn,
+		columndefinitions.SecurityRolesCreatedByIdColumn,
+	},
 }

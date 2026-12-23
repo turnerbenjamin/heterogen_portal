@@ -14,11 +14,19 @@ import (
 	"github.com/turnerbenjamin/heterogen_portal/tools/writer"
 )
 
+type GridColumns struct {
+	Map     map[string]*columnDefinition
+	Ordered []*columnDefinition
+}
+
+type ResourceRouteGridDef struct {
+}
+
 type gridConfigWriter struct {
 	identifier        string
-	config            builderconfig.TableDefinition
+	config            builderconfig.ResourceRouteDefinitions
 	table             *schemabuilder.Table
-	columnDefinitions []*columnDefinition
+	columnDefinitions *GridColumns
 	permissions       map[string]*schemabuilder.ResourcePermission
 	wtr               *writer.Writer
 }
@@ -34,7 +42,7 @@ func WriteGridConfigs(
 		return err
 	}
 
-	for k, c := range config.TableDefinitions {
+	for k, c := range config.ResourceRouteDefinitions {
 		tableColumns, tableColumnsExist := columnDefinitions[c.TableName]
 		if !tableColumnsExist {
 			return fmt.Errorf(
@@ -64,7 +72,7 @@ func WriteGridConfigs(
 		}
 	}
 
-	if len(config.TableDefinitions) > 0 {
+	if len(config.ResourceRouteDefinitions) > 0 {
 		if err := writeGridConfigCommon(gridConfigDir); err != nil {
 			return err
 		}
@@ -77,7 +85,7 @@ func writeGridConfig(
 	metadata *schemabuilder.Schema,
 	identifier string,
 	gridConfigDir string,
-	config builderconfig.TableDefinition,
+	config builderconfig.ResourceRouteDefinitions,
 	table *schemabuilder.Table,
 	tableColumnDefinitions []*columnDefinition,
 ) error {
@@ -137,12 +145,15 @@ func writeGridConfig(
 
 func parseGridColumnDefinitions(
 	identifier string,
-	config builderconfig.TableDefinition,
+	config builderconfig.ResourceRouteDefinitions,
 	table *schemabuilder.Table,
 	tableColumnDefinitions []*columnDefinition,
 	permissions map[string]*schemabuilder.ResourcePermission,
-) ([]*columnDefinition, error) {
-	o := []*columnDefinition{}
+) (*GridColumns, error) {
+	o := &GridColumns{
+		Map:     make(map[string]*columnDefinition),
+		Ordered: make([]*columnDefinition, 0),
+	}
 
 	var v *schemabuilder.View
 	switch strings.ToLower(config.ViewType) {
@@ -197,8 +208,13 @@ func parseGridColumnDefinitions(
 			continue
 		}
 
-		o = append(o, col)
+		o.Ordered = append(o.Ordered, col)
+		o.Map[col.Name] = col
 	}
+
+	slices.SortFunc(o.Ordered, func(a *columnDefinition, b *columnDefinition) int {
+		return strings.Compare(a.Identifier, b.Identifier)
+	})
 
 	return o, nil
 }
@@ -206,7 +222,7 @@ func parseGridColumnDefinitions(
 func parsePermissions(
 	metadata *schemabuilder.Schema,
 	identifier string,
-	config builderconfig.TableDefinition,
+	config builderconfig.ResourceRouteDefinitions,
 ) (map[string]*schemabuilder.ResourcePermission, error) {
 	if config.Permissions == nil {
 		config.Permissions = map[string]string{}
@@ -267,7 +283,7 @@ func (w *gridConfigWriter) writePackageDefinition() {
 	}
 
 	doUseEnums := false
-	for _, cd := range w.columnDefinitions {
+	for _, cd := range w.columnDefinitions.Ordered {
 		switch cd.AppColType.(type) {
 		case schemabuilder.AppColTypeEnum:
 			doUseEnums = true
@@ -297,7 +313,7 @@ import (
 func writeGridConfigCommon(gridConfigDir string) error {
 	wtr := writer.New()
 	wtr.Write(`
-// GENERATED CODE
+// GENERATED CODE]
 // see cmd/modelbuilder/
 package gridconfig
 
@@ -314,6 +330,7 @@ type GridConfig[T querymodel.TableModel] struct {
 	MainGridColumnsMap map[string]columndefinitions.TableColumn[T]
 	EnumTypes          []columndefinitions.AppColTypeEnum
 	ResourcePermissions []entities.ResourcePermission
+	DefaultSelect       []columndefinitions.TableColumn[T]
 }
 `)
 
@@ -351,26 +368,29 @@ func (w *gridConfigWriter) write() error {
 	w.wtr.WriteLine("PluralDisplayName: %s,", writer.StrLit(w.table.PluralDisplayName))
 	w.wtr.NewLine()
 
+	// Main Grid Columns Map
 	w.wtr.WriteLine(
 		"MainGridColumnsMap: map[string]columndefinitions.TableColumn[*entities.%s]{",
 		w.table.Identifiers.ModelStruct,
 	)
-	for _, col := range w.columnDefinitions {
+	for _, col := range w.columnDefinitions.Ordered {
 		w.wtr.WriteLine("%s: columndefinitions.%s,", writer.StrLit(col.ValuePath), col.Identifier)
 	}
 	w.wtr.WriteLine("},")
 	w.wtr.NewLine()
 
+	// Main Grid Columns Ordered
 	w.wtr.WriteLine(
 		"MainGridColumns: []columndefinitions.TableColumn[*entities.%s]{",
 		w.table.Identifiers.ModelStruct,
 	)
-	for _, col := range w.columnDefinitions {
+	for _, col := range w.columnDefinitions.Ordered {
 		w.wtr.WriteLine("columndefinitions.%s,", col.Identifier)
 	}
 	w.wtr.WriteLine("},")
 	w.wtr.NewLine()
 
+	// Enums
 	w.wtr.WriteLine("EnumTypes: []columndefinitions.AppColTypeEnum{")
 	for _, e := range w.table.Enums {
 		w.wtr.WriteLine("{")
@@ -381,11 +401,31 @@ func (w *gridConfigWriter) write() error {
 	w.wtr.WriteLine("},")
 	w.wtr.NewLine()
 
+	// Resource Permissions
 	w.wtr.WriteLine("ResourcePermissions: []entities.ResourcePermission{")
 	for _, e := range orderedPermissions {
 		w.wtr.WriteLine("entities.%s,", e.VarIdentifier)
 	}
 	w.wtr.WriteLine("},")
+	w.wtr.NewLine()
+
+	// Default Select
+	w.wtr.WriteLine(
+		"DefaultSelect: []columndefinitions.TableColumn[*entities.%s]{",
+		w.table.Identifiers.ModelStruct,
+	)
+	for _, colname := range w.config.DefaultSelect {
+		col, exists := w.columnDefinitions.Map[colname]
+		if !exists {
+			return fmt.Errorf(
+				"unable to write default selects: unable to find col definition for %s",
+				colname,
+			)
+		}
+		w.wtr.WriteLine("columndefinitions.%s,", col.Identifier)
+	}
+	w.wtr.WriteLine("},")
+	w.wtr.NewLine()
 
 	w.wtr.WriteLine("}")
 

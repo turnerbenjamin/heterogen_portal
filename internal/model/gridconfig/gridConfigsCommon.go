@@ -1,4 +1,4 @@
-// GENERATED CODE
+// GENERATED CODE]
 // see cmd/modelbuilder/
 package gridconfig
 
@@ -15,4 +15,5 @@ type GridConfig[T querymodel.TableModel] struct {
 	MainGridColumnsMap  map[string]columndefinitions.TableColumn[T]
 	EnumTypes           []columndefinitions.AppColTypeEnum
 	ResourcePermissions []entities.ResourcePermission
+	DefaultSelect       []columndefinitions.TableColumn[T]
 }

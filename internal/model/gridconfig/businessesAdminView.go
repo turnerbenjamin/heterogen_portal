@@ -61,4 +61,12 @@ var BusinessesAdminView = GridConfig[*entities.BusinessesModel]{
 	ResourcePermissions: []entities.ResourcePermission{
 		entities.ResourcePermissionBusinessesReadGlobal,
 	},
+
+	DefaultSelect: []columndefinitions.TableColumn[*entities.BusinessesModel]{
+		columndefinitions.BusinessesReferenceColumn,
+		columndefinitions.BusinessesTradingNameColumn,
+		columndefinitions.BusinessesBusinessTypeColumn,
+		columndefinitions.BusinessesCountyColumn,
+		columndefinitions.BusinessesCreatedByIdColumn,
+	},
 }

@@ -38,4 +38,10 @@ var UsersAdminView = GridConfig[*entities.UsersModel]{
 	ResourcePermissions: []entities.ResourcePermission{
 		entities.ResourcePermissionUsersReadGlobal,
 	},
+
+	DefaultSelect: []columndefinitions.TableColumn[*entities.UsersModel]{
+		columndefinitions.UsersDisplayNameColumn,
+		columndefinitions.UsersGivenNameColumn,
+		columndefinitions.UsersFamilyNameColumn,
+	},
 }

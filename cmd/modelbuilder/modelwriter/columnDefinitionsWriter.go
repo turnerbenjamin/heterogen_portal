@@ -60,7 +60,7 @@ func WriteColumnDefinitions(
 	// tables with a grid config
 	tableConfigIdx := map[string]int{}
 	tableConfigs := []tableColumnDefinitionConfig{}
-	for _, d := range config.TableDefinitions {
+	for _, d := range config.ResourceRouteDefinitions {
 		// init table config if table not seen
 		if _, exists := tableConfigIdx[d.TableName]; !exists {
 			t, exists := metadata.TableData.Map[d.TableName]
