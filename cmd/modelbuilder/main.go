@@ -62,7 +62,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	if err := modelwriter.WriteGridConfigs(
+	if err := modelwriter.WriteResourceRoutes(
 		config.BuilderConfig,
 		columnDefinitions,
 		config.Paths.ModelRoot,

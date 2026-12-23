@@ -10,7 +10,7 @@ import (
 	"net/http"
 
 	"github.com/turnerbenjamin/heterogen_portal/internal/etc"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model/gridconfig"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/resourceroutes"
 	"github.com/turnerbenjamin/heterogen_portal/internal/tables"
 	"github.com/turnerbenjamin/heterogen_portal/internal/templates"
 	"github.com/turnerbenjamin/querystack/querymodel"
@@ -36,22 +36,21 @@ type ResourceRouteHandler[T querymodel.TableModel] struct {
 	MainGridTemplateExecutor MainGridTemplateExecutor[T]
 	TypedQueryService        TypedQueryService[T]
 	defaultSelect            tables.SelectQuery[T]
-	TableDefinition          gridconfig.GridConfig[T]
+	TableDefinition          resourceroutes.GridConfig[T]
 }
 
 func NewResourceRouteHandler[T querymodel.TableModel](
-	entityDisplayName string,
 	mainGridTemplateExecutor MainGridTemplateExecutor[T],
 	service TypedQueryService[T],
-	tableDefinition gridconfig.GridConfig[T],
+	gridConfig resourceroutes.GridConfig[T],
 ) (*ResourceRouteHandler[T], error) {
 
-	defaultSelect := tables.BuildSelectQuery(tableDefinition.DefaultSelect)
+	defaultSelect := tables.BuildSelectQuery(gridConfig.DefaultSelect)
 	h := &ResourceRouteHandler[T]{
-		MainGridTitle:            fmt.Sprintf("HETEROGEN - %s", entityDisplayName),
+		MainGridTitle:            fmt.Sprintf("HETEROGEN - %s", gridConfig.DisplayName),
 		MainGridTemplateExecutor: mainGridTemplateExecutor,
 		TypedQueryService:        service,
-		TableDefinition:          tableDefinition,
+		TableDefinition:          gridConfig,
 		defaultSelect:            defaultSelect,
 	}
 

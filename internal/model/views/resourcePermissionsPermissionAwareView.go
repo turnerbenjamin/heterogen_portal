@@ -3,8 +3,6 @@
 package views
 
 import (
-	"fmt"
-
 	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
 	"github.com/turnerbenjamin/querystack/querymodel"
 )
@@ -19,13 +17,13 @@ type ResourcePermissionsPermissionAwareView struct {
 func NewResourcePermissionsPermissionAwareView(
 	rootScope entities.ResourcePermissionScope,
 	permissions *entities.PermissionCollection,
-) (*ResourcePermissionsPermissionAwareView, error) {
+) *ResourcePermissionsPermissionAwareView {
 	if rootScope != entities.ResourcePermissionScopeNil && !permissions.Has(
 		entities.ResourceTypeResourcePermissions,
 		entities.ResourcePermissionVerbRead,
 		rootScope,
 	) {
-		return nil, fmt.Errorf("unable to build view: expected permisions to permission matching the root scope for the root entity")
+		panic("unable to build view: expected permisions to permission matching the root scope for the root entity")
 	}
 
 	return &ResourcePermissionsPermissionAwareView{
@@ -33,7 +31,7 @@ func NewResourcePermissionsPermissionAwareView(
 		rootScope:     rootScope,
 		permissions:   permissions,
 		resourceStore: make(map[string]querymodel.Resource),
-	}, nil
+	}
 }
 
 func (v *ResourcePermissionsPermissionAwareView) InitProjection() querymodel.Projection {
@@ -139,13 +137,10 @@ func (v *ResourcePermissionsPermissionAwareView) GetRelatedResource(
 	// SECURITY ROLE PERMISSION VIEWS
 	case entities.ResourceTypeResourcePermissionGrants:
 		scope := entities.ResourcePermissionScopeNil
-		r, err := NewResourcePermissionGrantsPermissionAwareView(
+		r := NewResourcePermissionGrantsPermissionAwareView(
 			scope,
 			v.permissions,
 		)
-		if err != nil {
-			return nil, false
-		}
 
 		v.resourceStore[key] = r
 		return r, true
@@ -153,13 +148,10 @@ func (v *ResourcePermissionsPermissionAwareView) GetRelatedResource(
 	// RESOURCE VIEWS
 	case entities.ResourceTypeResources:
 		scope := entities.ResourcePermissionScopeNil
-		r, err := NewResourcesPermissionAwareView(
+		r := NewResourcesPermissionAwareView(
 			scope,
 			v.permissions,
 		)
-		if err != nil {
-			return nil, false
-		}
 
 		v.resourceStore[key] = r
 		return r, true

@@ -1,13 +1,22 @@
 // GENERATED CODE
 // see cmd/modelbuilder/
-package gridconfig
+package resourceroutes
 
 import (
 	"github.com/turnerbenjamin/heterogen_portal/internal/model/columndefinitions"
 	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/views"
+)
+
+var UsersAdminViewGridView = views.NewUsersPermissionAwareView(
+	entities.ResourcePermissionScopeGlobal,
+	entities.NewPermissionCollection([]entities.ResourcePermission{
+		entities.ResourcePermissionUsersReadGlobal,
+	}),
 )
 
 var UsersAdminView = GridConfig[*entities.UsersModel]{
+	GridView:          UsersAdminViewGridView,
 	DisplayName:       "User",
 	PluralDisplayName: "Users",
 

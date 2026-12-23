@@ -2,7 +2,7 @@ package handlers
 
 import (
 	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model/gridconfig"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/resourceroutes"
 	"github.com/turnerbenjamin/heterogen_portal/internal/tables"
 	"github.com/turnerbenjamin/querystack/querymodel"
 )
@@ -47,7 +47,7 @@ type MainGridState[T querymodel.TableModel] struct {
 }
 
 func MainGridStateInit[T querymodel.TableModel](
-	gridConfig gridconfig.GridConfig[T],
+	gridConfig resourceroutes.GridConfig[T],
 ) *MainGridState[T] {
 	return &MainGridState[T]{
 		TableData: &tables.TableData[T]{

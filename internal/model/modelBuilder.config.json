@@ -9,7 +9,7 @@
     "users-admin-view": {
       "table-name": "users",
       "exclude-from-grid": ["id", "oid"],
-      "view-type": "protected",
+      "view-rls-scope": "global",
       "permissions": {
         "users": "global"
       },
@@ -18,7 +18,7 @@
     "businesses-admin-view": {
       "table-name": "businesses",
       "exclude-from-grid": ["id", "location", "logo_url", "website_url"],
-      "view-type": "protected",
+      "view-rls-scope": "global",
       "permissions": {
         "businesses": "global"
       },
@@ -33,7 +33,7 @@
     "security-roles-admin-view": {
       "table-name": "security_roles",
       "exclude-from-grid": ["id"],
-      "view-type": "public",
+      "view-rls-scope": "nil",
       "permissions": {},
       "default-select": ["display_name", "created_by_id"]
     }

@@ -8,15 +8,15 @@ import (
 
 	"github.com/turnerbenjamin/heterogen_portal/internal/constants"
 	h "github.com/turnerbenjamin/heterogen_portal/internal/handlers"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model/gridconfig"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/resourceroutes"
+	"github.com/turnerbenjamin/querystack/querymodel"
 )
 
 func (app *application) addRoute(pattern string, handler http.Handler) {
 	app.serveMux.Handle(pattern, handler)
 }
 
-func (app *application) addRoutes() {
+func (app *application) addRoutes() error {
 	pipeline := h.NewPipelineBuilder(
 		app.handlers.errorHandler,
 		os.Stdout,
@@ -27,30 +27,6 @@ func (app *application) addRoutes() {
 		app.handlers.errorHandler,
 		os.Stdout,
 		h.UserStateInit,
-	)
-
-	pipelineWithUserTableState := h.NewPipelineBuilder(
-		app.handlers.errorHandler,
-		os.Stdout,
-		func() *h.MainGridState[*entities.UsersModel] {
-			return h.MainGridStateInit(gridconfig.UsersAdminView)
-		},
-	)
-
-	pipelineWithBusinessesTableState := h.NewPipelineBuilder(
-		app.handlers.errorHandler,
-		os.Stdout,
-		func() *h.MainGridState[*entities.BusinessesModel] {
-			return h.MainGridStateInit(gridconfig.BusinessesAdminView)
-		},
-	)
-
-	pipelineWithSecurityRoleTableState := h.NewPipelineBuilder(
-		app.handlers.errorHandler,
-		os.Stdout,
-		func() *h.MainGridState[*entities.SecurityRolesModel] {
-			return h.MainGridStateInit(gridconfig.SecurityRolesAdminView)
-		},
 	)
 
 	if sub, err := fs.Sub(app.staticFileSystem, "static"); err == nil {
@@ -107,42 +83,55 @@ func (app *application) addRoutes() {
 		),
 	)
 
-	app.addRoute(
-		"GET /users",
-		pipelineWithUserTableState.New(
-			h.ContentTypeHtml,
-			[]h.Middleware[*h.MainGridState[*entities.UsersModel]]{
-				h.ParseJwtMiddleware[*h.MainGridState[*entities.UsersModel]](app.services.authService),
-				h.RequireSignInMiddleware[*h.MainGridState[*entities.UsersModel]](app.services.authService),
-				h.MainTableRequestEnrichment[*entities.UsersModel, *h.MainGridState[*entities.UsersModel]](),
-			},
-			app.handlers.usersHandler.GetMainGrid,
-		),
+	if err := app.addResourceRoute("/users", resourceroutes.UsersAdminView); err != nil {
+		return err
+	}
+
+	if err := app.addResourceRoute("/businesses", resourceroutes.BusinessesAdminView); err != nil {
+		return err
+	}
+
+	if err := app.addResourceRoute("/security-roles", resourceroutes.SecurityRolesAdminView); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (app *application) addResourceRoute[T querymodel.TableModel](
+	resourceRoot string,
+	gridConfig resourceroutes.GridConfig[T],
+) error {
+	gridService := app.services.gridServiceFactory.NewGridService(gridConfig.GridView)
+
+	handler, err := h.NewResourceRouteHandler(
+		app.templateStore.ExecuteMainGrid,
+		gridService,
+		gridConfig,
+	)
+	if err != nil {
+		return err
+	}
+
+	pipeline := h.NewPipelineBuilder(
+		app.handlers.errorHandler,
+		os.Stdout,
+		func() *h.MainGridState[T] {
+			return h.MainGridStateInit(gridConfig)
+		},
 	)
 
 	app.addRoute(
-		"GET /businesses",
-		pipelineWithBusinessesTableState.New(
+		fmt.Sprintf("GET %s", resourceRoot),
+		pipeline.New(
 			h.ContentTypeHtml,
-			[]h.Middleware[*h.MainGridState[*entities.BusinessesModel]]{
-				h.ParseJwtMiddleware[*h.MainGridState[*entities.BusinessesModel]](app.services.authService),
-				h.RequireSignInMiddleware[*h.MainGridState[*entities.BusinessesModel]](app.services.authService),
-				h.MainTableRequestEnrichment[*entities.BusinessesModel, *h.MainGridState[*entities.BusinessesModel]](),
+			[]h.Middleware[*h.MainGridState[T]]{
+				h.ParseJwtMiddleware[*h.MainGridState[T]](app.services.authService),
+				h.RequireSignInMiddleware[*h.MainGridState[T]](app.services.authService),
+				h.MainTableRequestEnrichment[T, *h.MainGridState[T]](),
 			},
-			app.handlers.businessesHandler.GetMainGrid,
+			handler.GetMainGrid,
 		),
 	)
-
-	app.addRoute(
-		"GET /security-roles",
-		pipelineWithSecurityRoleTableState.New(
-			h.ContentTypeHtml,
-			[]h.Middleware[*h.MainGridState[*entities.SecurityRolesModel]]{
-				h.ParseJwtMiddleware[*h.MainGridState[*entities.SecurityRolesModel]](app.services.authService),
-				h.RequireSignInMiddleware[*h.MainGridState[*entities.SecurityRolesModel]](app.services.authService),
-				h.MainTableRequestEnrichment[*entities.SecurityRolesModel, *h.MainGridState[*entities.SecurityRolesModel]](),
-			},
-			app.handlers.securityRolesHandler.GetMainGrid,
-		),
-	)
+	return nil
 }

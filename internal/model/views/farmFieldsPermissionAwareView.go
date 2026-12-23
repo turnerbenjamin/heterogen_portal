@@ -3,8 +3,6 @@
 package views
 
 import (
-	"fmt"
-
 	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
 	"github.com/turnerbenjamin/querystack/querymodel"
 )
@@ -19,13 +17,13 @@ type FarmFieldsPermissionAwareView struct {
 func NewFarmFieldsPermissionAwareView(
 	rootScope entities.ResourcePermissionScope,
 	permissions *entities.PermissionCollection,
-) (*FarmFieldsPermissionAwareView, error) {
+) *FarmFieldsPermissionAwareView {
 	if rootScope != entities.ResourcePermissionScopeNil && !permissions.Has(
 		entities.ResourceTypeFarmFields,
 		entities.ResourcePermissionVerbRead,
 		rootScope,
 	) {
-		return nil, fmt.Errorf("unable to build view: expected permisions to permission matching the root scope for the root entity")
+		panic("unable to build view: expected permisions to permission matching the root scope for the root entity")
 	}
 
 	return &FarmFieldsPermissionAwareView{
@@ -33,7 +31,7 @@ func NewFarmFieldsPermissionAwareView(
 		rootScope:     rootScope,
 		permissions:   permissions,
 		resourceStore: make(map[string]querymodel.Resource),
-	}, nil
+	}
 }
 
 func (v *FarmFieldsPermissionAwareView) InitProjection() querymodel.Projection {
@@ -176,13 +174,10 @@ func (v *FarmFieldsPermissionAwareView) GetRelatedResource(
 			scope = entities.ResourcePermissionScopeGlobal
 		}
 
-		r, err := NewBusinessesPermissionAwareView(
+		r := NewBusinessesPermissionAwareView(
 			scope,
 			v.permissions,
 		)
-		if err != nil {
-			return nil, false
-		}
 
 		v.resourceStore[key] = r
 		return r, true
@@ -194,13 +189,10 @@ func (v *FarmFieldsPermissionAwareView) GetRelatedResource(
 			scope = entities.ResourcePermissionScopeGlobal
 		}
 
-		r, err := NewUsersPermissionAwareView(
+		r := NewUsersPermissionAwareView(
 			scope,
 			v.permissions,
 		)
-		if err != nil {
-			return nil, false
-		}
 
 		v.resourceStore[key] = r
 		return r, true

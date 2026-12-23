@@ -117,7 +117,7 @@ func WriteMainViewFile(
 
 	publicViewIdentifiers := table.Views.Identifiers.Public
 
-	vw.WritePackageDefinition(false)
+	vw.WritePackageDefinition()
 	vw.wtr.NewLine()
 
 	if table.Views.Public != nil {
@@ -170,7 +170,7 @@ func WritePermissionAwareViewFile(
 	}
 
 	permissionAwareIdentifiers := vw.table.Views.Identifiers.PermissionAware
-	vw.WritePackageDefinition(true)
+	vw.WritePackageDefinition()
 	vw.wtr.NewLine()
 
 	vw.writePermisisonAwareViewStruct(permissionAwareIdentifiers)
@@ -202,22 +202,13 @@ func WritePermissionAwareViewFile(
 	return nil
 }
 
-func (vw *viewWriter) WritePackageDefinition(isPermissionAware bool) {
+func (vw *viewWriter) WritePackageDefinition() {
 
 	vw.wtr.Write(`//GENERATED CODE
 // see cmd/modelbuilder/
 package views
 
 import (
-`)
-
-	if isPermissionAware {
-		vw.wtr.Write(`
-	"fmt"
-`)
-	}
-
-	vw.wtr.Write(`
 	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
 	"github.com/turnerbenjamin/querystack/querymodel"
 )
@@ -245,12 +236,12 @@ func (vw *viewWriter) writePermissionAwareStructConstructor(identifiers *schemab
 	vw.wtr.WriteLine("func %s(", identifiers.Constructor)
 	vw.wtr.WriteLine(" rootScope entities.ResourcePermissionScope,")
 	vw.wtr.WriteLine(" permissions *entities.PermissionCollection,")
-	vw.wtr.WriteLine(") (*%s, error) {", identifiers.Struct)
+	vw.wtr.WriteLine(") *%s {", identifiers.Struct)
 
 	if vw.table.Views.Public == nil {
 		vw.wtr.WriteLine("if rootScope == entities.ResourcePermissionScopeNil {")
 		vw.wtr.WriteLine(
-			"return nil, fmt.Errorf(%s)",
+			"panic(%s)",
 			writer.StrLit(
 				"unable to build view: root scope cannot be nil as this resource does "+
 					"not contain a public view",
@@ -266,7 +257,7 @@ func (vw *viewWriter) writePermissionAwareStructConstructor(identifiers *schemab
 	vw.wtr.WriteLine("rootScope,")
 	vw.wtr.WriteLine("){")
 	vw.wtr.WriteLine(
-		"return nil, fmt.Errorf(%s)",
+		"panic(%s)",
 		writer.StrLit(
 			"unable to build view: expected permisions to permission matching the "+
 				"root scope for the root entity",
@@ -280,7 +271,7 @@ func (vw *viewWriter) writePermissionAwareStructConstructor(identifiers *schemab
 	vw.wtr.WriteLine("   rootScope: rootScope,")
 	vw.wtr.WriteLine("   permissions: permissions,")
 	vw.wtr.WriteLine("	 resourceStore: make(map[string]querymodel.Resource),")
-	vw.wtr.WriteLine("  }, nil")
+	vw.wtr.WriteLine("  }")
 	vw.wtr.WriteLine("}")
 	vw.wtr.NewLine()
 }
@@ -668,13 +659,10 @@ func (vw *viewWriter) writeProtectedGetRelatedResourceFunc(
 			vw.wtr.WriteLine("}")
 		}
 
-		vw.wtr.WriteLine("r, err := %s(", e.Views.Identifiers.PermissionAware.Constructor)
+		vw.wtr.WriteLine("r := %s(", e.Views.Identifiers.PermissionAware.Constructor)
 		vw.wtr.WriteLine("scope,")
 		vw.wtr.WriteLine("v.permissions,")
 		vw.wtr.WriteLine(")")
-		vw.wtr.WriteLine("if err != nil{")
-		vw.wtr.WriteLine("return nil, false")
-		vw.wtr.WriteLine("}")
 
 		vw.wtr.NewLine()
 		vw.wtr.WriteLine("v.resourceStore[key] = r")

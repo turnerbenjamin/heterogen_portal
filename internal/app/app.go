@@ -11,9 +11,6 @@ import (
 	"github.com/turnerbenjamin/heterogen_portal/internal/db"
 	"github.com/turnerbenjamin/heterogen_portal/internal/etc"
 	"github.com/turnerbenjamin/heterogen_portal/internal/handlers"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model/gridconfig"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model/views"
 	"github.com/turnerbenjamin/heterogen_portal/internal/services"
 	"github.com/turnerbenjamin/heterogen_portal/internal/templates/templatestore"
 )
@@ -25,20 +22,15 @@ type appRepos struct {
 }
 
 type appServices struct {
-	authService          *services.AuthService
-	queryApiService      *services.QueryApiService
-	businessesService    *services.BusinessService
-	usersService         *services.UsersService
-	securityRolesService *services.SecurityRolesService
+	authService        *services.AuthService
+	queryApiService    *services.QueryApiService
+	gridServiceFactory *services.GridServiceFactory
 }
 
 type appHandlers struct {
-	authHandler          *handlers.AuthHandler
-	errorHandler         *handlers.ErrorHandler
-	queryApiHandler      *handlers.QueryApiHandler
-	usersHandler         *handlers.ResourceRouteHandler[*entities.UsersModel]
-	businessesHandler    *handlers.ResourceRouteHandler[*entities.BusinessesModel]
-	securityRolesHandler *handlers.ResourceRouteHandler[*entities.SecurityRolesModel]
+	authHandler     *handlers.AuthHandler
+	errorHandler    *handlers.ErrorHandler
+	queryApiHandler *handlers.QueryApiHandler
 }
 
 type application struct {
@@ -107,7 +99,9 @@ func Init(
 	}
 
 	app.serveMux = http.NewServeMux()
-	app.addRoutes()
+	if err := app.addRoutes(); err != nil {
+		return nil, err
+	}
 
 	app.server = &http.Server{
 		Addr:    net.JoinHostPort("", "8080"),
@@ -166,36 +160,10 @@ func initServices(
 		return nil, err
 	}
 
-	businessesService, err := services.NewBusinessesService(
-		gridServiceFactory,
-		views.NewBusinessesPermissionAwareView,
-	)
-	if err != nil {
-		return nil, err
-	}
-
-	usersService, err := services.NewUsersService(
-		gridServiceFactory,
-		views.NewUsersPermissionAwareView,
-	)
-	if err != nil {
-		return nil, err
-	}
-
-	securityRolesService, err := services.NewSecurityRolesService(
-		gridServiceFactory,
-		views.NewSecurityRolesPermissionAwareView,
-	)
-	if err != nil {
-		return nil, err
-	}
-
 	return &appServices{
-		authService:          authService,
-		queryApiService:      queryApiService,
-		businessesService:    businessesService,
-		usersService:         usersService,
-		securityRolesService: securityRolesService,
+		authService:        authService,
+		queryApiService:    queryApiService,
+		gridServiceFactory: gridServiceFactory,
 	}, nil
 }
 
@@ -204,35 +172,6 @@ func initHandlers(
 	templateStore *templatestore.Store,
 	services *appServices,
 ) (*appHandlers, error) {
-	usersHandler, err := handlers.NewResourceRouteHandler(
-		"Users",
-		templateStore.ExecuteMainGrid,
-		services.usersService,
-		gridconfig.UsersAdminView,
-	)
-	if err != nil {
-		return nil, err
-	}
-
-	businessesHandler, err := handlers.NewResourceRouteHandler(
-		"Businesses",
-		templateStore.ExecuteMainGrid,
-		services.businessesService,
-		gridconfig.BusinessesAdminView,
-	)
-	if err != nil {
-		return nil, err
-	}
-
-	securityRolesHandler, err := handlers.NewResourceRouteHandler(
-		"Security Roles",
-		templateStore.ExecuteMainGrid,
-		services.securityRolesService,
-		gridconfig.SecurityRolesAdminView,
-	)
-	if err != nil {
-		return nil, err
-	}
 
 	return &appHandlers{
 		authHandler: handlers.NewAuthHandler(
@@ -248,9 +187,6 @@ func initHandlers(
 			dependencies.decodeUrl,
 			dependencies.jsonSerialiser,
 		),
-		usersHandler:         usersHandler,
-		businessesHandler:    businessesHandler,
-		securityRolesHandler: securityRolesHandler,
 	}, nil
 }
 

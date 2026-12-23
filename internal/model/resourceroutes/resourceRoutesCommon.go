@@ -1,6 +1,6 @@
 // GENERATED CODE]
 // see cmd/modelbuilder/
-package gridconfig
+package resourceroutes
 
 import (
 	"github.com/turnerbenjamin/heterogen_portal/internal/model/columndefinitions"
@@ -9,6 +9,7 @@ import (
 )
 
 type GridConfig[T querymodel.TableModel] struct {
+	GridView            querymodel.TypedResource[T]
 	DisplayName         string
 	PluralDisplayName   string
 	MainGridColumns     []columndefinitions.TableColumn[T]

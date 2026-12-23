@@ -1,13 +1,20 @@
 // GENERATED CODE
 // see cmd/modelbuilder/
-package gridconfig
+package resourceroutes
 
 import (
 	"github.com/turnerbenjamin/heterogen_portal/internal/model/columndefinitions"
 	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/views"
+)
+
+var SecurityRolesAdminViewGridView = views.NewSecurityRolesPermissionAwareView(
+	entities.ResourcePermissionScopeNil,
+	entities.NewPermissionCollection([]entities.ResourcePermission{}),
 )
 
 var SecurityRolesAdminView = GridConfig[*entities.SecurityRolesModel]{
+	GridView:          SecurityRolesAdminViewGridView,
 	DisplayName:       "Security Role",
 	PluralDisplayName: "Security Roles",
 

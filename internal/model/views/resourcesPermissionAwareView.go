@@ -3,8 +3,6 @@
 package views
 
 import (
-	"fmt"
-
 	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
 	"github.com/turnerbenjamin/querystack/querymodel"
 )
@@ -19,13 +17,13 @@ type ResourcesPermissionAwareView struct {
 func NewResourcesPermissionAwareView(
 	rootScope entities.ResourcePermissionScope,
 	permissions *entities.PermissionCollection,
-) (*ResourcesPermissionAwareView, error) {
+) *ResourcesPermissionAwareView {
 	if rootScope != entities.ResourcePermissionScopeNil && !permissions.Has(
 		entities.ResourceTypeResources,
 		entities.ResourcePermissionVerbRead,
 		rootScope,
 	) {
-		return nil, fmt.Errorf("unable to build view: expected permisions to permission matching the root scope for the root entity")
+		panic("unable to build view: expected permisions to permission matching the root scope for the root entity")
 	}
 
 	return &ResourcesPermissionAwareView{
@@ -33,7 +31,7 @@ func NewResourcesPermissionAwareView(
 		rootScope:     rootScope,
 		permissions:   permissions,
 		resourceStore: make(map[string]querymodel.Resource),
-	}, nil
+	}
 }
 
 func (v *ResourcesPermissionAwareView) InitProjection() querymodel.Projection {
@@ -112,13 +110,10 @@ func (v *ResourcesPermissionAwareView) GetRelatedResource(
 	// RESOURCE PERMISSION VIEWS
 	case entities.ResourceTypeResourcePermissions:
 		scope := entities.ResourcePermissionScopeNil
-		r, err := NewResourcePermissionsPermissionAwareView(
+		r := NewResourcePermissionsPermissionAwareView(
 			scope,
 			v.permissions,
 		)
-		if err != nil {
-			return nil, false
-		}
 
 		v.resourceStore[key] = r
 		return r, true

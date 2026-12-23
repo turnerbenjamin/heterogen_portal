@@ -12,7 +12,7 @@ import (
 type ResourceRouteDefinitions struct {
 	TableName       string            `json:"table-name"`
 	ExcludeFromGrid []string          `json:"exclude-from-grid"`
-	ViewType        string            `json:"view-type"`
+	ViewRlsScope    string            `json:"view-rls-scope"`
 	Permissions     map[string]string `json:"permissions"`
 	DefaultSelect   []string          `json:"default-select"`
 }

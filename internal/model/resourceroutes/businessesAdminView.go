@@ -1,14 +1,23 @@
 // GENERATED CODE
 // see cmd/modelbuilder/
-package gridconfig
+package resourceroutes
 
 import (
 	"github.com/turnerbenjamin/heterogen_portal/internal/model/columndefinitions"
 	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
 	"github.com/turnerbenjamin/heterogen_portal/internal/model/enums"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/views"
+)
+
+var BusinessesAdminViewGridView = views.NewBusinessesPermissionAwareView(
+	entities.ResourcePermissionScopeGlobal,
+	entities.NewPermissionCollection([]entities.ResourcePermission{
+		entities.ResourcePermissionBusinessesReadGlobal,
+	}),
 )
 
 var BusinessesAdminView = GridConfig[*entities.BusinessesModel]{
+	GridView:          BusinessesAdminViewGridView,
 	DisplayName:       "Business",
 	PluralDisplayName: "Businesses",
 
@@ -63,8 +72,8 @@ var BusinessesAdminView = GridConfig[*entities.BusinessesModel]{
 	},
 
 	DefaultSelect: []columndefinitions.TableColumn[*entities.BusinessesModel]{
-		columndefinitions.BusinessesReferenceColumn,
 		columndefinitions.BusinessesTradingNameColumn,
+		columndefinitions.BusinessesReferenceColumn,
 		columndefinitions.BusinessesBusinessTypeColumn,
 		columndefinitions.BusinessesCountyColumn,
 		columndefinitions.BusinessesCreatedByIdColumn,
