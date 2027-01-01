@@ -10,7 +10,7 @@ import (
 	"github.com/coreos/go-oidc/v3/oidc"
 	"github.com/golang-jwt/jwt/v5"
 	mock "github.com/stretchr/testify/mock"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
+	"github.com/turnerbenjamin/heterogen_portal/internal/db"
 	"github.com/turnerbenjamin/querystack/querymodel"
 	"golang.org/x/oauth2"
 )
@@ -42,24 +42,24 @@ func (_m *MockUserRepo) EXPECT() *MockUserRepo_Expecter {
 	return &MockUserRepo_Expecter{mock: &_m.Mock}
 }
 
-// RetrieveUserById provides a mock function for the type MockUserRepo
-func (_mock *MockUserRepo) RetrieveUserById(ctx context.Context, id string) (*entities.UsersModel, error) {
+// FetchUserWithPermissions provides a mock function for the type MockUserRepo
+func (_mock *MockUserRepo) FetchUserWithPermissions(ctx context.Context, id string) (*db.UserAndPermissions, error) {
 	ret := _mock.Called(ctx, id)
 
 	if len(ret) == 0 {
-		panic("no return value specified for RetrieveUserById")
+		panic("no return value specified for FetchUserWithPermissions")
 	}
 
-	var r0 *entities.UsersModel
+	var r0 *db.UserAndPermissions
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (*entities.UsersModel, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (*db.UserAndPermissions, error)); ok {
 		return returnFunc(ctx, id)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) *entities.UsersModel); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) *db.UserAndPermissions); ok {
 		r0 = returnFunc(ctx, id)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*entities.UsersModel)
+			r0 = ret.Get(0).(*db.UserAndPermissions)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
@@ -70,19 +70,19 @@ func (_mock *MockUserRepo) RetrieveUserById(ctx context.Context, id string) (*en
 	return r0, r1
 }
 
-// MockUserRepo_RetrieveUserById_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RetrieveUserById'
-type MockUserRepo_RetrieveUserById_Call struct {
+// MockUserRepo_FetchUserWithPermissions_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FetchUserWithPermissions'
+type MockUserRepo_FetchUserWithPermissions_Call struct {
 	*mock.Call
 }
 
-// RetrieveUserById is a helper method to define mock.On call
+// FetchUserWithPermissions is a helper method to define mock.On call
 //   - ctx context.Context
 //   - id string
-func (_e *MockUserRepo_Expecter) RetrieveUserById(ctx any, id any) *MockUserRepo_RetrieveUserById_Call {
-	return &MockUserRepo_RetrieveUserById_Call{Call: _e.mock.On("RetrieveUserById", ctx, id)}
+func (_e *MockUserRepo_Expecter) FetchUserWithPermissions(ctx any, id any) *MockUserRepo_FetchUserWithPermissions_Call {
+	return &MockUserRepo_FetchUserWithPermissions_Call{Call: _e.mock.On("FetchUserWithPermissions", ctx, id)}
 }
 
-func (_c *MockUserRepo_RetrieveUserById_Call) Run(run func(ctx context.Context, id string)) *MockUserRepo_RetrieveUserById_Call {
+func (_c *MockUserRepo_FetchUserWithPermissions_Call) Run(run func(ctx context.Context, id string)) *MockUserRepo_FetchUserWithPermissions_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -100,102 +100,34 @@ func (_c *MockUserRepo_RetrieveUserById_Call) Run(run func(ctx context.Context, 
 	return _c
 }
 
-func (_c *MockUserRepo_RetrieveUserById_Call) Return(usersModel *entities.UsersModel, err error) *MockUserRepo_RetrieveUserById_Call {
-	_c.Call.Return(usersModel, err)
+func (_c *MockUserRepo_FetchUserWithPermissions_Call) Return(userAndPermissions *db.UserAndPermissions, err error) *MockUserRepo_FetchUserWithPermissions_Call {
+	_c.Call.Return(userAndPermissions, err)
 	return _c
 }
 
-func (_c *MockUserRepo_RetrieveUserById_Call) RunAndReturn(run func(ctx context.Context, id string) (*entities.UsersModel, error)) *MockUserRepo_RetrieveUserById_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// RetrieveUserByOid provides a mock function for the type MockUserRepo
-func (_mock *MockUserRepo) RetrieveUserByOid(ctx context.Context, id string) (*entities.UsersModel, error) {
-	ret := _mock.Called(ctx, id)
-
-	if len(ret) == 0 {
-		panic("no return value specified for RetrieveUserByOid")
-	}
-
-	var r0 *entities.UsersModel
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (*entities.UsersModel, error)); ok {
-		return returnFunc(ctx, id)
-	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) *entities.UsersModel); ok {
-		r0 = returnFunc(ctx, id)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*entities.UsersModel)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
-		r1 = returnFunc(ctx, id)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockUserRepo_RetrieveUserByOid_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RetrieveUserByOid'
-type MockUserRepo_RetrieveUserByOid_Call struct {
-	*mock.Call
-}
-
-// RetrieveUserByOid is a helper method to define mock.On call
-//   - ctx context.Context
-//   - id string
-func (_e *MockUserRepo_Expecter) RetrieveUserByOid(ctx any, id any) *MockUserRepo_RetrieveUserByOid_Call {
-	return &MockUserRepo_RetrieveUserByOid_Call{Call: _e.mock.On("RetrieveUserByOid", ctx, id)}
-}
-
-func (_c *MockUserRepo_RetrieveUserByOid_Call) Run(run func(ctx context.Context, id string)) *MockUserRepo_RetrieveUserByOid_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 string
-		if args[1] != nil {
-			arg1 = args[1].(string)
-		}
-		run(
-			arg0,
-			arg1,
-		)
-	})
-	return _c
-}
-
-func (_c *MockUserRepo_RetrieveUserByOid_Call) Return(usersModel *entities.UsersModel, err error) *MockUserRepo_RetrieveUserByOid_Call {
-	_c.Call.Return(usersModel, err)
-	return _c
-}
-
-func (_c *MockUserRepo_RetrieveUserByOid_Call) RunAndReturn(run func(ctx context.Context, id string) (*entities.UsersModel, error)) *MockUserRepo_RetrieveUserByOid_Call {
+func (_c *MockUserRepo_FetchUserWithPermissions_Call) RunAndReturn(run func(ctx context.Context, id string) (*db.UserAndPermissions, error)) *MockUserRepo_FetchUserWithPermissions_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // UpsertUser provides a mock function for the type MockUserRepo
-func (_mock *MockUserRepo) UpsertUser(ctx context.Context, oid string, givenName string, familyName string, userName string, emailAddress string) (*entities.UsersModel, error) {
+func (_mock *MockUserRepo) UpsertUser(ctx context.Context, oid string, givenName string, familyName string, userName string, emailAddress string) (*db.UserAndPermissions, error) {
 	ret := _mock.Called(ctx, oid, givenName, familyName, userName, emailAddress)
 
 	if len(ret) == 0 {
 		panic("no return value specified for UpsertUser")
 	}
 
-	var r0 *entities.UsersModel
+	var r0 *db.UserAndPermissions
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, string, string, string) (*entities.UsersModel, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, string, string, string) (*db.UserAndPermissions, error)); ok {
 		return returnFunc(ctx, oid, givenName, familyName, userName, emailAddress)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, string, string, string) *entities.UsersModel); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, string, string, string) *db.UserAndPermissions); ok {
 		r0 = returnFunc(ctx, oid, givenName, familyName, userName, emailAddress)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*entities.UsersModel)
+			r0 = ret.Get(0).(*db.UserAndPermissions)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string, string, string, string) error); ok {
@@ -260,12 +192,12 @@ func (_c *MockUserRepo_UpsertUser_Call) Run(run func(ctx context.Context, oid st
 	return _c
 }
 
-func (_c *MockUserRepo_UpsertUser_Call) Return(usersModel *entities.UsersModel, err error) *MockUserRepo_UpsertUser_Call {
-	_c.Call.Return(usersModel, err)
+func (_c *MockUserRepo_UpsertUser_Call) Return(userAndPermissions *db.UserAndPermissions, err error) *MockUserRepo_UpsertUser_Call {
+	_c.Call.Return(userAndPermissions, err)
 	return _c
 }
 
-func (_c *MockUserRepo_UpsertUser_Call) RunAndReturn(run func(ctx context.Context, oid string, givenName string, familyName string, userName string, emailAddress string) (*entities.UsersModel, error)) *MockUserRepo_UpsertUser_Call {
+func (_c *MockUserRepo_UpsertUser_Call) RunAndReturn(run func(ctx context.Context, oid string, givenName string, familyName string, userName string, emailAddress string) (*db.UserAndPermissions, error)) *MockUserRepo_UpsertUser_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -36,62 +36,6 @@ type FarmFieldsModel struct {
 	projection FarmFieldsProjection `json:"-"`
 }
 
-var ResourcePermissionFarmFieldsCreateGlobal = ResourcePermission{
-	DisplayName: "Farm Fields Create: Global",
-	Resource:    ResourceTypeFarmFields,
-	Scope:       ResourcePermissionScopeGlobal,
-	Verb:        ResourcePermissionVerbCreate,
-}
-
-var ResourcePermissionFarmFieldsCreateRecord = ResourcePermission{
-	DisplayName: "Farm Fields Create: Record",
-	Resource:    ResourceTypeFarmFields,
-	Scope:       ResourcePermissionScopeRecord,
-	Verb:        ResourcePermissionVerbCreate,
-}
-
-var ResourcePermissionFarmFieldsDeleteGlobal = ResourcePermission{
-	DisplayName: "Farm Fields Delete: Global",
-	Resource:    ResourceTypeFarmFields,
-	Scope:       ResourcePermissionScopeGlobal,
-	Verb:        ResourcePermissionVerbDelete,
-}
-
-var ResourcePermissionFarmFieldsDeleteRecord = ResourcePermission{
-	DisplayName: "Farm Fields Delete: Record",
-	Resource:    ResourceTypeFarmFields,
-	Scope:       ResourcePermissionScopeRecord,
-	Verb:        ResourcePermissionVerbDelete,
-}
-
-var ResourcePermissionFarmFieldsReadGlobal = ResourcePermission{
-	DisplayName: "Farm Fields Read: Global",
-	Resource:    ResourceTypeFarmFields,
-	Scope:       ResourcePermissionScopeGlobal,
-	Verb:        ResourcePermissionVerbRead,
-}
-
-var ResourcePermissionFarmFieldsReadRecord = ResourcePermission{
-	DisplayName: "Farm Fields Read: Record",
-	Resource:    ResourceTypeFarmFields,
-	Scope:       ResourcePermissionScopeRecord,
-	Verb:        ResourcePermissionVerbRead,
-}
-
-var ResourcePermissionFarmFieldsUpdateGlobal = ResourcePermission{
-	DisplayName: "Farm Fields Update: Global",
-	Resource:    ResourceTypeFarmFields,
-	Scope:       ResourcePermissionScopeGlobal,
-	Verb:        ResourcePermissionVerbUpdate,
-}
-
-var ResourcePermissionFarmFieldsUpdateRecord = ResourcePermission{
-	DisplayName: "Farm Fields Update: Record",
-	Resource:    ResourceTypeFarmFields,
-	Scope:       ResourcePermissionScopeRecord,
-	Verb:        ResourcePermissionVerbUpdate,
-}
-
 // GetValue returns the value from a given path
 func (m *FarmFieldsModel) GetValue(
 	v querymodel.ValueBuilder,

@@ -3,6 +3,7 @@ package db
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"uuid"
@@ -10,6 +11,7 @@ import (
 	"github.com/turnerbenjamin/heterogen_portal/internal/db/queries"
 	"github.com/turnerbenjamin/heterogen_portal/internal/model"
 	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/permissions"
 )
 
 type Crypt interface {
@@ -51,6 +53,12 @@ func BuildUserRepo(db *Database) *UserRepo {
 	}
 }
 
+type UserAndPermissions struct {
+	User                *entities.UsersModel                `json:"user"`
+	ResourcePermissions []permissions.ResourcePermissionKey `json:"resource-permissions"`
+	MiscPermissions     []permissions.MiscPermissionKey     `json:"misc-permissions"`
+}
+
 func (r *UserRepo) UpsertUser(
 	ctx context.Context,
 	oid string,
@@ -58,7 +66,7 @@ func (r *UserRepo) UpsertUser(
 	familyName string,
 	displayName string,
 	emailAddress string,
-) (*entities.UsersModel, error) {
+) (*UserAndPermissions, error) {
 	var err error
 	id := uuid.NewV4().String()
 
@@ -78,54 +86,41 @@ func (r *UserRepo) UpsertUser(
 		sql.Named("emailAddress", emailAddress),
 	)
 
-	return parseUserFromQueryResponse(row)
+	rowBytes := []byte{}
+	if err := row.Scan(&rowBytes); err != nil {
+		return nil, err
+	}
+
+	var out *UserAndPermissions
+	if err := json.Unmarshal(rowBytes, &out); err != nil {
+		return nil, err
+	}
+
+	return out, nil
 }
 
-func (r *UserRepo) RetrieveUserById(
+func (r *UserRepo) FetchUserWithPermissions(
 	ctx context.Context,
 	id string,
-) (*entities.UsersModel, error) {
+) (*UserAndPermissions, error) {
+
 	row := r.db.QueryRowContextAsPrivileged(
 		ctx,
-		queries.UsersRetrieveByIdPrivileged,
+		queries.UsersFetchwithpermissionsPrivileged,
 		sql.Named("id", id),
 	)
 
-	return parseUserFromQueryResponse(row)
-}
-
-func (r *UserRepo) RetrieveUserByOid(
-	ctx context.Context,
-	oid string,
-) (*entities.UsersModel, error) {
-
-	row := r.db.QueryRowContextAsPrivileged(
-		ctx,
-		queries.UsersRetrieveByIdPrivileged,
-		sql.Named("oid", oid),
-	)
-
-	return parseUserFromQueryResponse(row)
-}
-
-func parseUserFromQueryResponse(res *sql.Row) (*entities.UsersModel, error) {
-	u := &entities.UsersModel{}
-	err := res.Scan(
-		&u.Id,
-		&u.Oid,
-		&u.GivenName,
-		&u.FamilyName,
-		&u.DisplayName,
-		&u.EmailAddress,
-		&u.CreatedAt,
-		&u.ModifiedAt,
-	)
-
-	if err == sql.ErrNoRows {
-		return nil, ErrUserNotFound
+	rowBytes := []byte{}
+	if err := row.Scan(&rowBytes); err != nil {
+		return nil, err
 	}
 
-	return u, err
+	var out *UserAndPermissions
+	if err := json.Unmarshal(rowBytes, &out); err != nil {
+		return nil, err
+	}
+
+	return out, nil
 }
 
 func (r *UserRepo) preCheckConstraintViolations(givenName, familyName, displayName, email string) error {

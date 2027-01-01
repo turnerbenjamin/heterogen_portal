@@ -79,7 +79,7 @@ func addTableColumnsNestedSidebarContent[T querymodel.TableModel](
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		for _, column := range tableData.GridConfig.MainGridColumns {
+		for _, column := range tableData.GridConfig.Columns.Ordered {
 			hiddenClass := ""
 			_, doHide := tableData.Query.SelectQuery.ColumnSet[column.Path]
 			if doHide {

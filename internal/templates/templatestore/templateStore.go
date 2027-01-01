@@ -6,7 +6,6 @@ import (
 
 	"github.com/turnerbenjamin/heterogen_portal/internal/etc"
 	"github.com/turnerbenjamin/heterogen_portal/internal/icons"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
 	"github.com/turnerbenjamin/heterogen_portal/internal/tables"
 	"github.com/turnerbenjamin/heterogen_portal/internal/templates"
 	"github.com/turnerbenjamin/heterogen_portal/internal/templates/components"
@@ -58,12 +57,10 @@ func (s *Store) ExecutePageApp(
 	ctx context.Context,
 	w io.Writer,
 	pageConfig templates.PageConfig,
-	user *entities.UsersModel,
 ) error {
 	page := pages.AppDash(
 		pageConfig,
 		icons.Set,
-		user,
 	)
 	return page.Render(ctx, w)
 }

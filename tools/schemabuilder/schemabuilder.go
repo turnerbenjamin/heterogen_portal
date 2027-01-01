@@ -34,8 +34,9 @@ type GoColType string
 const (
 	GoColTypeId     GoColType = "mssql.UniqueIdentifier"
 	GoColTypeString GoColType = "string"
-	GoColTypeInt64  GoColType = "int64"
 	GoColTypeUInt8  GoColType = "uint8"
+	GoColTypeInt16  GoColType = "int16"
+	GoColTypeInt32  GoColType = "int32"
 	GoColTypeTime   GoColType = "*time.Time"
 	GoColTypePoint  GoColType = "*querymodel.Point"
 	GoColTypeBool   GoColType = "bool"
@@ -143,6 +144,7 @@ type Relationship struct {
 type TableIdentifiers struct {
 	CamelName                   string
 	PascalName                  string
+	ResourceRoot                string
 	ModelStruct                 string
 	CollectionType              string
 	Projection                  string
@@ -197,8 +199,16 @@ type PermissionAwareViewIdentifiers struct {
 	Constructor string
 }
 
+type ViewType uint8
+
+const (
+	ViewTypePublic ViewType = iota
+	ViewTypeProtected
+)
+
 type View struct {
 	Name                  string
+	Type                  ViewType
 	MetadataVarIdentifier string
 	FullyQualifiedName    string
 	Columns               []string
@@ -234,6 +244,7 @@ const (
 type ResourcePermissionVerb uint8
 
 const (
+	ResourcePermissionVerbNil    ResourcePermissionVerb = 0
 	ResourcePermissionVerbRead   ResourcePermissionVerb = 1
 	ResourcePermissionVerbCreate ResourcePermissionVerb = 2
 	ResourcePermissionVerbUpdate ResourcePermissionVerb = 3
@@ -242,12 +253,27 @@ const (
 
 type ResourcePermission struct {
 	VarIdentifier   string
+	ConstIdentifier string
+	Offset          int16
+	ResourceName    string
 	DisplayName     string
 	ScopeIdentifier string
 	VerbIdentifier  string
 }
 
-func NewResourcePermission(t *schemarepo.TableSchemaData, p schemarepo.Permission) (*ResourcePermission, error) {
+type MiscPermission struct {
+	Id              string
+	ConstIdentifier string
+	DisplayName     string
+	Offset          int16
+}
+
+type MiscPermissions struct {
+	Map     map[string]*MiscPermission
+	Ordered []*MiscPermission
+}
+
+func NewResourcePermission(t *schemarepo.TableSchemaData, p schemarepo.ResourcePermission) (*ResourcePermission, error) {
 	scopeString := ""
 	switch p.Scope {
 	case uint8(ResourcePermissionScopeGlobal):
@@ -272,16 +298,18 @@ func NewResourcePermission(t *schemarepo.TableSchemaData, p schemarepo.Permissio
 		return nil, fmt.Errorf("unable to write entity permissions: unrecognised scope: %d", p.Scope)
 	}
 
-	// miscPermissionsProjectionFkMiscPermMisc02c9cbee
 	permissionIdentifier := writer.SnakeToPascal(fmt.Sprintf(
-		"resource_permission_%s_%s_%s",
+		"%s_%s_%s",
 		t.Name,
 		verbString,
 		scopeString,
 	))
 
 	return &ResourcePermission{
-		VarIdentifier: permissionIdentifier,
+		VarIdentifier:   fmt.Sprintf("ResourcePermission%s", permissionIdentifier),
+		ConstIdentifier: fmt.Sprintf("ResourcePermissionKey%s", permissionIdentifier),
+		ResourceName:    p.PermissionName,
+		Offset:          p.Offset,
 		DisplayName: fmt.Sprintf(
 			"%s %s: %s",
 			snakeToDisplayName(t.Name),
@@ -379,6 +407,7 @@ type Schema struct {
 	TableData             TableData
 	EnumData              EnumData
 	ResourcePermissionMap map[string]map[ResourcePermissionVerb]map[ResourcePermissionScope]*ResourcePermission
+	MiscPermissions       MiscPermissions
 }
 
 func BuildSchemaModel(
@@ -415,7 +444,7 @@ func buildModel(
 	schemaNames schemarepo.SchemaNames,
 	metadata *schemarepo.DatabaseSchema,
 ) (*Schema, error) {
-	permissionData, err := buildPermissionData(metadata)
+	permissionData, err := buildResourcePermissionData(metadata)
 	if err != nil {
 		return nil, err
 	}
@@ -429,6 +458,7 @@ func buildModel(
 		},
 		EnumData:              enumData,
 		ResourcePermissionMap: permissionData,
+		MiscPermissions:       buildMiscPermissionsData(metadata),
 	}
 
 	// Build Table
@@ -473,14 +503,14 @@ func buildModel(
 	return schema, nil
 }
 
-func buildPermissionData(
+func buildResourcePermissionData(
 	metadata *schemarepo.DatabaseSchema,
 ) (map[string]map[ResourcePermissionVerb]map[ResourcePermissionScope]*ResourcePermission, error) {
 	o := map[string]map[ResourcePermissionVerb]map[ResourcePermissionScope]*ResourcePermission{}
 	var err error
 
 	for _, t := range metadata.Tables {
-		for _, p := range t.ResourceData.Permissions {
+		for _, p := range t.ResourceData.ResourcePermissions {
 			if _, exists := o[t.Name]; !exists {
 				o[t.Name] = map[ResourcePermissionVerb]map[ResourcePermissionScope]*ResourcePermission{}
 			}
@@ -499,6 +529,34 @@ func buildPermissionData(
 		}
 	}
 	return o, nil
+}
+
+func buildMiscPermissionsData(
+	metadata *schemarepo.DatabaseSchema,
+) MiscPermissions {
+	o := MiscPermissions{
+		Map:     map[string]*MiscPermission{},
+		Ordered: []*MiscPermission{},
+	}
+
+	for _, p := range metadata.MiscPermissions {
+		constId := fmt.Sprintf("MiscPermission%s", writer.SnakeToPascal(p.DisplayName))
+
+		p := &MiscPermission{
+			Id:              writer.SnakeToCamel(p.DisplayName),
+			ConstIdentifier: constId,
+			Offset:          p.Offset,
+			DisplayName:     p.DisplayName,
+		}
+
+		o.Ordered = append(o.Ordered, p)
+		o.Map[p.DisplayName] = p
+	}
+
+	slices.SortFunc(o.Ordered, func(a *MiscPermission, b *MiscPermission) int {
+		return int(a.Offset) - int(b.Offset)
+	})
+	return o
 }
 
 func (s Schema) enrichAgencyData() error {
@@ -749,6 +807,7 @@ func buildTable(
 		Identifiers: TableIdentifiers{
 			PascalName:                  tableNamePascal,
 			CamelName:                   tableNameCamel,
+			ResourceRoot:                fmt.Sprintf("/%s", strings.ReplaceAll(tableData.Name, "_", "-")),
 			ModelStruct:                 fmt.Sprintf("%sModel", tableNamePascal),
 			CollectionType:              fmt.Sprintf("%sModels", tableNamePascal),
 			Projection:                  fmt.Sprintf("%sProjection", tableNamePascal),
@@ -858,6 +917,8 @@ func buildViews(
 	expectedProtectedViewName := fmt.Sprintf("%s_protected", tableData.Name)
 
 	for _, rawView := range tableData.Views {
+		slices.Sort(rawView.Columns)
+
 		pascalTableName := writer.SnakeToPascal(tableData.Name)
 
 		v := View{
@@ -874,6 +935,7 @@ func buildViews(
 
 		switch rawView.Name {
 		case expectedPublicViewName:
+			v.Type = ViewTypePublic
 			o.Identifiers.Public = &PublicViewIdentifiers{
 				Struct:       fmt.Sprintf("%sViewPublic", pascalTableName),
 				SingletonVar: fmt.Sprintf("%sViewPublicSingleton", pascalTableName),
@@ -885,6 +947,7 @@ func buildViews(
 			o.Public = &v
 
 		case expectedProtectedViewName:
+			v.Type = ViewTypeProtected
 			o.Identifiers.PermissionAware = &PermissionAwareViewIdentifiers{
 				Struct:      fmt.Sprintf("%sPermissionAwareView", pascalTableName),
 				Constructor: fmt.Sprintf("New%sPermissionAwareView", pascalTableName),
@@ -1019,10 +1082,10 @@ func validateColumnData(columnData ColumnData) error {
 
 func buildPermissions(tableData *schemarepo.TableSchemaData) (ResourcePermissions, error) {
 	o := ResourcePermissions{
-		Ordered: make([]*ResourcePermission, 0, len(tableData.ResourceData.Permissions)),
+		Ordered: make([]*ResourcePermission, 0, len(tableData.ResourceData.ResourcePermissions)),
 	}
 
-	for _, p := range tableData.ResourceData.Permissions {
+	for _, p := range tableData.ResourceData.ResourcePermissions {
 		rp, err := NewResourcePermission(tableData, p)
 		if err != nil {
 			return o, err
@@ -1092,7 +1155,15 @@ func parseTypeData(
 	case schemarepo.MsqlTypeInt:
 		return &TypeData{
 			DbType:                   MsqlTypeInt,
-			GoTypeIdentifier:         GoColTypeInt64,
+			GoTypeIdentifier:         GoColTypeInt32,
+			QueryModelTypeIdentifier: QueryModelTypeInt,
+			AppType:                  AppColTypeInteger{},
+		}, nil
+
+	case schemarepo.MsqlTypeSmallInt:
+		return &TypeData{
+			DbType:                   MsqlTypeInt,
+			GoTypeIdentifier:         GoColTypeInt16,
 			QueryModelTypeIdentifier: QueryModelTypeInt,
 			AppType:                  AppColTypeInteger{},
 		}, nil

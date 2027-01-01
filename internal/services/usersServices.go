@@ -4,7 +4,6 @@ import (
 	"context"
 
 	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model/views"
 	"github.com/turnerbenjamin/querystack/querymodel"
 )
 
@@ -13,24 +12,10 @@ type UsersService struct {
 }
 
 func NewUsersService(
-	gridServiceFactory *GridServiceFactory,
-	usersViewConstructor func(
-		rootScope entities.ResourcePermissionScope,
-		permissions *entities.PermissionCollection,
-	) (*views.UsersPermissionAwareView, error),
+	gridService *GridService[*entities.UsersModel],
 ) (*UsersService, error) {
-	gridView, err := usersViewConstructor(
-		entities.ResourcePermissionScopeGlobal,
-		entities.NewPermissionCollection([]entities.ResourcePermission{
-			entities.ResourcePermissionUsersReadGlobal,
-		}),
-	)
-	if err != nil {
-		return nil, err
-	}
-
 	return &UsersService{
-		gridService: gridServiceFactory.NewGridService(gridView),
+		gridService: gridService,
 	}, nil
 }
 

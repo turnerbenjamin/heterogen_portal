@@ -8,11 +8,11 @@ TABLE (
 	family_name NVARCHAR(64),
 	display_name NVARCHAR(128),
 	email_address NVARCHAR(320),
-	created_at DATETIME2,
-	modified_at DATETIME2
+	created_at DATETIMEOFFSET,
+	modified_at DATETIMEOFFSET
 );
 
--- try update
+-- Try update
 UPDATE hg.users
 SET
 	given_name = @givenName,
@@ -32,8 +32,8 @@ INTO
 WHERE
 	oid = @oid;
 
+-- Insert if not found
 IF @@ROWCOUNT = 0 BEGIN
--- insert if not found
 INSERT INTO
 	hg.users (
 		id,
@@ -66,18 +66,81 @@ VALUES
 		SYSUTCDATETIME()
 	);
 
-END
+END;
+
+-- Return user and effective permissions
 SELECT
-	id,
-	oid,
-	given_name,
-	family_name,
-	display_name,
-	email_address,
-	created_at,
-	modified_at
+	JSON_QUERY(
+		(
+			SELECT
+				u.id,
+				u.oid,
+				u.given_name,
+				u.family_name,
+				u.display_name,
+				u.email_address,
+				u.created_at,
+				u.modified_at
+			FOR JSON
+				PATH,
+				WITHOUT_ARRAY_WRAPPER
+		)
+	) AS [user],
+	-- Resource permissions
+	JSON_QUERY(
+		CONCAT(
+			'[',
+			COALESCE(
+				(
+					SELECT
+						STRING_AGG(CONVERT(VARCHAR(MAX), p.[offset]), ',')
+					FROM
+						(
+							SELECT DISTINCT
+								rp.[offset]
+							FROM
+								hg_system.users_security_roles AS usr
+								INNER JOIN hg_system.resource_permission_grants AS rpg ON rpg.security_role_id = usr.security_role_id
+								INNER JOIN hg_system.resource_permissions AS rp ON rp.id = rpg.resource_permission_id
+							WHERE
+								usr.user_id = u.id
+						) AS p
+				),
+				''
+			),
+			']'
+		)
+	) AS [resource-permissions],
+	-- Misc permissions
+	JSON_QUERY(
+		CONCAT(
+			'[',
+			COALESCE(
+				(
+					SELECT
+						STRING_AGG(CONVERT(VARCHAR(MAX), p.[offset]), ',')
+					FROM
+						(
+							SELECT DISTINCT
+								mp.[offset]
+							FROM
+								hg_system.users_security_roles AS usr
+								INNER JOIN hg_system.misc_permission_grants AS mpg ON mpg.security_role_id = usr.security_role_id
+								INNER JOIN hg_system.misc_permissions AS mp ON mp.id = mpg.misc_permission_id
+							WHERE
+								usr.user_id = u.id
+						) AS p
+				),
+				''
+			),
+			']'
+		)
+	) AS [misc-permissions]
 FROM
-	@out;
+	@out AS u
+FOR JSON
+	PATH,
+	WITHOUT_ARRAY_WRAPPER;
 
 COMMIT TRAN;
 

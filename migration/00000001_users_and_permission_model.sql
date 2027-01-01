@@ -493,6 +493,7 @@ VALUES
 -- +goose StatementBegin
 CREATE TABLE hg_system.resource_permissions (
     id UNIQUEIDENTIFIER NOT NULL PRIMARY KEY DEFAULT (NEWID()),
+    [offset] SMALLINT IDENTITY(0, 1) NOT NULL UNIQUE,
     display_name NVARCHAR(128) NOT NULL UNIQUE CHECK (LEN(display_name) > 0),
     resource_id UNIQUEIDENTIFIER NOT NULL,
     verb TINYINT NOT NULL,
@@ -534,6 +535,10 @@ CREATE TABLE hg_system.resource_permission_grants (
     CONSTRAINT FK_resource_permission_grants_security_role FOREIGN KEY (security_role_id) REFERENCES hg_system.security_roles (id),
     CONSTRAINT FK_resource_permission_grants_resource_permission FOREIGN KEY (resource_permission_id) REFERENCES hg_system.resource_permissions (id)
 );
+
+-- +goose StatementEnd
+-- +goose StatementBegin
+CREATE INDEX IX_resource_permission_grants_role_permission ON hg_system.resource_permission_grants (security_role_id, resource_permission_id);
 
 -- +goose StatementEnd
 --** SYSTEM VIEW: USER RESOURCE PERMISSIONS VIEW **--
@@ -872,6 +877,7 @@ VALUES
 
 CREATE TABLE hg_system.misc_permissions (
     id UNIQUEIDENTIFIER NOT NULL PRIMARY KEY,
+    [offset] SMALLINT IDENTITY(0, 1) NOT NULL UNIQUE,
     display_name NVARCHAR(128) NOT NULL UNIQUE CHECK (LEN(display_name) > 0)
 );
 
@@ -906,6 +912,10 @@ CREATE TABLE hg_system.misc_permission_grants (
 );
 
 -- +goose StatementEnd
+-- +goose StatementBegin
+CREATE INDEX IX_misc_permission_grants_role_permission ON hg_system.misc_permission_grants (security_role_id, misc_permission_id);
+
+-- +goose StatementEnd
 --** SYSTEM VIEW: USER MISC PERMISSIONS VIEW **--
 -- +goose StatementBegin
 CREATE OR ALTER VIEW hg_system.user_misc_permissions
@@ -931,7 +941,7 @@ INSERT
 VALUES
     (
         '00000000-0000-0000-0001-000000000001',
-        N'assign_security_role'
+        N'Assign Security Role'
     );
 
 -- +goose StatementEnd

@@ -15,10 +15,17 @@ import (
 	"github.com/coreos/go-oidc/v3/oidc"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/turnerbenjamin/heterogen_portal/internal/constants"
+	"github.com/turnerbenjamin/heterogen_portal/internal/db"
 	"github.com/turnerbenjamin/heterogen_portal/internal/etc"
 	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/permissions"
 	"golang.org/x/oauth2"
 )
+
+type RefreshCookieResponse struct {
+	TokenString string
+	Claims      AppClaims
+}
 
 // UserRepo performs database operations on the user table
 type UserRepo interface {
@@ -29,17 +36,12 @@ type UserRepo interface {
 		familyName string,
 		userName string,
 		emailAddress string,
-	) (*entities.UsersModel, error)
+	) (*db.UserAndPermissions, error)
 
-	RetrieveUserById(
+	FetchUserWithPermissions(
 		ctx context.Context,
 		id string,
-	) (*entities.UsersModel, error)
-
-	RetrieveUserByOid(
-		ctx context.Context,
-		id string,
-	) (*entities.UsersModel, error)
+	) (*db.UserAndPermissions, error)
 }
 
 // JwtSigner can sign and parse JWT tokens
@@ -118,7 +120,7 @@ type portalTokenClaims struct {
 	Oid          string `json:"oid"`
 	GivenName    string `json:"given_name"`
 	FamilyName   string `json:"family_name"`
-	UserName     string `json:"name"`
+	DisplayName  string `json:"name"`
 	EmailAddress string `json:"email"`
 }
 
@@ -130,22 +132,18 @@ type oidcState struct {
 	RequestedPath string
 }
 
-// AppClaims contains claims from the app jwt token
-type AppClaims struct {
-	IdToken   string
-	UserId    string
-	UserOid   string
-	UserEmail string
-}
-
 // appClaims is struct for internal use within the package to parse app jwt
 // tokens
-type appClaims struct {
+type AppClaims struct {
 	jwt.RegisteredClaims
-	IdToken   string `json:"id_token"`
-	UserId    string `json:"user_id"`
-	UserOid   string `json:"user_oid"`
-	UserEmail string `json:"email"`
+	IdToken          string                         `json:"id_token"`
+	UserId           string                         `json:"user_id"`
+	UserOid          string                         `json:"user_oid"`
+	UserEmail        string                         `json:"email"`
+	UserDisplayName  string                         `json:"display_name"`
+	Permissions      permissions.PermissionsSet     `json:"permissions"`
+	RoutePermissions permissions.RoutePermissionSet `json:"route_permissions"`
+	RefreshAt        *jwt.NumericDate               `json:"refresh_at"`
 }
 
 // AuthService is responsible for the auth flow in the application
@@ -348,20 +346,32 @@ func (s *AuthService) AuthenticateUser(
 		return nil, errors.New(constants.ErrMsgOidcNonceValueMismatch)
 	}
 
-	// Upsert the user with the data from the claims
-	user, err := s.userRepo.UpsertUser(
+	// Upsert the userAndPermissions with the data from the claims
+	userAndPermissions, err := s.userRepo.UpsertUser(
 		ctx,
 		claims.Oid,
 		claims.GivenName,
 		claims.FamilyName,
-		claims.UserName,
+		claims.DisplayName,
 		claims.EmailAddress,
 	)
 	if err != nil {
 		return nil, err
 	}
 
-	appToken, err := s.buildAppToken(user, rawIDToken)
+	permissionSet := permissions.NewPermissionsSet(
+		userAndPermissions.ResourcePermissions,
+		userAndPermissions.MiscPermissions,
+	)
+
+	routePermissionsSet := permissions.NewRoutePermissionSet(permissionSet)
+
+	appToken, err := s.buildAppToken(
+		userAndPermissions.User,
+		permissionSet,
+		routePermissionsSet,
+		rawIDToken,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -372,12 +382,39 @@ func (s *AuthService) AuthenticateUser(
 	}, nil
 }
 
+func (s *AuthService) RefreshCookie(
+	ctx context.Context,
+	originalClaims *AppClaims,
+) (*RefreshCookieResponse, error) {
+	userAndPermissions, err := s.userRepo.FetchUserWithPermissions(
+		ctx,
+		originalClaims.UserId,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	permissionSet := permissions.NewPermissionsSet(
+		userAndPermissions.ResourcePermissions,
+		userAndPermissions.MiscPermissions,
+	)
+
+	routePermissionsSet := permissions.NewRoutePermissionSet(permissionSet)
+
+	return s.refreshAppToken(
+		originalClaims,
+		userAndPermissions.User,
+		permissionSet,
+		routePermissionsSet,
+	)
+}
+
 // ParseUserJwtCookie is a helper method for parsing a jwt token stored in a
 // jwt cookie and returning the user id, contained in the token's subject claim.
 // It will handle any errors with logging and return false if there is any issue
 // parsing the cookie.
 func (s *AuthService) ParseUserJwtCookie(tokenString string) (*AppClaims, error) {
-	claims := &appClaims{}
+	claims := &AppClaims{}
 	_, err := s.jwtSigner.ParseWithClaims(
 		tokenString,
 		claims,
@@ -388,6 +425,18 @@ func (s *AuthService) ParseUserJwtCookie(tokenString string) (*AppClaims, error)
 	)
 	if err != nil {
 		return nil, err
+	}
+
+	if claims.IssuedAt == nil {
+		return nil, errors.New(constants.ErrMsgParseAppJwtErrUnableToReadIssuedAtTime)
+	}
+
+	if claims.ExpiresAt == nil {
+		return nil, errors.New(constants.ErrMsgParseAppJwtErrUnableToReadExpiresAtTime)
+	}
+
+	if claims.RefreshAt == nil {
+		return nil, errors.New(constants.ErrMsgParseAppJwtErrUnableToReadRefreshAtTime)
 	}
 
 	if claims.IdToken == "" {
@@ -406,37 +455,78 @@ func (s *AuthService) ParseUserJwtCookie(tokenString string) (*AppClaims, error)
 		return nil, errors.New(constants.ErrMsgParseAppJwtErrUnableToReadUserEmail)
 	}
 
-	return &AppClaims{
-		IdToken:   claims.IdToken,
-		UserId:    claims.UserId,
-		UserOid:   claims.UserOid,
-		UserEmail: claims.UserEmail,
-	}, nil
-}
+	if claims.UserDisplayName == "" {
+		return nil, errors.New(constants.ErrMsgParseAppJwtErrUnableToReadUserDisplayName)
+	}
 
-// RetrieveUserById returns the user with the matching id or an error if the
-// user cannot be accessed
-func (s *AuthService) RetrieveUserById(
-	ctx context.Context,
-	userId string,
-) (*entities.UsersModel, error) {
-	return s.userRepo.RetrieveUserById(ctx, userId)
+	if claims.Permissions.Version == "" {
+		return nil, errors.New(constants.ErrMsgParseAppJwtErrUnableToReadPermissions)
+	}
+
+	if claims.RoutePermissions.Version == "" {
+		return nil, errors.New(constants.ErrMsgParseAppJwtErrUnableToReadRoutePermissions)
+	}
+
+	return claims, nil
 }
 
 // buildAppToken creates an app token containing user details and the original
 // idToken used to authenticate the user with the auth provider
-func (s *AuthService) buildAppToken(user *entities.UsersModel, idToken string) (string, error) {
-	appToken := jwt.NewWithClaims(jwt.SigningMethodHS256, appClaims{
-		Subject:   user.Id.String(),
-		IssuedAt:  jwt.NewNumericDate(time.Now()),
-		ExpiresAt: jwt.NewNumericDate(time.Now().Add(24 * time.Hour)),
-		IdToken:   idToken,
-		UserId:    user.Id.String(),
-		UserOid:   user.Oid.String(),
-		UserEmail: user.EmailAddress,
+func (s *AuthService) buildAppToken(
+	user *entities.UsersModel,
+	permissions permissions.PermissionsSet,
+	routePermissions permissions.RoutePermissionSet,
+	idToken string,
+) (string, error) {
+	appToken := jwt.NewWithClaims(jwt.SigningMethodHS256, AppClaims{
+		Subject:          user.Id.String(),
+		IssuedAt:         jwt.NewNumericDate(time.Now()),
+		ExpiresAt:        jwt.NewNumericDate(time.Now().Add(24 * time.Hour)),
+		RefreshAt:        jwt.NewNumericDate(time.Now().Add(15 * time.Minute)),
+		IdToken:          idToken,
+		UserId:           user.Id.String(),
+		UserOid:          user.Oid.String(),
+		UserEmail:        user.EmailAddress,
+		UserDisplayName:  user.DisplayName,
+		Permissions:      permissions,
+		RoutePermissions: routePermissions,
 	})
 
 	return s.jwtSigner.Sign(appToken, s.appSettings.AppJwtSecret)
+}
+
+func (s *AuthService) refreshAppToken(
+	originalClaims *AppClaims,
+	user *entities.UsersModel,
+	permissions permissions.PermissionsSet,
+	routePermissions permissions.RoutePermissionSet,
+) (*RefreshCookieResponse, error) {
+	now := time.Now()
+	claims := AppClaims{
+		Subject:          originalClaims.Subject,
+		IssuedAt:         originalClaims.IssuedAt,
+		ExpiresAt:        originalClaims.ExpiresAt,
+		RefreshAt:        jwt.NewNumericDate(now.Add(15 * time.Minute)),
+		IdToken:          originalClaims.IdToken,
+		UserId:           originalClaims.UserId,
+		UserOid:          originalClaims.UserOid,
+		UserEmail:        user.EmailAddress,
+		UserDisplayName:  user.DisplayName,
+		Permissions:      permissions,
+		RoutePermissions: routePermissions,
+	}
+
+	appToken := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+
+	tokenString, err := s.jwtSigner.Sign(appToken, s.appSettings.AppJwtSecret)
+	if err != nil {
+		return nil, err
+	}
+
+	return &RefreshCookieResponse{
+		TokenString: tokenString,
+		Claims:      claims,
+	}, nil
 }
 
 // generateRandomString returns a random string with raw url base64 encoding

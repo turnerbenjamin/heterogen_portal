@@ -4,33 +4,33 @@ package views
 
 import (
 	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/permissions"
 	"github.com/turnerbenjamin/querystack/querymodel"
 )
 
 type SecurityRolesPermissionAwareView struct {
-	rootResource  entities.ResourceType
-	rootScope     entities.ResourcePermissionScope
-	permissions   *entities.PermissionCollection
-	resourceStore map[string]querymodel.Resource
+	rootResource      permissions.ResourceType
+	rootScope         permissions.ResourcePermissionScope
+	permissionContext *permissions.GridPermissionContext
+	resourceStore     map[string]querymodel.Resource
 }
 
 func NewSecurityRolesPermissionAwareView(
-	rootScope entities.ResourcePermissionScope,
-	permissions *entities.PermissionCollection,
+	rootScope permissions.ResourcePermissionScope,
+	permissionContext *permissions.GridPermissionContext,
 ) *SecurityRolesPermissionAwareView {
-	if rootScope != entities.ResourcePermissionScopeNil && !permissions.Has(
-		entities.ResourceTypeSecurityRoles,
-		entities.ResourcePermissionVerbRead,
+	if rootScope != permissions.ResourcePermissionScopeNil && !permissionContext.Has(
+		permissions.ResourceTypeSecurityRoles,
 		rootScope,
 	) {
 		panic("unable to build view: expected permisions to permission matching the root scope for the root entity")
 	}
 
 	return &SecurityRolesPermissionAwareView{
-		rootResource:  entities.ResourceTypeSecurityRoles,
-		rootScope:     rootScope,
-		permissions:   permissions,
-		resourceStore: make(map[string]querymodel.Resource),
+		rootResource:      permissions.ResourceTypeSecurityRoles,
+		rootScope:         rootScope,
+		permissionContext: permissionContext,
+		resourceStore:     make(map[string]querymodel.Resource),
 	}
 }
 
@@ -71,7 +71,7 @@ func (v *SecurityRolesPermissionAwareView) GetRelationship(
 		doesInheritAgency := false
 		toResource, exists := v.GetRelatedResource(
 			"created_by",
-			entities.ResourceTypeUsers,
+			permissions.ResourceTypeUsers,
 			doesInheritAgency,
 		)
 		if !exists {
@@ -98,7 +98,7 @@ func (v *SecurityRolesPermissionAwareView) GetRelationship(
 		doesInheritAgency := false
 		toResource, exists := v.GetRelatedResource(
 			"misc_permission_grants_security_roles_security_role_id",
-			entities.ResourceTypeMiscPermissionGrants,
+			permissions.ResourceTypeMiscPermissionGrants,
 			doesInheritAgency,
 		)
 		if !exists {
@@ -125,7 +125,7 @@ func (v *SecurityRolesPermissionAwareView) GetRelationship(
 		doesInheritAgency := false
 		toResource, exists := v.GetRelatedResource(
 			"resource_permission_grants_security_roles_security_role_id",
-			entities.ResourceTypeResourcePermissionGrants,
+			permissions.ResourceTypeResourcePermissionGrants,
 			doesInheritAgency,
 		)
 		if !exists {
@@ -152,7 +152,7 @@ func (v *SecurityRolesPermissionAwareView) GetRelationship(
 		doesInheritAgency := false
 		toResource, exists := v.GetRelatedResource(
 			"modified_by",
-			entities.ResourceTypeUsers,
+			permissions.ResourceTypeUsers,
 			doesInheritAgency,
 		)
 		if !exists {
@@ -180,52 +180,51 @@ func (v *SecurityRolesPermissionAwareView) GetRelationship(
 
 func (v *SecurityRolesPermissionAwareView) GetRelatedResource(
 	key string,
-	resourceType entities.ResourceType,
+	resourceType permissions.ResourceType,
 	doesInheritAgency bool,
 ) (querymodel.Resource, bool) {
 	if r, exists := v.resourceStore[key]; exists {
 		return r, true
 	}
 
-	hasGlobalPermission := v.permissions.Has(
+	hasGlobalPermission := v.permissionContext.Has(
 		resourceType,
-		entities.ResourcePermissionVerbRead,
-		entities.ResourcePermissionScopeGlobal,
+		permissions.ResourcePermissionScopeGlobal,
 	)
 
 	switch resourceType {
 	// USER VIEWS
-	case entities.ResourceTypeUsers:
-		scope := entities.ResourcePermissionScopeNil
+	case permissions.ResourceTypeUsers:
+		scope := permissions.ResourcePermissionScopeNil
 		if hasGlobalPermission {
-			scope = entities.ResourcePermissionScopeGlobal
+			scope = permissions.ResourcePermissionScopeGlobal
 		}
 
 		r := NewUsersPermissionAwareView(
 			scope,
-			v.permissions,
+			v.permissionContext,
 		)
 
 		v.resourceStore[key] = r
 		return r, true
 
 	// SECURITY ROLE MISC PERMISSION VIEWS
-	case entities.ResourceTypeMiscPermissionGrants:
-		scope := entities.ResourcePermissionScopeNil
+	case permissions.ResourceTypeMiscPermissionGrants:
+		scope := permissions.ResourcePermissionScopeNil
 		r := NewMiscPermissionGrantsPermissionAwareView(
 			scope,
-			v.permissions,
+			v.permissionContext,
 		)
 
 		v.resourceStore[key] = r
 		return r, true
 
 	// SECURITY ROLE PERMISSION VIEWS
-	case entities.ResourceTypeResourcePermissionGrants:
-		scope := entities.ResourcePermissionScopeNil
+	case permissions.ResourceTypeResourcePermissionGrants:
+		scope := permissions.ResourcePermissionScopeNil
 		r := NewResourcePermissionGrantsPermissionAwareView(
 			scope,
-			v.permissions,
+			v.permissionContext,
 		)
 
 		v.resourceStore[key] = r

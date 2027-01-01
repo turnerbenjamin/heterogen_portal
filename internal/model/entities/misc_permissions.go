@@ -20,6 +20,9 @@ type MiscPermissionsModel struct {
 	DisplayName string                 `json:"display_name"`
 	Id          mssql.UniqueIdentifier `json:"id"`
 
+	// system
+	Offset int16 `json:"offset"`
+
 	// expansion
 	MiscPermissionGrantsMiscPermissionsMiscPermissionId *MiscPermissionGrantsModels `json:"misc_permission_grants_misc_permissions_misc_permission_id"`
 
@@ -133,6 +136,14 @@ func (m *MiscPermissionsModel) MarshalJSON() ([]byte, error) {
 		if err != nil {
 			return nil, err
 		}
+		isFirst = false
+	}
+
+	if m.projection.Has(miscPermissionsProjectionOffset) {
+		err := marshalProperty(&buf, isFirst, "offset", m.Offset)
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	buf.WriteByte('}')
@@ -149,6 +160,8 @@ func (m *MiscPermissionsModel) getValue(
 		return v.String(m.DisplayName), nil
 	case "id":
 		return v.String(m.Id.String()), nil
+	case "offset":
+		return v.Int(int64(m.Offset)), nil
 	default:
 		return nil, fmt.Errorf("unsupported column: '%s'", columnName)
 	}
@@ -210,6 +223,7 @@ const (
 	miscPermissionsProjectionDisplayName MiscPermissionsProjection = 1 << iota
 	miscPermissionsProjectionId
 	miscPermissionsProjectionMiscPermissionGrantsMiscPermissionsMiscPermissionId
+	miscPermissionsProjectionOffset
 )
 
 // Add includes a given column within the projection
@@ -221,6 +235,8 @@ func (p *MiscPermissionsProjection) Add(columnName string) error {
 		*p |= miscPermissionsProjectionId
 	case "misc_permission_grants_misc_permissions_misc_permission_id":
 		*p |= miscPermissionsProjectionMiscPermissionGrantsMiscPermissionsMiscPermissionId
+	case "offset":
+		*p |= miscPermissionsProjectionOffset
 	default:
 		return fmt.Errorf("unsupported column: '%s'", columnName)
 	}

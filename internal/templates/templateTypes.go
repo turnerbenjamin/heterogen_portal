@@ -2,6 +2,8 @@ package templates
 
 import (
 	"github.com/a-h/templ"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/permissions"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/routes"
 	"github.com/turnerbenjamin/querystack/querymodel"
 )
 
@@ -16,10 +18,18 @@ type ErrorTemplateData struct {
 	InnerError error
 }
 
+type AuthenticatedUser struct {
+	Id               string
+	DisplayName      string
+	Permissions      permissions.PermissionsSet
+	RoutePermissions permissions.RoutePermissionSet
+}
+
 type PageConfig struct {
-	ContentOnly  bool
-	Title        string
-	ToastSuccess string
+	ContentOnly       bool
+	Title             string
+	ToastSuccess      string
+	AuthenticatedUser *AuthenticatedUser
 }
 
 type FormMode uint8
@@ -32,7 +42,7 @@ const (
 
 type FormContext[T querymodel.TableModel] struct {
 	EntityId string
-	FormMode FormMode
+	FormMode routes.FormMode
 	Entity   T
 }
 

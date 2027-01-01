@@ -63,7 +63,7 @@ func FilterRule[T querymodel.TableModel](
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		for _, c := range tableData.GridConfig.MainGridColumns {
+		for _, c := range tableData.GridConfig.Columns.Ordered {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<option value=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err

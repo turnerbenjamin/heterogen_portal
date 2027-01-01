@@ -14,7 +14,6 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/turnerbenjamin/heterogen_portal/internal/constants"
 	"github.com/turnerbenjamin/heterogen_portal/internal/etc"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
 	"github.com/turnerbenjamin/heterogen_portal/internal/services"
 	"github.com/turnerbenjamin/heterogen_portal/internal/templates"
 )
@@ -35,12 +34,11 @@ func TestGetRootHandler_Returns404WhenPathIsNotRoot(t *testing.T) {
 	for _, td := range testData {
 		r := httptest.NewRequest("GET", td.path, strings.NewReader(""))
 		w := httptest.NewRecorder()
-		c := &PipelineContext[UserState]{state: UserStateInit()}
-		c.state.SetUser(&entities.UsersModel{})
+		c := &PipelineContext[NoState]{}
 
 		ts := NewMockTemplateStore(t)
 		ts.EXPECT().
-			ExecutePageApp(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			ExecutePageApp(mock.Anything, mock.Anything, mock.Anything).
 			Maybe().
 			Return(nil)
 
@@ -61,9 +59,6 @@ func TestGetRootHandler_ReturnsMainAppTemplate(t *testing.T) {
 	wantStatusCode := http.StatusOK
 	wantPageTitle := "HETEROGEN"
 
-	wantState := UserStateInit()
-	wantState.SetUser(&entities.UsersModel{})
-
 	testData := []struct {
 		isHtmxRequest        bool
 		wantContentOnlyValue bool
@@ -79,14 +74,14 @@ func TestGetRootHandler_ReturnsMainAppTemplate(t *testing.T) {
 		}
 
 		w := httptest.NewRecorder()
-		c := &PipelineContext[UserState]{state: wantState}
+		c := &PipelineContext[NoState]{}
 
 		ts := NewMockTemplateStore(t)
 
 		var capturedPageConfig templates.PageConfig
 		ts.EXPECT().
-			ExecutePageApp(r.Context(), w, mock.Anything, wantState.GetUser()).
-			Run(func(_ context.Context, _ io.Writer, pageConfig templates.PageConfig, _ *entities.UsersModel) {
+			ExecutePageApp(r.Context(), w, mock.Anything).
+			Run(func(_ context.Context, _ io.Writer, pageConfig templates.PageConfig) {
 				capturedPageConfig = pageConfig
 			}).
 			Return(nil)
@@ -116,12 +111,11 @@ func TestGetRootHandler_HandlesExecuteTemplateErrors(t *testing.T) {
 
 	r := httptest.NewRequest("GET", "/", strings.NewReader(""))
 	w := httptest.NewRecorder()
-	c := &PipelineContext[UserState]{state: UserStateInit()}
-	c.state.SetUser(&entities.UsersModel{})
+	c := &PipelineContext[NoState]{}
 
 	ts := NewMockTemplateStore(t)
 	ts.EXPECT().
-		ExecutePageApp(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		ExecutePageApp(mock.Anything, mock.Anything, mock.Anything).
 		Return(wantInnerError)
 
 	as := NewMockAuthService(t)

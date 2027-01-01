@@ -4,33 +4,33 @@ package views
 
 import (
 	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/permissions"
 	"github.com/turnerbenjamin/querystack/querymodel"
 )
 
 type ResourcesPermissionAwareView struct {
-	rootResource  entities.ResourceType
-	rootScope     entities.ResourcePermissionScope
-	permissions   *entities.PermissionCollection
-	resourceStore map[string]querymodel.Resource
+	rootResource      permissions.ResourceType
+	rootScope         permissions.ResourcePermissionScope
+	permissionContext *permissions.GridPermissionContext
+	resourceStore     map[string]querymodel.Resource
 }
 
 func NewResourcesPermissionAwareView(
-	rootScope entities.ResourcePermissionScope,
-	permissions *entities.PermissionCollection,
+	rootScope permissions.ResourcePermissionScope,
+	permissionContext *permissions.GridPermissionContext,
 ) *ResourcesPermissionAwareView {
-	if rootScope != entities.ResourcePermissionScopeNil && !permissions.Has(
-		entities.ResourceTypeResources,
-		entities.ResourcePermissionVerbRead,
+	if rootScope != permissions.ResourcePermissionScopeNil && !permissionContext.Has(
+		permissions.ResourceTypeResources,
 		rootScope,
 	) {
 		panic("unable to build view: expected permisions to permission matching the root scope for the root entity")
 	}
 
 	return &ResourcesPermissionAwareView{
-		rootResource:  entities.ResourceTypeResources,
-		rootScope:     rootScope,
-		permissions:   permissions,
-		resourceStore: make(map[string]querymodel.Resource),
+		rootResource:      permissions.ResourceTypeResources,
+		rootScope:         rootScope,
+		permissionContext: permissionContext,
+		resourceStore:     make(map[string]querymodel.Resource),
 	}
 }
 
@@ -71,7 +71,7 @@ func (v *ResourcesPermissionAwareView) GetRelationship(
 		doesInheritAgency := false
 		toResource, exists := v.GetRelatedResource(
 			"resource_permissions_resources_resource_id",
-			entities.ResourceTypeResourcePermissions,
+			permissions.ResourceTypeResourcePermissions,
 			doesInheritAgency,
 		)
 		if !exists {
@@ -99,7 +99,7 @@ func (v *ResourcesPermissionAwareView) GetRelationship(
 
 func (v *ResourcesPermissionAwareView) GetRelatedResource(
 	key string,
-	resourceType entities.ResourceType,
+	resourceType permissions.ResourceType,
 	doesInheritAgency bool,
 ) (querymodel.Resource, bool) {
 	if r, exists := v.resourceStore[key]; exists {
@@ -108,11 +108,11 @@ func (v *ResourcesPermissionAwareView) GetRelatedResource(
 
 	switch resourceType {
 	// RESOURCE PERMISSION VIEWS
-	case entities.ResourceTypeResourcePermissions:
-		scope := entities.ResourcePermissionScopeNil
+	case permissions.ResourceTypeResourcePermissions:
+		scope := permissions.ResourcePermissionScopeNil
 		r := NewResourcePermissionsPermissionAwareView(
 			scope,
-			v.permissions,
+			v.permissionContext,
 		)
 
 		v.resourceStore[key] = r

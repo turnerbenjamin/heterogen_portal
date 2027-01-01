@@ -7,16 +7,17 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/turnerbenjamin/heterogen_portal/internal/constants"
 	"github.com/turnerbenjamin/heterogen_portal/internal/etc"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
+	"github.com/turnerbenjamin/heterogen_portal/internal/templates"
 )
 
 // ParseJwtMiddleware parses app jwt cookies, retrieves the user and adds it
 // to pipeline context. If there is no cookie, or it cannot be parsed, user will
 // not be set on the pipeline context
-func ParseJwtMiddleware[T UserState](authService AuthService) Middleware[T] {
+func ParseJwtMiddleware[T any](authService AuthService) Middleware[T] {
 	return func(next AppHandler[T]) AppHandler[T] {
 		return func(w http.ResponseWriter, r *http.Request, c *PipelineContext[T]) *etc.AppError {
 			jwtCookie, err := r.Cookie(constants.IdentifierJwtCookie)
@@ -24,26 +25,50 @@ func ParseJwtMiddleware[T UserState](authService AuthService) Middleware[T] {
 				return next(w, r, c)
 			}
 
-			var user *entities.UsersModel = nil
 			cookieClaims, err := authService.ParseUserJwtCookie(jwtCookie.Value)
-			if err == nil {
-				user, err = authService.RetrieveUserById(r.Context(), cookieClaims.UserId)
-			}
-
+			// if the user cookie is not valid - log the error, unset the cookie and
+			// continue without setting authenticated user
 			if err != nil {
 				c.AddLoggerKV(slog.String(
 					constants.SlogKeyNonFatalErrParseAppJWT,
 					err.Error(),
 				))
 				unsetJwtCookie(w)
-			} else {
-				c.state.SetUser(user)
-				r = r.WithContext(context.WithValue(
-					r.Context(),
-					constants.CtxKeyStringUserId,
-					cookieClaims.UserId,
-				))
+				return next(w, r, c)
 			}
+
+			// if the cookie refresh at time has passed or the permissions are
+			// invalid, refresh the cookie to keep the claims up to date
+			if time.Now().After(cookieClaims.RefreshAt.Time) ||
+				!cookieClaims.Permissions.Validate() ||
+				!cookieClaims.RoutePermissions.Validate() {
+				refreshCookieResponse, err := authService.RefreshCookie(
+					r.Context(),
+					cookieClaims,
+				)
+				if err != nil {
+					return etc.NewServerError(err)
+				}
+				setJwtCookie(w, refreshCookieResponse.TokenString)
+
+				cookieClaims = &refreshCookieResponse.Claims
+			}
+
+			// Set authenticated user data on the pipeline
+			c.AuthenticatedUser = &templates.AuthenticatedUser{
+				Id:               cookieClaims.UserId,
+				DisplayName:      cookieClaims.UserDisplayName,
+				Permissions:      cookieClaims.Permissions,
+				RoutePermissions: cookieClaims.RoutePermissions,
+			}
+
+			// Update context with the user id so that it can be set as context on
+			// db queries for the purposes of RLS
+			r = r.WithContext(context.WithValue(
+				r.Context(),
+				constants.CtxKeyStringUserId,
+				cookieClaims.UserId,
+			))
 
 			return next(w, r, c)
 		}
@@ -53,11 +78,11 @@ func ParseJwtMiddleware[T UserState](authService AuthService) Middleware[T] {
 // RequireSignInMiddleware accesses user state from the pipeline context. If
 // user is nil, they will be redirected to authenticate with the auth provider.
 // This middleware should be called after NewParseJwtMiddleware
-func RequireSignInMiddleware[T UserState](authService AuthService) Middleware[T] {
+func RequireSignInMiddleware[T any](authService AuthService) Middleware[T] {
 	return func(next AppHandler[T]) AppHandler[T] {
 		return func(w http.ResponseWriter, r *http.Request, c *PipelineContext[T]) *etc.AppError {
 			// If user is nil, redirect to sign-in service
-			if c.state.GetUser() == nil {
+			if c.AuthenticatedUser == nil || c.AuthenticatedUser.Id == "" {
 				redirectReq, err := authService.BuildSignInRedirectRequest(r.URL.Path)
 				if err != nil {
 					return etc.NewServerError(err)

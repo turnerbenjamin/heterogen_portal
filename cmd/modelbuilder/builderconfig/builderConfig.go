@@ -9,12 +9,39 @@ import (
 	"path/filepath"
 )
 
-type ResourceRouteDefinitions struct {
-	TableName       string            `json:"table-name"`
-	ExcludeFromGrid []string          `json:"exclude-from-grid"`
-	ViewRlsScope    string            `json:"view-rls-scope"`
-	Permissions     map[string]string `json:"permissions"`
-	DefaultSelect   []string          `json:"default-select"`
+type MiscRouteDefinition struct {
+	Id                  string `json:"id"`
+	RequiredPermissions string `json:"required-permissions"`
+}
+
+type MainGridDefinition struct {
+	TableName              string   `json:"table-name"`
+	CustomPermissionConfig string   `json:"custom-permission-config"`
+	ExcludeColumns         []string `json:"exclude-columns"`
+	DefaultSelect          []string `json:"default-select"`
+}
+
+type MainGridConfig struct {
+	SystemAdminGrids []MainGridDefinition `json:"system-admin"`
+	AppAdminGrids    []MainGridDefinition `json:"app-admin"`
+	AgentGrids       []MainGridDefinition `json:"agent"`
+}
+
+type MainFormCustomPermissionConfig struct {
+	Create        string `json:"create"`
+	Edit          string `json:"edit"`
+	ReadProtected string `json:"read-protected"`
+}
+
+type MainFormDefinition struct {
+	TableName              string                          `json:"table-name"`
+	CustomPermissionConfig *MainFormCustomPermissionConfig `json:"custom-permission-config"`
+}
+
+type AppRoutesConfig struct {
+	MiscRouteConfig []MiscRouteDefinition `json:"misc-route-config"`
+	MainGridConfig  *MainGridConfig       `json:"main-grid-config"`
+	MainFormConfig  []MainFormDefinition  `json:"main-form-config"`
 }
 
 type SchemaNames struct {
@@ -25,8 +52,8 @@ type SchemaNames struct {
 }
 
 type BuilderConfig struct {
-	SchemaNames              SchemaNames                         `json:"schema-names"`
-	ResourceRouteDefinitions map[string]ResourceRouteDefinitions `json:"resource-route-definitions"`
+	SchemaNames    SchemaNames      `json:"schema-names"`
+	AppRouteConfig *AppRoutesConfig `json:"route-config"`
 }
 
 type Paths struct {

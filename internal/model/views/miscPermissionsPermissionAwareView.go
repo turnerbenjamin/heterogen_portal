@@ -4,33 +4,33 @@ package views
 
 import (
 	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/permissions"
 	"github.com/turnerbenjamin/querystack/querymodel"
 )
 
 type MiscPermissionsPermissionAwareView struct {
-	rootResource  entities.ResourceType
-	rootScope     entities.ResourcePermissionScope
-	permissions   *entities.PermissionCollection
-	resourceStore map[string]querymodel.Resource
+	rootResource      permissions.ResourceType
+	rootScope         permissions.ResourcePermissionScope
+	permissionContext *permissions.GridPermissionContext
+	resourceStore     map[string]querymodel.Resource
 }
 
 func NewMiscPermissionsPermissionAwareView(
-	rootScope entities.ResourcePermissionScope,
-	permissions *entities.PermissionCollection,
+	rootScope permissions.ResourcePermissionScope,
+	permissionContext *permissions.GridPermissionContext,
 ) *MiscPermissionsPermissionAwareView {
-	if rootScope != entities.ResourcePermissionScopeNil && !permissions.Has(
-		entities.ResourceTypeMiscPermissions,
-		entities.ResourcePermissionVerbRead,
+	if rootScope != permissions.ResourcePermissionScopeNil && !permissionContext.Has(
+		permissions.ResourceTypeMiscPermissions,
 		rootScope,
 	) {
 		panic("unable to build view: expected permisions to permission matching the root scope for the root entity")
 	}
 
 	return &MiscPermissionsPermissionAwareView{
-		rootResource:  entities.ResourceTypeMiscPermissions,
-		rootScope:     rootScope,
-		permissions:   permissions,
-		resourceStore: make(map[string]querymodel.Resource),
+		rootResource:      permissions.ResourceTypeMiscPermissions,
+		rootScope:         rootScope,
+		permissionContext: permissionContext,
+		resourceStore:     make(map[string]querymodel.Resource),
 	}
 }
 
@@ -71,7 +71,7 @@ func (v *MiscPermissionsPermissionAwareView) GetRelationship(
 		doesInheritAgency := false
 		toResource, exists := v.GetRelatedResource(
 			"misc_permission_grants_misc_permissions_misc_permission_id",
-			entities.ResourceTypeMiscPermissionGrants,
+			permissions.ResourceTypeMiscPermissionGrants,
 			doesInheritAgency,
 		)
 		if !exists {
@@ -99,7 +99,7 @@ func (v *MiscPermissionsPermissionAwareView) GetRelationship(
 
 func (v *MiscPermissionsPermissionAwareView) GetRelatedResource(
 	key string,
-	resourceType entities.ResourceType,
+	resourceType permissions.ResourceType,
 	doesInheritAgency bool,
 ) (querymodel.Resource, bool) {
 	if r, exists := v.resourceStore[key]; exists {
@@ -108,11 +108,11 @@ func (v *MiscPermissionsPermissionAwareView) GetRelatedResource(
 
 	switch resourceType {
 	// SECURITY ROLE MISC PERMISSION VIEWS
-	case entities.ResourceTypeMiscPermissionGrants:
-		scope := entities.ResourcePermissionScopeNil
+	case permissions.ResourceTypeMiscPermissionGrants:
+		scope := permissions.ResourcePermissionScopeNil
 		r := NewMiscPermissionGrantsPermissionAwareView(
 			scope,
-			v.permissions,
+			v.permissionContext,
 		)
 
 		v.resourceStore[key] = r

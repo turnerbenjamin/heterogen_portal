@@ -22,7 +22,7 @@ templ FilterRule[T querymodel.TableModel](
       autocomplete="off"
     >
       <option value=""></option>
-      for _, c := range tableData.GridConfig.MainGridColumns{
+      for _, c := range tableData.GridConfig.Columns.Ordered{
         <option 
           value={c.Path} 
           selected?={filterRule.Column != nil && c.Path == filterRule.Column.Path}

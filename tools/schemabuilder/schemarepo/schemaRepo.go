@@ -22,8 +22,9 @@ type MsqlDataTypeName string
 const (
 	MsqlTypeUniqueIdentifier MsqlDataTypeName = "uniqueidentifier"
 	MsqlTypeTinyInt          MsqlDataTypeName = "tinyint"
-	MsqlTypeNvarchar         MsqlDataTypeName = "nvarchar"
+	MsqlTypeSmallInt         MsqlDataTypeName = "smallint"
 	MsqlTypeInt              MsqlDataTypeName = "int"
+	MsqlTypeNvarchar         MsqlDataTypeName = "nvarchar"
 	MsqlTypeGeography        MsqlDataTypeName = "geography"
 	MsqlTypeDateTimeOffset   MsqlDataTypeName = "datetimeoffset"
 	MsqlTypeSysName          MsqlDataTypeName = "sysname"
@@ -46,23 +47,33 @@ func NewSchemaRepo(connectionString string) (*schemaRepo, error) {
 }
 
 type DatabaseSchema struct {
-	Tables        []*TableSchemaData        `json:"tables"`
-	Relationships []*RelationshipSchemaData `json:"relationships"`
-	Enums         []*EnumData               `json:"enums"`
+	Tables          []*TableSchemaData        `json:"tables"`
+	Relationships   []*RelationshipSchemaData `json:"relationships"`
+	Enums           []*EnumData               `json:"enums"`
+	MiscPermissions []MiscPermission          `json:"miscPermissions"`
 }
 
-type Permission struct {
+type ResourcePermission struct {
+	Offset         int16  `json:"offset"`
+	Resource       string `json:"resource"`
 	PermissionName string `json:"name"`
 	Scope          uint8  `json:"scope"`
 	Verb           uint8  `json:"verb"`
 }
 
+type MiscPermission struct {
+	Offset      int16  `json:"offset"`
+	DisplayName string `json:"display_name"`
+	Scope       uint8  `json:"scope"`
+	Verb        uint8  `json:"verb"`
+}
+
 type ResourceData struct {
-	TableType         uint8
-	DisplayName       string       `json:"displayName"`
-	PluralName        string       `json:"pluralName"`
-	PrimaryColumnName string       `json:"primaryColumnName"`
-	Permissions       []Permission `json:"permissions"`
+	TableType           uint8
+	DisplayName         string               `json:"displayName"`
+	PluralName          string               `json:"pluralName"`
+	PrimaryColumnName   string               `json:"primaryColumnName"`
+	ResourcePermissions []ResourcePermission `json:"resourcePermissions"`
 	AgencyResource
 }
 
@@ -242,13 +253,15 @@ SELECT CAST(
 
 										JSON_QUERY((
 												SELECT 
-														permissions.display_name AS [name],
-														permissions.scope AS [scope],
-														permissions.verb AS [verb]
-												FROM hg_system.resource_permissions AS permissions
-												WHERE permissions.resource_id = resources.id
+														rp.display_name AS [name],
+														rp.offset AS [offset],
+														resources.table_name AS [resource],
+														rp.scope AS [scope],
+														rp.verb AS [verb]
+												FROM hg_system.resource_permissions AS rp
+												WHERE rp.resource_id = resources.id
 												FOR JSON PATH
-										)) AS [permissions]
+										)) AS [resourcePermissions]
 
 								FROM hg_system.resources AS resources
 								WHERE resources.table_name = t.name AND resources.schema_name = s.name
@@ -299,6 +312,7 @@ SELECT CAST(
                 t.name
             FOR JSON PATH
         )) AS [tables],
+				 
         JSON_QUERY((
             SELECT
                 fk.name AS [name],
@@ -332,7 +346,15 @@ SELECT CAST(
                 pt.name,
                 fk.name
             FOR JSON PATH
-        )) AS [relationships]
+        )) AS [relationships],
+			
+		JSON_QUERY((
+				SELECT 
+						mp.display_name AS [display_name],
+						mp.offset AS [offset]
+				FROM hg_system.misc_permissions AS mp
+				FOR JSON PATH
+		)) AS [miscPermissions]
 
 
     FOR JSON PATH, WITHOUT_ARRAY_WRAPPER

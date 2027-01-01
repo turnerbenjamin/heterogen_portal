@@ -6,7 +6,6 @@ import (
 	"io"
 
 	"github.com/turnerbenjamin/heterogen_portal/internal/etc"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
 	"github.com/turnerbenjamin/heterogen_portal/internal/templates"
 )
 
@@ -17,7 +16,6 @@ type TemplateStore interface {
 		ctx context.Context,
 		w io.Writer,
 		pageConfig templates.PageConfig,
-		user *entities.UsersModel,
 	) error
 
 	ExecutePageUserSignedOut(

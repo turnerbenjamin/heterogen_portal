@@ -11,16 +11,22 @@ import (
 
 	"github.com/turnerbenjamin/heterogen_portal/internal/constants"
 	"github.com/turnerbenjamin/heterogen_portal/internal/etc"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
 	"github.com/turnerbenjamin/heterogen_portal/internal/services"
 	"github.com/turnerbenjamin/heterogen_portal/internal/templates"
 )
 
 type AuthService interface {
 	ParseUserJwtCookie(tokenString string) (*services.AppClaims, error)
-	RetrieveUserById(ctx context.Context, userId string) (*entities.UsersModel, error)
+
+	RefreshCookie(
+		ctx context.Context,
+		originalClaims *services.AppClaims,
+	) (*services.RefreshCookieResponse, error)
+
 	BuildSignInRedirectRequest(requestedPath string) (*services.SignInRedirectRequest, error)
+
 	BuildSignOutRedirectRequest() string
+
 	AuthenticateUser(
 		ctx context.Context,
 		authorisationCode string,
@@ -49,7 +55,7 @@ func NewAuthHandler(templateStore TemplateStore, authService AuthService) *AuthH
 }
 
 // GetRootHandler returns a handler for the application root.
-func (h AuthHandler) GetRoot(w http.ResponseWriter, r *http.Request, c *PipelineContext[UserState]) *etc.AppError {
+func (h AuthHandler) GetRoot(w http.ResponseWriter, r *http.Request, c *PipelineContext[NoState]) *etc.AppError {
 	if r.URL.Path != "/" {
 		http.NotFound(w, r)
 		return nil
@@ -59,10 +65,10 @@ func (h AuthHandler) GetRoot(w http.ResponseWriter, r *http.Request, c *Pipeline
 		r.Context(),
 		w,
 		templates.PageConfig{
-			ContentOnly: DoSendContentOnly(r),
-			Title:       "HETEROGEN",
+			ContentOnly:       DoSendContentOnly(r),
+			Title:             "HETEROGEN",
+			AuthenticatedUser: c.AuthenticatedUser,
 		},
-		c.state.GetUser(),
 	)
 	if err != nil {
 		return etc.NewServerError(err)

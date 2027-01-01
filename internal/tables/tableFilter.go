@@ -7,12 +7,12 @@ import (
 	"strings"
 
 	"github.com/turnerbenjamin/heterogen_portal/internal/model/columndefinitions"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model/resourceroutes"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/routes"
 	"github.com/turnerbenjamin/querystack/querymodel"
 )
 
 func BuildTableFilter[T querymodel.TableModel](
-	tableData *resourceroutes.GridConfig[T],
+	tableData *routes.MainGridRoute[T],
 	ast querymodel.FilterExpression,
 ) (FilterItem, error) {
 	pathBuilder := strings.Builder{}
@@ -56,7 +56,7 @@ func BuildTableFilter[T querymodel.TableModel](
 }
 
 func flattenExpression[T querymodel.TableModel](
-	tableData *resourceroutes.GridConfig[T],
+	tableData *routes.MainGridRoute[T],
 	pathBuilder strings.Builder,
 	parentGroupType *querymodel.LogicalOperator,
 	ast querymodel.FilterExpression,
@@ -129,7 +129,7 @@ func flattenExpression[T querymodel.TableModel](
 }
 
 func getColDefinition[T querymodel.TableModel](
-	tableData *resourceroutes.GridConfig[T],
+	tableData *routes.MainGridRoute[T],
 	pathBuilder strings.Builder,
 	col *querymodel.ResolvedColumn,
 ) (*columndefinitions.TableColumn[T], error) {
@@ -143,7 +143,7 @@ func getColDefinition[T querymodel.TableModel](
 
 	path := pathBuilder.String()
 
-	column, exists := tableData.MainGridColumnsMap[path]
+	column, exists := tableData.Columns.Map[path]
 	if !exists {
 		return nil, fmt.Errorf(
 			"unable to find column definition for %s -> %s",

@@ -39,7 +39,7 @@ func WriteEntities(metadata *schemabuilder.Schema, path string) error {
 		return err
 	}
 
-	err := writeEntityModelHelpers(entityDir, metadata.TableData.Ordered)
+	err := writeEntityModelHelpers(entityDir)
 	if err != nil {
 		return err
 	}
@@ -54,9 +54,6 @@ func WriteEntities(metadata *schemabuilder.Schema, path string) error {
 		writeEntitiesPackageDefinition(ew.wtr, table)
 
 		ew.WriteEntityModel(table)
-		ew.wtr.NewLine()
-
-		ew.WriteEntityPermissions(table)
 		ew.wtr.NewLine()
 
 		if err := ew.WriteEntityModelFuncs(table); err != nil {
@@ -133,7 +130,7 @@ mssql "github.com/microsoft/go-mssqldb"
 `)
 }
 
-func writeEntityModelHelpers(entityDir string, tables []*schemabuilder.Table) error {
+func writeEntityModelHelpers(entityDir string) error {
 	wtr := writer.New()
 	wtr.Write(`//GENERATED CODE
 // see cmd/modelbuilder/
@@ -143,107 +140,6 @@ import (
 	"bytes"
 	"encoding/json"
 )
-`)
-
-	wtr.WriteLine("type ResourceType string")
-	wtr.NewLine()
-	wtr.WriteLine("const(")
-	for _, t := range tables {
-		wtr.WriteLine(
-			"%s ResourceType = %s",
-			t.Identifiers.ResourceTypeConstIdentifier,
-			writer.StrLit(t.Name),
-		)
-	}
-	wtr.WriteLine(")")
-
-	wtr.Write(`
-type ResourcePermissionScope uint8
-
-const (
-	ResourcePermissionScopeNil    ResourcePermissionScope = 0
-	ResourcePermissionScopeGlobal ResourcePermissionScope = 1
-	ResourcePermissionScopeRecord ResourcePermissionScope = 2
-)
-
-type ResourcePermissionVerb uint8
-
-const (
-	ResourcePermissionVerbNil   ResourcePermissionVerb = 0
-	ResourcePermissionVerbRead   ResourcePermissionVerb = 1
-	ResourcePermissionVerbCreate ResourcePermissionVerb = 2
-	ResourcePermissionVerbUpdate ResourcePermissionVerb = 3
-	ResourcePermissionVerbDelete ResourcePermissionVerb = 4
-)
-
-type ResourcePermission struct {
-	DisplayName string
-	Resource ResourceType
-	Scope       ResourcePermissionScope
-	Verb        ResourcePermissionVerb
-}
-
-type PermissionCollection struct {
-	permissions map[ResourceType]map[ResourcePermissionVerb]map[ResourcePermissionScope]ResourcePermission
-}
-
-func NewPermissionCollection(
-	resourcePermissions []ResourcePermission,
-) *PermissionCollection {
-	pc := &PermissionCollection{
-		permissions: make(
-			map[ResourceType]map[ResourcePermissionVerb]map[ResourcePermissionScope]ResourcePermission,
-			len(resourcePermissions),
-		),
-	}
-
-	for _, p := range resourcePermissions {
-		pc.Add(p)
-	}
-
-	return pc
-}
-
-func (pc *PermissionCollection) Add(p ResourcePermission) {
-	if _, exists := pc.permissions[p.Resource]; !exists {
-		pc.permissions[p.Resource] = map[ResourcePermissionVerb]map[ResourcePermissionScope]ResourcePermission{}
-	}
-
-	if _, exists := pc.permissions[p.Resource][p.Verb]; !exists {
-		pc.permissions[p.Resource][p.Verb] = map[ResourcePermissionScope]ResourcePermission{}
-	}
-
-	pc.permissions[p.Resource][p.Verb][p.Scope] = p
-}
-
-func (pc *PermissionCollection) Get(
-	resource ResourceType,
-	verb ResourcePermissionVerb,
-	scope ResourcePermissionScope,
-) (ResourcePermission, bool) {
-	if _, exists := pc.permissions[resource]; !exists {
-		return ResourcePermission{}, false
-	}
-
-	if _, exists := pc.permissions[resource][verb]; !exists {
-		return ResourcePermission{}, false
-	}
-
-	if _, exists := pc.permissions[resource][verb][scope]; !exists {
-		return ResourcePermission{}, false
-	}
-
-	return pc.permissions[resource][verb][scope], true
-}
-
-func (pc *PermissionCollection) Has(
-	resource ResourceType,
-	verb ResourcePermissionVerb,
-	scope ResourcePermissionScope,
-) bool {
-	_, exists := pc.Get(resource, verb, scope)
-	return exists
-}
 
 // marshalProperty is a helper method to marshal an attribute and value to a json string buffer
 func marshalProperty(buf *bytes.Buffer, isFirst bool, columnName string, value any) error {
@@ -393,18 +289,6 @@ func (ew *entityWriter) WriteEntityModel(tableData *schemabuilder.Table) {
 
 	ew.wtr.WriteLine("}")
 	ew.wtr.NewLine()
-}
-
-func (ew *entityWriter) WriteEntityPermissions(tableData *schemabuilder.Table) {
-	for _, p := range tableData.ResourcePermissions.Ordered {
-		ew.wtr.WriteLine("var %s = ResourcePermission {", p.VarIdentifier)
-		ew.wtr.WriteLine("  DisplayName: %s,", writer.StrLit(p.DisplayName))
-		ew.wtr.WriteLine("  Resource: %s,", tableData.Identifiers.ResourceTypeConstIdentifier)
-		ew.wtr.WriteLine("  Scope: %s,", p.ScopeIdentifier)
-		ew.wtr.WriteLine("  Verb: %s,", p.VerbIdentifier)
-		ew.wtr.WriteLine("}")
-		ew.wtr.NewLine()
-	}
 }
 
 func (ew *entityWriter) WriteEntityModelFuncs(tableData *schemabuilder.Table) error {
@@ -809,8 +693,11 @@ func (ew *entityWriter) buildGetValueExpression(columnData *schemabuilder.Column
 	case schemabuilder.GoColTypeString:
 		return fmt.Sprintf("return v.String(m.%s), nil", columnIdentifier), nil
 
-	case schemabuilder.GoColTypeInt64:
+	case schemabuilder.GoColTypeInt32:
 		return fmt.Sprintf("return v.Int(m.%s), nil", columnIdentifier), nil
+
+	case schemabuilder.GoColTypeInt16:
+		return fmt.Sprintf("return v.Int(int64(m.%s)), nil", columnIdentifier), nil
 
 	case schemabuilder.GoColTypeTime:
 		return fmt.Sprintf("return v.DateTime(*m.%s), nil", columnIdentifier), nil
