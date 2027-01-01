@@ -117,7 +117,7 @@ func WriteMainViewFile(
 
 	publicViewIdentifiers := table.Views.Identifiers.Public
 
-	vw.WritePackageDefinition()
+	vw.WritePackageDefinition(false)
 	vw.wtr.NewLine()
 
 	if table.Views.Public != nil {
@@ -170,7 +170,7 @@ func WritePermissionAwareViewFile(
 	}
 
 	permissionAwareIdentifiers := vw.table.Views.Identifiers.PermissionAware
-	vw.WritePackageDefinition()
+	vw.WritePackageDefinition(true)
 	vw.wtr.NewLine()
 
 	vw.writePermisisonAwareViewStruct(permissionAwareIdentifiers)
@@ -202,17 +202,29 @@ func WritePermissionAwareViewFile(
 	return nil
 }
 
-func (vw *viewWriter) WritePackageDefinition() {
+func (vw *viewWriter) WritePackageDefinition(requirePermissions bool) {
+	deps := []string{
+		"github.com/turnerbenjamin/heterogen_portal/internal/model/entities",
+		"github.com/turnerbenjamin/querystack/querymodel",
+	}
+
+	if requirePermissions {
+		deps = append(deps, "github.com/turnerbenjamin/heterogen_portal/internal/model/permissions")
+	}
 
 	vw.wtr.Write(`//GENERATED CODE
 // see cmd/modelbuilder/
 package views
 
 import (
-	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
-	"github.com/turnerbenjamin/querystack/querymodel"
-)
 `)
+
+	for _, dep := range deps {
+		vw.wtr.WriteLine("%s", writer.StrLit(dep))
+	}
+
+	vw.wtr.WriteLine(")")
+
 }
 
 func (vw *viewWriter) writePublicViewStruct(identifiers *schemabuilder.PublicViewIdentifiers) {
@@ -224,9 +236,9 @@ func (vw *viewWriter) writePublicViewStruct(identifiers *schemabuilder.PublicVie
 
 func (vw *viewWriter) writePermisisonAwareViewStruct(identifiers *schemabuilder.PermissionAwareViewIdentifiers) {
 	vw.wtr.WriteLine("type %s struct{", identifiers.Struct)
-	vw.wtr.WriteLine("rootResource entities.ResourceType")
-	vw.wtr.WriteLine("rootScope entities.ResourcePermissionScope")
-	vw.wtr.WriteLine("permissions *entities.PermissionCollection")
+	vw.wtr.WriteLine("rootResource permissions.ResourceType")
+	vw.wtr.WriteLine("rootScope permissions.ResourcePermissionScope")
+	vw.wtr.WriteLine("permissionContext *permissions.GridPermissionContext")
 	vw.wtr.WriteLine("resourceStore map[string]querymodel.Resource")
 	vw.wtr.WriteLine("}")
 	vw.wtr.NewLine()
@@ -234,12 +246,12 @@ func (vw *viewWriter) writePermisisonAwareViewStruct(identifiers *schemabuilder.
 
 func (vw *viewWriter) writePermissionAwareStructConstructor(identifiers *schemabuilder.PermissionAwareViewIdentifiers) {
 	vw.wtr.WriteLine("func %s(", identifiers.Constructor)
-	vw.wtr.WriteLine(" rootScope entities.ResourcePermissionScope,")
-	vw.wtr.WriteLine(" permissions *entities.PermissionCollection,")
+	vw.wtr.WriteLine(" rootScope permissions.ResourcePermissionScope,")
+	vw.wtr.WriteLine(" permissionContext *permissions.GridPermissionContext,")
 	vw.wtr.WriteLine(") *%s {", identifiers.Struct)
 
 	if vw.table.Views.Public == nil {
-		vw.wtr.WriteLine("if rootScope == entities.ResourcePermissionScopeNil {")
+		vw.wtr.WriteLine("if rootScope == permissions.ResourcePermissionScopeNil {")
 		vw.wtr.WriteLine(
 			"panic(%s)",
 			writer.StrLit(
@@ -251,9 +263,8 @@ func (vw *viewWriter) writePermissionAwareStructConstructor(identifiers *schemab
 		vw.wtr.NewLine()
 	}
 
-	vw.wtr.WriteLine("if rootScope != entities.ResourcePermissionScopeNil && !permissions.Has(")
-	vw.wtr.WriteLine("entities.%s,", vw.table.Identifiers.ResourceTypeConstIdentifier)
-	vw.wtr.WriteLine("entities.ResourcePermissionVerbRead,")
+	vw.wtr.WriteLine("if rootScope != permissions.ResourcePermissionScopeNil && !permissionContext.Has(")
+	vw.wtr.WriteLine("permissions.%s,", vw.table.Identifiers.ResourceTypeConstIdentifier)
 	vw.wtr.WriteLine("rootScope,")
 	vw.wtr.WriteLine("){")
 	vw.wtr.WriteLine(
@@ -267,9 +278,9 @@ func (vw *viewWriter) writePermissionAwareStructConstructor(identifiers *schemab
 	vw.wtr.NewLine()
 
 	vw.wtr.WriteLine(" return &%s{", identifiers.Struct)
-	vw.wtr.WriteLine("   rootResource: entities.%s,", vw.table.Identifiers.ResourceTypeConstIdentifier)
+	vw.wtr.WriteLine("   rootResource: permissions.%s,", vw.table.Identifiers.ResourceTypeConstIdentifier)
 	vw.wtr.WriteLine("   rootScope: rootScope,")
-	vw.wtr.WriteLine("   permissions: permissions,")
+	vw.wtr.WriteLine("   permissionContext: permissionContext,")
 	vw.wtr.WriteLine("	 resourceStore: make(map[string]querymodel.Resource),")
 	vw.wtr.WriteLine("  }")
 	vw.wtr.WriteLine("}")
@@ -342,7 +353,7 @@ func (vw *viewWriter) writePermissionAwareGetMetadataFunc(
 	)
 
 	if vw.table.Views.Protected != nil {
-		vw.wtr.WriteLine("if v.rootScope != entities.ResourcePermissionScopeNil{")
+		vw.wtr.WriteLine("if v.rootScope != permissions.ResourcePermissionScopeNil{")
 		vw.wtr.WriteLine("return %s", vw.table.Views.Protected.MetadataVarIdentifier)
 		vw.wtr.WriteLine("}")
 		vw.wtr.NewLine()
@@ -548,7 +559,7 @@ func (vw *viewWriter) writePermissionsAwareGetRelationshipFunc(identifiers *sche
 			vw.wtr.WriteLine("doesInheritAgency := %s", doesInheritAgency)
 			vw.wtr.WriteLine("toResource, exists := v.GetRelatedResource(")
 			vw.wtr.WriteLine("%s,", writer.StrLit(r.ExpansionColumn.Name))
-			vw.wtr.WriteLine("entities.%s,", r.RelatedTable.Identifiers.ResourceTypeConstIdentifier)
+			vw.wtr.WriteLine("permissions.%s,", r.RelatedTable.Identifiers.ResourceTypeConstIdentifier)
 			vw.wtr.WriteLine("doesInheritAgency,")
 			vw.wtr.WriteLine(")")
 			vw.wtr.WriteLine("if !exists{")
@@ -590,7 +601,7 @@ func (vw *viewWriter) writeProtectedGetRelatedResourceFunc(
 ) {
 	vw.wtr.WriteLine("func (v *%s) GetRelatedResource(", identifiers.Struct)
 	vw.wtr.WriteLine(" key string,")
-	vw.wtr.WriteLine(" resourceType entities.ResourceType,")
+	vw.wtr.WriteLine(" resourceType permissions.ResourceType,")
 	vw.wtr.WriteLine(" doesInheritAgency bool,")
 	vw.wtr.WriteLine(") (querymodel.Resource, bool){")
 
@@ -613,19 +624,17 @@ func (vw *viewWriter) writeProtectedGetRelatedResourceFunc(
 	vw.wtr.NewLine()
 
 	if doCheckGlobalPermissions {
-		vw.wtr.WriteLine("hasGlobalPermission := v.permissions.Has(")
+		vw.wtr.WriteLine("hasGlobalPermission := v.permissionContext.Has(")
 		vw.wtr.WriteLine("resourceType,")
-		vw.wtr.WriteLine("entities.ResourcePermissionVerbRead,")
-		vw.wtr.WriteLine("entities.ResourcePermissionScopeGlobal,")
+		vw.wtr.WriteLine("permissions.ResourcePermissionScopeGlobal,")
 		vw.wtr.WriteLine(")")
 		vw.wtr.NewLine()
 	}
 
 	if doCheckRecordPermissions {
-		vw.wtr.WriteLine("hasRecordPermission := v.permissions.Has(")
+		vw.wtr.WriteLine("hasRecordPermission := v.permissionContext.Has(")
 		vw.wtr.WriteLine("resourceType,")
-		vw.wtr.WriteLine("entities.ResourcePermissionVerbRead,")
-		vw.wtr.WriteLine("entities.ResourcePermissionScopeRecord,")
+		vw.wtr.WriteLine("permissions.ResourcePermissionScopeRecord,")
 		vw.wtr.WriteLine(")")
 		vw.wtr.NewLine()
 	}
@@ -637,31 +646,31 @@ func (vw *viewWriter) writeProtectedGetRelatedResourceFunc(
 		}
 
 		vw.wtr.WriteLine("// %s VIEWS", strings.ToUpper(e.DisplayName))
-		vw.wtr.WriteLine("case entities.%s:", e.Identifiers.ResourceTypeConstIdentifier)
-		vw.wtr.WriteLine("scope := entities.ResourcePermissionScopeNil")
+		vw.wtr.WriteLine("case permissions.%s:", e.Identifiers.ResourceTypeConstIdentifier)
+		vw.wtr.WriteLine("scope := permissions.ResourcePermissionScopeNil")
 		if e.mayBeGloballyProtected {
 			vw.wtr.WriteLine("if hasGlobalPermission {")
-			vw.wtr.WriteLine("scope = entities.ResourcePermissionScopeGlobal")
+			vw.wtr.WriteLine("scope = permissions.ResourcePermissionScopeGlobal")
 			vw.wtr.WriteLine("}")
 			vw.wtr.NewLine()
 		}
 
 		if e.mayBeRecordProtected {
 			vw.wtr.WriteLine("if hasGlobalPermission {")
-			vw.wtr.WriteLine("scope = entities.ResourcePermissionScopeRecord")
+			vw.wtr.WriteLine("scope = permissions.ResourcePermissionScopeRecord")
 			vw.wtr.WriteLine("}")
 			vw.wtr.NewLine()
 		}
 
 		if e.Views.Public == nil {
-			vw.wtr.WriteLine("if scope = entities.ResourcePermissionScopeNil {")
+			vw.wtr.WriteLine("if scope = permissions.ResourcePermissionScopeNil {")
 			vw.wtr.WriteLine("return nil, false")
 			vw.wtr.WriteLine("}")
 		}
 
 		vw.wtr.WriteLine("r := %s(", e.Views.Identifiers.PermissionAware.Constructor)
 		vw.wtr.WriteLine("scope,")
-		vw.wtr.WriteLine("v.permissions,")
+		vw.wtr.WriteLine("v.permissionContext,")
 		vw.wtr.WriteLine(")")
 
 		vw.wtr.NewLine()

@@ -8,7 +8,7 @@ import (
 
 	"github.com/turnerbenjamin/heterogen_portal/internal/constants"
 	h "github.com/turnerbenjamin/heterogen_portal/internal/handlers"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model/resourceroutes"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/routes"
 	"github.com/turnerbenjamin/heterogen_portal/internal/templates"
 	"github.com/turnerbenjamin/heterogen_portal/internal/templates/forms"
 	"github.com/turnerbenjamin/querystack/querymodel"
@@ -23,12 +23,6 @@ func (app *application) addRoutes() error {
 		app.handlers.errorHandler,
 		os.Stdout,
 		h.NoStateInit,
-	)
-
-	pipelineWithUserState := h.NewPipelineBuilder(
-		app.handlers.errorHandler,
-		os.Stdout,
-		h.UserStateInit,
 	)
 
 	if sub, err := fs.Sub(app.staticFileSystem, "static"); err == nil {
@@ -48,11 +42,11 @@ func (app *application) addRoutes() error {
 
 	app.addRoute(
 		"GET /",
-		pipelineWithUserState.New(
+		pipeline.New(
 			h.ContentTypeHtml,
-			[]h.Middleware[h.UserState]{
-				h.ParseJwtMiddleware[h.UserState](app.services.authService),
-				h.RequireSignInMiddleware[h.UserState](app.services.authService),
+			[]h.Middleware[h.NoState]{
+				h.ParseJwtMiddleware[h.NoState](app.services.authService),
+				h.RequireSignInMiddleware[h.NoState](app.services.authService),
 			},
 			app.handlers.authHandler.GetRoot,
 		),
@@ -85,26 +79,44 @@ func (app *application) addRoutes() error {
 		),
 	)
 
-	if err := app.addResourceRoute(
-		"/users",
-		resourceroutes.UsersAdminView,
+	// ** MAIN NAVIGATION - SYSTEM ADMIN ROUTES
+	// SECURITY ROLES - SYSTEM ADMIN GRID
+	if err := app.addGridRoute(routes.SecurityRolesSysAdminGridRoute); err != nil {
+		return err
+	}
+
+	// ** MAIN NAVIGATION - APP ADMIN ROUTES
+	// USERS - APP ADMIN GRID
+	if err := app.addGridRoute(routes.UsersAppAdminGridRoute); err != nil {
+		return err
+	}
+
+	// BUSINESSES - APP ADMIN GRID
+	if err := app.addGridRoute(routes.BusinessesAppAdminGridRoute); err != nil {
+		return err
+	}
+
+	// ** FORM ROUTES **
+	// SECURITY ROLES - FORM ROUTES
+	if err := app.addResourceMainFormRoutes(
+		routes.SecurityRolesFormRoutes,
+		forms.SecurityRolesMainForm,
+	); err != nil {
+		return err
+	}
+
+	// USERS - FORM ROUTES
+	if err := app.addResourceMainFormRoutes(
+		routes.UsersFormRoutes,
 		forms.UsersMainForm,
 	); err != nil {
 		return err
 	}
 
-	if err := app.addResourceRoute(
-		"/businesses",
-		resourceroutes.BusinessesAdminView,
+	// BUSINESSES - FORM ROUTES
+	if err := app.addResourceMainFormRoutes(
+		routes.BusinessesFormRoutes,
 		forms.BusinessesMainForm,
-	); err != nil {
-		return err
-	}
-
-	if err := app.addResourceRoute(
-		"/security-roles",
-		resourceroutes.SecurityRolesAdminView,
-		forms.SecurityRolesMainForm,
 	); err != nil {
 		return err
 	}
@@ -112,17 +124,13 @@ func (app *application) addRoutes() error {
 	return nil
 }
 
-func (app *application) addResourceRoute[T querymodel.TableModel](
-	resourceRoot string,
-	gridConfig resourceroutes.GridConfig[T],
-	mainFormConstructor templates.FormConstructor[T],
+func (app *application) addGridRoute[T querymodel.TableModel](
+	gridConfig routes.MainGridRoute[T],
 ) error {
 	gridService := app.services.gridServiceFactory.NewGridService(gridConfig.GridView)
 
-	handler, err := h.NewResourceRouteHandler(
+	handler, err := h.NewMainGridRouteHandler(
 		app.templateStore.ExecuteMainGrid,
-		app.templateStore.ExecuteMainForm,
-		mainFormConstructor,
 		gridService,
 		gridConfig,
 	)
@@ -130,21 +138,44 @@ func (app *application) addResourceRoute[T querymodel.TableModel](
 		return err
 	}
 
-	if err := app.addResourceMainGridRoute(resourceRoot, handler, gridConfig); err != nil {
-		return err
-	}
+	pipeline := h.NewPipelineBuilder(
+		app.handlers.errorHandler,
+		os.Stdout,
+		func() *h.MainGridState[T] {
+			return h.MainGridStateInit(gridConfig)
+		},
+	)
 
-	if err := app.addResourceMainFormRoutes(resourceRoot, handler); err != nil {
-		return err
-	}
+	app.addRoute(
+		fmt.Sprintf("GET %s", gridConfig.ResourceRoot),
+		pipeline.New(
+			h.ContentTypeHtml,
+			[]h.Middleware[*h.MainGridState[T]]{
+				h.ParseJwtMiddleware[*h.MainGridState[T]](app.services.authService),
+				h.RequireSignInMiddleware[*h.MainGridState[T]](app.services.authService),
+				h.MainTableRequestEnrichment[T, *h.MainGridState[T]](),
+			},
+			handler.GetMainGrid,
+		),
+	)
 
 	return nil
 }
 
 func (app *application) addResourceMainFormRoutes[T querymodel.TableModel](
-	resourceRoot string,
-	handler *h.ResourceRouteHandler[T],
+	formRoutes routes.FormRoutes,
+	mainFormTemplate templates.FormConstructor[T],
 ) error {
+
+	handler, err := h.NewMainFormRouteHandler(
+		formRoutes.EntityDisplayName,
+		app.templateStore.ExecuteMainForm,
+		mainFormTemplate,
+		formRoutes,
+	)
+	if err != nil {
+		return err
+	}
 
 	pipeline := h.NewPipelineBuilder(
 		app.handlers.errorHandler,
@@ -153,7 +184,7 @@ func (app *application) addResourceMainFormRoutes[T querymodel.TableModel](
 	)
 
 	app.addRoute(
-		fmt.Sprintf("GET %s/{id}", resourceRoot),
+		fmt.Sprintf("GET %s/{id}", formRoutes.ResourceRoot),
 		pipeline.New(
 			h.ContentTypeHtml,
 			[]h.Middleware[*h.MainFormState[T]]{
@@ -165,7 +196,7 @@ func (app *application) addResourceMainFormRoutes[T querymodel.TableModel](
 	)
 
 	app.addRoute(
-		fmt.Sprintf("GET %s/new", resourceRoot),
+		fmt.Sprintf("GET %s/new", formRoutes.ResourceRoot),
 		pipeline.New(
 			h.ContentTypeHtml,
 			[]h.Middleware[*h.MainFormState[T]]{
@@ -173,34 +204,6 @@ func (app *application) addResourceMainFormRoutes[T querymodel.TableModel](
 				h.RequireSignInMiddleware[*h.MainFormState[T]](app.services.authService),
 			},
 			handler.GetMainCreateForm,
-		),
-	)
-	return nil
-}
-
-func (app *application) addResourceMainGridRoute[T querymodel.TableModel](
-	resourceRoot string,
-	handler *h.ResourceRouteHandler[T],
-	gridConfig resourceroutes.GridConfig[T],
-) error {
-	pipeline := h.NewPipelineBuilder(
-		app.handlers.errorHandler,
-		os.Stdout,
-		func() *h.MainGridState[T] {
-			return h.MainGridStateInit(gridConfig)
-		},
-	)
-
-	app.addRoute(
-		fmt.Sprintf("GET %s", resourceRoot),
-		pipeline.New(
-			h.ContentTypeHtml,
-			[]h.Middleware[*h.MainGridState[T]]{
-				h.ParseJwtMiddleware[*h.MainGridState[T]](app.services.authService),
-				h.RequireSignInMiddleware[*h.MainGridState[T]](app.services.authService),
-				h.MainTableRequestEnrichment[T, *h.MainGridState[T]](),
-			},
-			handler.GetMainGrid,
 		),
 	)
 	return nil

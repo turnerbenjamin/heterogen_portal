@@ -6,6 +6,7 @@ import (
 
 	"github.com/turnerbenjamin/heterogen_portal/cmd/modelbuilder/builderconfig"
 	"github.com/turnerbenjamin/heterogen_portal/cmd/modelbuilder/modelwriter"
+	"github.com/turnerbenjamin/heterogen_portal/tools/routebuilder"
 	"github.com/turnerbenjamin/heterogen_portal/tools/schemabuilder"
 )
 
@@ -26,6 +27,15 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+
+	appRoutes, err := routebuilder.BuildRouteModel(
+		config.BuilderConfig.AppRouteConfig,
+		schemaData,
+	)
+	if err != nil {
+		log.Fatal(err)
+	}
+	_ = appRoutes
 
 	enumWriter := modelwriter.NewEnumWriter(
 		config.Paths.Enums,
@@ -57,16 +67,25 @@ func main() {
 		config.BuilderConfig,
 		config.Paths.ModelRoot,
 		schemaData,
+		appRoutes,
 	)
 	if err != nil {
 		log.Fatal(err)
 	}
 
-	if err := modelwriter.WriteResourceRoutes(
-		config.BuilderConfig,
+	if err := modelwriter.WriteRoutes(
 		columnDefinitions,
+		appRoutes,
 		config.Paths.ModelRoot,
 		schemaData,
+	); err != nil {
+		log.Fatal(err)
+	}
+
+	if err := modelwriter.WritePermissions(
+		schemaData,
+		appRoutes,
+		config.Paths.ModelRoot,
 	); err != nil {
 		log.Fatal(err)
 	}

@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"testing"
+	"time"
 	"uuid"
 
 	"github.com/coreos/go-oidc/v3/oidc"
@@ -17,8 +18,10 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"github.com/turnerbenjamin/heterogen_portal/internal/constants"
+	"github.com/turnerbenjamin/heterogen_portal/internal/db"
 	"github.com/turnerbenjamin/heterogen_portal/internal/etc"
 	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/permissions"
 
 	"golang.org/x/oauth2"
 )
@@ -782,7 +785,7 @@ func TestAuthenticateUser(t *testing.T) {
 			Oid:          "want-oid",
 			GivenName:    "want given name",
 			FamilyName:   "want family name",
-			UserName:     "want username",
+			DisplayName:  "want username",
 			EmailAddress: "want email address",
 		}
 
@@ -832,7 +835,7 @@ func TestAuthenticateUser(t *testing.T) {
 					claims.Oid = returnedClaims.Oid
 					claims.GivenName = returnedClaims.GivenName
 					claims.FamilyName = returnedClaims.FamilyName
-					claims.UserName = returnedClaims.UserName
+					claims.DisplayName = returnedClaims.DisplayName
 					claims.EmailAddress = returnedClaims.EmailAddress
 				}
 			}).
@@ -845,7 +848,7 @@ func TestAuthenticateUser(t *testing.T) {
 			returnedClaims.Oid,
 			returnedClaims.GivenName,
 			returnedClaims.FamilyName,
-			returnedClaims.UserName,
+			returnedClaims.DisplayName,
 			returnedClaims.EmailAddress,
 		).
 			Return(nil, wantErr)
@@ -883,10 +886,15 @@ func TestAuthenticateUser(t *testing.T) {
 			Oid:          "want-oid",
 			GivenName:    "want given name",
 			FamilyName:   "want family name",
-			UserName:     "want username",
+			DisplayName:  "want username",
 			EmailAddress: "want email address",
 		}
-		upsertedUser := &entities.UsersModel{Id: mssql.UniqueIdentifier(uuid.New())}
+
+		upsertUserResult := &db.UserAndPermissions{
+			User:                &entities.UsersModel{Id: mssql.UniqueIdentifier(uuid.New())},
+			ResourcePermissions: []permissions.ResourcePermissionKey{},
+			MiscPermissions:     []permissions.MiscPermissionKey{},
+		}
 
 		appSettings := &etc.AppSettings{
 			OidcStateSecret: []byte("super-secret-secret"),
@@ -935,7 +943,7 @@ func TestAuthenticateUser(t *testing.T) {
 					claims.Oid = returnedClaims.Oid
 					claims.GivenName = returnedClaims.GivenName
 					claims.FamilyName = returnedClaims.FamilyName
-					claims.UserName = returnedClaims.UserName
+					claims.DisplayName = returnedClaims.DisplayName
 					claims.EmailAddress = returnedClaims.EmailAddress
 				}
 			}).
@@ -948,10 +956,10 @@ func TestAuthenticateUser(t *testing.T) {
 			returnedClaims.Oid,
 			returnedClaims.GivenName,
 			returnedClaims.FamilyName,
-			returnedClaims.UserName,
+			returnedClaims.DisplayName,
 			returnedClaims.EmailAddress,
 		).
-			Return(upsertedUser, nil)
+			Return(upsertUserResult, nil)
 
 		jwtSigner := NewMockJwtSigner(t)
 		jwtSigner.
@@ -995,21 +1003,28 @@ func TestAuthenticateUser(t *testing.T) {
 			Oid:          "want-oid",
 			GivenName:    "want given name",
 			FamilyName:   "want family name",
-			UserName:     "want username",
+			DisplayName:  "want username",
 			EmailAddress: "want email address",
 		}
-		upsertedUser := &entities.UsersModel{
-			Id:           mssql.UniqueIdentifier(uuid.New()),
-			Oid:          mssql.UniqueIdentifier(uuid.New()),
-			EmailAddress: "upserted-user-email-address",
+
+		upsertUserResult := &db.UserAndPermissions{
+			User: &entities.UsersModel{
+				Id:           mssql.UniqueIdentifier(uuid.New()),
+				Oid:          mssql.UniqueIdentifier(uuid.New()),
+				EmailAddress: "upserted-user-email-address",
+			},
+			ResourcePermissions: []permissions.ResourcePermissionKey{permissions.ResourcePermissionKeyBusinessesCreateGlobal, permissions.ResourcePermissionKeyBusinessesDeleteRecord},
+			MiscPermissions:     []permissions.MiscPermissionKey{permissions.MiscPermissionAssignSecurityRole},
 		}
 		wantSignedToken := "want-signed-token"
+		wantPermissionsSet := permissions.NewPermissionsSet(upsertUserResult.ResourcePermissions, upsertUserResult.MiscPermissions)
+		wantRoutePermissionsSet := permissions.NewRoutePermissionSet(wantPermissionsSet)
 
-		wantAppTokenClaims := &appClaims{
+		wantAppTokenClaims := &AppClaims{
 			IdToken:   idTokenString,
-			UserId:    upsertedUser.Id.String(),
-			UserOid:   upsertedUser.Oid.String(),
-			UserEmail: upsertedUser.EmailAddress,
+			UserId:    upsertUserResult.User.Id.String(),
+			UserOid:   upsertUserResult.User.Oid.String(),
+			UserEmail: upsertUserResult.User.EmailAddress,
 		}
 		var capturedToken *jwt.Token = nil
 
@@ -1060,7 +1075,7 @@ func TestAuthenticateUser(t *testing.T) {
 					claims.Oid = returnedClaims.Oid
 					claims.GivenName = returnedClaims.GivenName
 					claims.FamilyName = returnedClaims.FamilyName
-					claims.UserName = returnedClaims.UserName
+					claims.DisplayName = returnedClaims.DisplayName
 					claims.EmailAddress = returnedClaims.EmailAddress
 				}
 			}).
@@ -1073,10 +1088,10 @@ func TestAuthenticateUser(t *testing.T) {
 			returnedClaims.Oid,
 			returnedClaims.GivenName,
 			returnedClaims.FamilyName,
-			returnedClaims.UserName,
+			returnedClaims.DisplayName,
 			returnedClaims.EmailAddress,
 		).
-			Return(upsertedUser, nil)
+			Return(upsertUserResult, nil)
 
 		jwtSigner := NewMockJwtSigner(t)
 		jwtSigner.
@@ -1105,13 +1120,14 @@ func TestAuthenticateUser(t *testing.T) {
 		assert.Nil(t, err)
 		assert.Equal(t, wantOidcState.RequestedPath, gotResp.RequestedPath)
 
-		gotAppClaims, ok := capturedToken.Claims.(appClaims)
+		gotAppClaims, ok := capturedToken.Claims.(AppClaims)
 		assert.Equal(t, true, ok)
 		assert.Equal(t, wantAppTokenClaims.IdToken, gotAppClaims.IdToken)
 		assert.Equal(t, wantAppTokenClaims.UserId, gotAppClaims.UserId)
 		assert.Equal(t, wantAppTokenClaims.UserOid, gotAppClaims.UserOid)
 		assert.Equal(t, wantAppTokenClaims.UserEmail, gotAppClaims.UserEmail)
-
+		assert.True(t, wantPermissionsSet.Equals(gotAppClaims.Permissions))
+		assert.True(t, wantRoutePermissionsSet.Equals(gotAppClaims.RoutePermissions))
 	})
 }
 
@@ -1146,11 +1162,17 @@ func TestParseUserJwtCookie(t *testing.T) {
 		var capturedKeyFuncVal any = nil
 		var capturedKeyFuncErr error = nil
 
-		wantAppClaims := appClaims{
-			IdToken:   "want-id-token",
-			UserId:    "want-user-id",
-			UserOid:   "want-user-oid",
-			UserEmail: "want-user-email",
+		wantAppClaims := AppClaims{
+			IssuedAt:         jwt.NewNumericDate(time.Now()),
+			ExpiresAt:        jwt.NewNumericDate(time.Now()),
+			RefreshAt:        jwt.NewNumericDate(time.Now()),
+			IdToken:          "want-id-token",
+			UserId:           "want-user-id",
+			UserOid:          "want-user-oid",
+			UserEmail:        "want-user-email",
+			UserDisplayName:  "want-user-display-name",
+			Permissions:      permissions.PermissionsSet{Version: "test version"},
+			RoutePermissions: permissions.RoutePermissionSet{Version: "test version"},
 		}
 		jwtToken := createJwt(t, wantAppClaims, appSettings.AppJwtSecret)
 
@@ -1162,11 +1184,17 @@ func TestParseUserJwtCookie(t *testing.T) {
 			mock.Anything,
 		).Run(func(_ string, claims jwt.Claims, keyFunc jwt.Keyfunc, _ ...jwt.ParserOption) {
 			capturedKeyFuncVal, capturedKeyFuncErr = keyFunc(nil)
-			if claims, ok := claims.(*appClaims); ok {
+			if claims, ok := claims.(*AppClaims); ok {
+				claims.IssuedAt = wantAppClaims.IssuedAt
+				claims.ExpiresAt = wantAppClaims.ExpiresAt
+				claims.RefreshAt = wantAppClaims.RefreshAt
 				claims.IdToken = wantAppClaims.IdToken
 				claims.UserId = wantAppClaims.UserId
 				claims.UserOid = wantAppClaims.UserOid
 				claims.UserEmail = wantAppClaims.UserEmail
+				claims.UserDisplayName = wantAppClaims.UserDisplayName
+				claims.Permissions = wantAppClaims.Permissions
+				claims.RoutePermissions = wantAppClaims.RoutePermissions
 			}
 		}).Return(nil, nil)
 
@@ -1183,40 +1211,148 @@ func TestParseUserJwtCookie(t *testing.T) {
 
 	t.Run("returns errors if any claims are empty", func(t *testing.T) {
 		testData := []struct {
-			claims         appClaims
+			claims         AppClaims
 			expectedErrMsg string
 		}{
 			{
-				claims: appClaims{
-					UserId:    "want-user-id",
-					UserOid:   "want-user-oid",
-					UserEmail: "want-user-email",
+				claims: AppClaims{
+					ExpiresAt:        jwt.NewNumericDate(time.Now()),
+					RefreshAt:        jwt.NewNumericDate(time.Now()),
+					IdToken:          "want-id-token",
+					UserId:           "want-user-id",
+					UserOid:          "want-user-oid",
+					UserEmail:        "want-user-email",
+					UserDisplayName:  "want-user-display-name",
+					Permissions:      permissions.PermissionsSet{Version: "test version"},
+					RoutePermissions: permissions.RoutePermissionSet{Version: "test version"},
+				},
+				expectedErrMsg: constants.ErrMsgParseAppJwtErrUnableToReadIssuedAtTime,
+			},
+			{
+				claims: AppClaims{
+					IssuedAt:         jwt.NewNumericDate(time.Now()),
+					RefreshAt:        jwt.NewNumericDate(time.Now()),
+					IdToken:          "want-id-token",
+					UserId:           "want-user-id",
+					UserOid:          "want-user-oid",
+					UserEmail:        "want-user-email",
+					UserDisplayName:  "want-user-display-name",
+					Permissions:      permissions.PermissionsSet{Version: "test version"},
+					RoutePermissions: permissions.RoutePermissionSet{Version: "test version"},
+				},
+				expectedErrMsg: constants.ErrMsgParseAppJwtErrUnableToReadExpiresAtTime,
+			},
+			{
+				claims: AppClaims{
+					IssuedAt:         jwt.NewNumericDate(time.Now()),
+					ExpiresAt:        jwt.NewNumericDate(time.Now()),
+					IdToken:          "want-id-token",
+					UserId:           "want-user-id",
+					UserOid:          "want-user-oid",
+					UserEmail:        "want-user-email",
+					UserDisplayName:  "want-user-display-name",
+					Permissions:      permissions.PermissionsSet{Version: "test version"},
+					RoutePermissions: permissions.RoutePermissionSet{Version: "test version"},
+				},
+				expectedErrMsg: constants.ErrMsgParseAppJwtErrUnableToReadRefreshAtTime,
+			},
+			{
+				claims: AppClaims{
+					IssuedAt:         jwt.NewNumericDate(time.Now()),
+					ExpiresAt:        jwt.NewNumericDate(time.Now()),
+					RefreshAt:        jwt.NewNumericDate(time.Now()),
+					UserId:           "want-user-id",
+					UserOid:          "want-user-oid",
+					UserEmail:        "want-user-email",
+					UserDisplayName:  "want-user-display-name",
+					Permissions:      permissions.PermissionsSet{Version: "test version"},
+					RoutePermissions: permissions.RoutePermissionSet{Version: "test version"},
 				},
 				expectedErrMsg: constants.ErrMsgParseAppJwtErrUnableToReadIdToken,
 			},
 			{
-				claims: appClaims{
-					IdToken:   "want-id-token",
-					UserOid:   "want-user-oid",
-					UserEmail: "want-user-email",
+				claims: AppClaims{
+					IssuedAt:         jwt.NewNumericDate(time.Now()),
+					ExpiresAt:        jwt.NewNumericDate(time.Now()),
+					RefreshAt:        jwt.NewNumericDate(time.Now()),
+					IdToken:          "want-id-token",
+					UserOid:          "want-user-oid",
+					UserEmail:        "want-user-email",
+					UserDisplayName:  "want-user-display-name",
+					Permissions:      permissions.PermissionsSet{Version: "test version"},
+					RoutePermissions: permissions.RoutePermissionSet{Version: "test version"},
 				},
 				expectedErrMsg: constants.ErrMsgParseAppJwtErrUnableToReadUserId,
 			},
 			{
-				claims: appClaims{
-					IdToken:   "want-id-token",
-					UserId:    "want-user-id",
-					UserEmail: "want-user-email",
+				claims: AppClaims{
+					IssuedAt:         jwt.NewNumericDate(time.Now()),
+					ExpiresAt:        jwt.NewNumericDate(time.Now()),
+					RefreshAt:        jwt.NewNumericDate(time.Now()),
+					IdToken:          "want-id-token",
+					UserId:           "want-user-id",
+					UserEmail:        "want-user-email",
+					UserDisplayName:  "want-user-display-name",
+					Permissions:      permissions.PermissionsSet{Version: "test version"},
+					RoutePermissions: permissions.RoutePermissionSet{Version: "test version"},
 				},
 				expectedErrMsg: constants.ErrMsgParseAppJwtErrUnableToReadUserOid,
 			},
 			{
-				claims: appClaims{
-					IdToken: "want-id-token",
-					UserId:  "want-user-id",
-					UserOid: "want-user-oid",
+				claims: AppClaims{
+					IssuedAt:         jwt.NewNumericDate(time.Now()),
+					ExpiresAt:        jwt.NewNumericDate(time.Now()),
+					RefreshAt:        jwt.NewNumericDate(time.Now()),
+					IdToken:          "want-id-token",
+					UserId:           "want-user-id",
+					UserOid:          "want-user-oid",
+					UserDisplayName:  "want-user-display-name",
+					Permissions:      permissions.PermissionsSet{Version: "test version"},
+					RoutePermissions: permissions.RoutePermissionSet{Version: "test version"},
 				},
 				expectedErrMsg: constants.ErrMsgParseAppJwtErrUnableToReadUserEmail,
+			},
+			{
+				claims: AppClaims{
+					IssuedAt:         jwt.NewNumericDate(time.Now()),
+					ExpiresAt:        jwt.NewNumericDate(time.Now()),
+					RefreshAt:        jwt.NewNumericDate(time.Now()),
+					IdToken:          "want-id-token",
+					UserId:           "want-user-id",
+					UserOid:          "want-user-oid",
+					UserEmail:        "want-user-email",
+					Permissions:      permissions.PermissionsSet{Version: "test version"},
+					RoutePermissions: permissions.RoutePermissionSet{Version: "test version"},
+				},
+				expectedErrMsg: constants.ErrMsgParseAppJwtErrUnableToReadUserDisplayName,
+			},
+			{
+				claims: AppClaims{
+					IssuedAt:         jwt.NewNumericDate(time.Now()),
+					ExpiresAt:        jwt.NewNumericDate(time.Now()),
+					RefreshAt:        jwt.NewNumericDate(time.Now()),
+					IdToken:          "want-id-token",
+					UserId:           "want-user-id",
+					UserOid:          "want-user-oid",
+					UserEmail:        "want-user-email",
+					UserDisplayName:  "want-user-display-name",
+					RoutePermissions: permissions.RoutePermissionSet{Version: "test version"},
+				},
+				expectedErrMsg: constants.ErrMsgParseAppJwtErrUnableToReadPermissions,
+			},
+			{
+				claims: AppClaims{
+					IssuedAt:        jwt.NewNumericDate(time.Now()),
+					ExpiresAt:       jwt.NewNumericDate(time.Now()),
+					RefreshAt:       jwt.NewNumericDate(time.Now()),
+					IdToken:         "want-id-token",
+					UserId:          "want-user-id",
+					UserOid:         "want-user-oid",
+					UserEmail:       "want-user-email",
+					UserDisplayName: "want-user-display-name",
+					Permissions:     permissions.PermissionsSet{Version: "test version"},
+				},
+				expectedErrMsg: constants.ErrMsgParseAppJwtErrUnableToReadRoutePermissions,
 			},
 		}
 
@@ -1234,11 +1370,17 @@ func TestParseUserJwtCookie(t *testing.T) {
 				mock.Anything,
 				mock.Anything,
 			).Run(func(_ string, claims jwt.Claims, keyFunc jwt.Keyfunc, _ ...jwt.ParserOption) {
-				if claims, ok := claims.(*appClaims); ok {
+				if claims, ok := claims.(*AppClaims); ok {
+					claims.IssuedAt = td.claims.IssuedAt
+					claims.ExpiresAt = td.claims.ExpiresAt
+					claims.RefreshAt = td.claims.RefreshAt
 					claims.IdToken = td.claims.IdToken
 					claims.UserId = td.claims.UserId
 					claims.UserOid = td.claims.UserOid
 					claims.UserEmail = td.claims.UserEmail
+					claims.UserDisplayName = td.claims.UserDisplayName
+					claims.Permissions = td.claims.Permissions
+					claims.RoutePermissions = td.claims.RoutePermissions
 				}
 			}).Return(nil, nil)
 
@@ -1258,11 +1400,17 @@ func TestParseUserJwtCookie(t *testing.T) {
 			AppJwtSecret: []byte("want-app-jwt-secret"),
 		}
 
-		wantAppClaims := appClaims{
-			IdToken:   "want-id-token",
-			UserId:    "want-user-id",
-			UserOid:   "want-user-oid",
-			UserEmail: "want-user-email",
+		wantAppClaims := AppClaims{
+			IssuedAt:         jwt.NewNumericDate(time.Now()),
+			ExpiresAt:        jwt.NewNumericDate(time.Now()),
+			RefreshAt:        jwt.NewNumericDate(time.Now()),
+			IdToken:          "want-id-token",
+			UserId:           "want-user-id",
+			UserOid:          "want-user-oid",
+			UserEmail:        "want-user-email",
+			UserDisplayName:  "want-user-display-name",
+			Permissions:      permissions.PermissionsSet{Version: "test version"},
+			RoutePermissions: permissions.RoutePermissionSet{Version: "test version"},
 		}
 		jwtToken := createJwt(t, wantAppClaims, appSettings.AppJwtSecret)
 
@@ -1273,11 +1421,17 @@ func TestParseUserJwtCookie(t *testing.T) {
 			mock.Anything,
 			mock.Anything,
 		).Run(func(_ string, claims jwt.Claims, keyFunc jwt.Keyfunc, _ ...jwt.ParserOption) {
-			if claims, ok := claims.(*appClaims); ok {
+			if claims, ok := claims.(*AppClaims); ok {
+				claims.IssuedAt = wantAppClaims.IssuedAt
+				claims.ExpiresAt = wantAppClaims.ExpiresAt
+				claims.RefreshAt = wantAppClaims.RefreshAt
 				claims.IdToken = wantAppClaims.IdToken
 				claims.UserId = wantAppClaims.UserId
 				claims.UserOid = wantAppClaims.UserOid
 				claims.UserEmail = wantAppClaims.UserEmail
+				claims.UserDisplayName = wantAppClaims.UserDisplayName
+				claims.Permissions = wantAppClaims.Permissions
+				claims.RoutePermissions = wantAppClaims.RoutePermissions
 			}
 		}).Return(nil, nil)
 
@@ -1287,48 +1441,159 @@ func TestParseUserJwtCookie(t *testing.T) {
 		}
 
 		claims, err := service.ParseUserJwtCookie(jwtToken)
-		assert.Nil(t, err)
+		require.Nil(t, err)
 		assert.Equal(t, wantAppClaims.IdToken, claims.IdToken)
 		assert.Equal(t, wantAppClaims.UserId, claims.UserId)
 		assert.Equal(t, wantAppClaims.UserOid, claims.UserOid)
 		assert.Equal(t, wantAppClaims.UserEmail, claims.UserEmail)
+		assert.Equal(t, wantAppClaims.UserDisplayName, claims.UserDisplayName)
 	})
 }
 
-func TestRetrieveUserById(t *testing.T) {
-	t.Parallel()
+func TestRefreshCookie(t *testing.T) {
+	testOriginalPermissionsSet := permissions.NewPermissionsSet(
+		[]permissions.ResourcePermissionKey{
+			permissions.ResourcePermissionKeyBusinessesCreateGlobal,
+			permissions.ResourcePermissionKeyUsersReadGlobal,
+		},
+		[]permissions.MiscPermissionKey{
+			permissions.MiscPermissionAssignSecurityRole,
+		},
+	)
 
-	t.Run("is a thin wrapper around user repo method", func(t *testing.T) {
-		testData := []struct {
-			userId string
-			user   *entities.UsersModel
-			err    error
-		}{
-			{
-				userId: "test-id-1",
-				user:   &entities.UsersModel{},
-				err:    nil,
-			},
-			{
-				userId: "test-id-2",
-				user:   nil,
-				err:    errors.New("some retrieve user by id err"),
-			},
+	claimsToRefresh := &AppClaims{
+		IssuedAt:         jwt.NewNumericDate(time.Now().Add(time.Hour * -2)),
+		RefreshAt:        jwt.NewNumericDate(time.Now().Add(time.Hour * -1)),
+		ExpiresAt:        jwt.NewNumericDate(time.Now().Add(time.Hour * 1)),
+		IdToken:          "old-token",
+		UserId:           "some-user-id",
+		UserOid:          "some-user-oid",
+		UserEmail:        "some@email.com",
+		UserDisplayName:  "Test User Display Name",
+		Permissions:      testOriginalPermissionsSet,
+		RoutePermissions: permissions.NewRoutePermissionSet(testOriginalPermissionsSet),
+	}
+
+	testAppSettings := &etc.AppSettings{
+		AppJwtSecret: []byte("app jwt secret"),
+	}
+
+	testFetchUserWithPermisisonsResponse := &db.UserAndPermissions{
+		User: &entities.UsersModel{
+			Id:           mssql.UniqueIdentifier(uuid.New()),
+			Oid:          mssql.UniqueIdentifier(uuid.New()),
+			EmailAddress: "refreshed-user-email-address",
+			DisplayName:  "Refreshed Display Name",
+		},
+		ResourcePermissions: []permissions.ResourcePermissionKey{
+			permissions.ResourcePermissionKeyBusinessesCreateGlobal,
+		},
+		MiscPermissions: []permissions.MiscPermissionKey{
+			permissions.MiscPermissionAssignSecurityRole,
+		},
+	}
+
+	testNewPermissionsSet := permissions.NewPermissionsSet(
+		testFetchUserWithPermisisonsResponse.ResourcePermissions,
+		testFetchUserWithPermisisonsResponse.MiscPermissions,
+	)
+	testNewRoutePermissions := permissions.NewRoutePermissionSet(testNewPermissionsSet)
+
+	require.False(t, testOriginalPermissionsSet.Equals(testNewPermissionsSet), "original permissions set must not equal the new permissions set")
+	require.False(t, claimsToRefresh.RoutePermissions.Equals(testNewRoutePermissions), "original route permissions must not equal the new route permissions")
+
+	t.Run("handles errors when fetching the user and permissons", func(t *testing.T) {
+		wantErr := errors.New("fetch user with permissions err")
+
+		ctx := context.Background()
+
+		userRepo := NewMockUserRepo(t)
+		userRepo.
+			EXPECT().FetchUserWithPermissions(ctx, claimsToRefresh.UserId).
+			Return(nil, wantErr)
+
+		service := &AuthService{
+			appSettings: testAppSettings,
+			userRepo:    userRepo,
 		}
 
-		for _, td := range testData {
-			ctx := context.TODO()
-			userRepo := NewMockUserRepo(t)
-			userRepo.EXPECT().RetrieveUserById(ctx, td.userId).Return(td.user, td.err)
+		gotResp, err := service.RefreshCookie(
+			ctx,
+			claimsToRefresh,
+		)
+		assert.Nil(t, gotResp)
+		assert.EqualError(t, err, wantErr.Error())
+	})
 
-			service := AuthService{
-				userRepo: userRepo,
-			}
+	t.Run("handles errors when signing the jwt token", func(t *testing.T) {
+		wantErr := errors.New("token signing error")
 
-			gotUser, gotErr := service.RetrieveUserById(ctx, td.userId)
-			assert.Equal(t, td.user, gotUser)
-			assert.Equal(t, td.err, gotErr)
+		ctx := context.Background()
+
+		userRepo := NewMockUserRepo(t)
+		userRepo.
+			EXPECT().FetchUserWithPermissions(ctx, claimsToRefresh.UserId).
+			Return(testFetchUserWithPermisisonsResponse, nil)
+
+		jwtSigner := NewMockJwtSigner(t)
+		jwtSigner.
+			EXPECT().Sign(mock.Anything, testAppSettings.AppJwtSecret).
+			Maybe().
+			Return("", wantErr)
+
+		service := &AuthService{
+			appSettings: testAppSettings,
+			userRepo:    userRepo,
+			jwtSigner:   jwtSigner,
 		}
+
+		gotResp, err := service.RefreshCookie(
+			ctx,
+			claimsToRefresh,
+		)
+		assert.Nil(t, gotResp)
+		assert.EqualError(t, err, wantErr.Error())
+	})
+
+	t.Run("returns valid response when no errors", func(t *testing.T) {
+		wantTokenString := "want token string"
+		ctx := context.Background()
+
+		userRepo := NewMockUserRepo(t)
+		userRepo.
+			EXPECT().FetchUserWithPermissions(ctx, claimsToRefresh.UserId).
+			Return(testFetchUserWithPermisisonsResponse, nil)
+
+		jwtSigner := NewMockJwtSigner(t)
+		jwtSigner.
+			EXPECT().Sign(mock.Anything, testAppSettings.AppJwtSecret).
+			Maybe().
+			Return(wantTokenString, nil)
+
+		service := &AuthService{
+			appSettings: testAppSettings,
+			userRepo:    userRepo,
+			jwtSigner:   jwtSigner,
+		}
+
+		gotResp, err := service.RefreshCookie(
+			ctx,
+			claimsToRefresh,
+		)
+		require.NoError(t, err)
+		require.NotNil(t, gotResp)
+
+		assert.Equal(t, claimsToRefresh.Subject, gotResp.Claims.Subject)
+		assert.Equal(t, claimsToRefresh.IssuedAt, gotResp.Claims.IssuedAt)
+		assert.Equal(t, claimsToRefresh.ExpiresAt, gotResp.Claims.ExpiresAt)
+		assert.Greater(t, gotResp.Claims.RefreshAt.Time, time.Now())
+		assert.Equal(t, claimsToRefresh.IdToken, gotResp.Claims.IdToken)
+		assert.Equal(t, claimsToRefresh.UserId, gotResp.Claims.UserId)
+		assert.Equal(t, claimsToRefresh.UserOid, gotResp.Claims.UserOid)
+		assert.Equal(t, testFetchUserWithPermisisonsResponse.User.EmailAddress, gotResp.Claims.UserEmail)
+		assert.Equal(t, testFetchUserWithPermisisonsResponse.User.DisplayName, gotResp.Claims.UserDisplayName)
+		assert.True(t, testNewPermissionsSet.Equals(gotResp.Claims.Permissions))
+		assert.True(t, testNewRoutePermissions.Equals(gotResp.Claims.RoutePermissions))
 	})
 }
 
@@ -1400,7 +1665,7 @@ func (m *deterministicRandReader) ReadPattern(bytes []byte, pattern []byte) (n i
 	return i + 1, nil
 }
 
-func createJwt(t *testing.T, claims appClaims, secret []byte) string {
+func createJwt(t *testing.T, claims AppClaims, secret []byte) string {
 	t.Helper()
 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)

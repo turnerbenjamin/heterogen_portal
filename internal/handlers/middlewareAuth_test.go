@@ -10,137 +10,286 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
-	"uuid"
+	"time"
 
-	mssql "github.com/microsoft/go-mssqldb"
+	"github.com/golang-jwt/jwt/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"github.com/turnerbenjamin/heterogen_portal/internal/constants"
 	"github.com/turnerbenjamin/heterogen_portal/internal/etc"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/permissions"
 	"github.com/turnerbenjamin/heterogen_portal/internal/services"
+	"github.com/turnerbenjamin/heterogen_portal/internal/templates"
 )
 
-func TestParseJwtMiddleware_CallsNextWithUserNilWhenNoCookie(t *testing.T) {
+func TestParseJwtMiddleware_CallsNextWithAuthenticatedUserNilWhenNoCookie(t *testing.T) {
 	r := httptest.NewRequest("GET", "/", strings.NewReader(""))
 	w := httptest.NewRecorder()
-	c := &PipelineContext[UserState]{state: UserStateInit()}
+	c := &PipelineContext[NoState]{}
 
-	next := testHandler[UserState]{t: t}
+	next := testHandler[NoState]{t: t}
 
 	as := NewMockAuthService(t)
-	mw := ParseJwtMiddleware[UserState](as)(next.handle)
+	mw := ParseJwtMiddleware[NoState](as)(next.handle)
 
 	err := mw(w, r, c)
 
 	assert.Nil(t, err)
 	assert.Equal(t, 1, next.callCount)
 
-	var wantUser *entities.UsersModel = nil
-	assert.Equal(t, wantUser, c.state.GetUser())
+	var wantAuthenticatedUser *templates.AuthenticatedUser = nil
+	assert.Equal(t, wantAuthenticatedUser, c.AuthenticatedUser)
 }
 
 func TestParseJwtMiddleware_HandlesErrorsReturnedFromAuthService(t *testing.T) {
-	testData := []struct {
-		testUserId       string
-		parseUserErr     error
-		retrieveUserErr  error
-		wantErrorMessage string
-	}{
-		{
-			testUserId:       "a-test-user-id",
-			parseUserErr:     errors.New("test-parse-user-error"),
-			wantErrorMessage: "test-parse-user-error",
-		},
-		{
-			testUserId:       "another-test-user-id",
-			retrieveUserErr:  errors.New("test-retrieve-user-error"),
-			wantErrorMessage: "test-retrieve-user-error",
-		},
-	}
-
-	for _, td := range testData {
-		testCookieJwtToken := "some-jwt-token"
-
-		r := httptest.NewRequest("GET", "/", strings.NewReader(""))
-		r.AddCookie(buildExpectedSetJwtCookie(testCookieJwtToken))
-
-		w := httptest.NewRecorder()
-
-		logSink := &bytes.Buffer{}
-		c := &PipelineContext[UserState]{
-			state:  UserStateInit(),
-			logger: slog.New(slog.NewJSONHandler(logSink, &slog.HandlerOptions{})),
-		}
-
-		next := testHandler[UserState]{t: t}
-
-		as := NewMockAuthService(t)
-		as.
-			EXPECT().ParseUserJwtCookie(testCookieJwtToken).
-			Return(&services.AppClaims{UserId: td.testUserId}, td.parseUserErr)
-		as.
-			EXPECT().RetrieveUserById(r.Context(), td.testUserId).
-			Maybe().
-			Return(&entities.UsersModel{}, td.retrieveUserErr)
-
-		mw := ParseJwtMiddleware[UserState](as)(next.handle)
-
-		appErr := mw(w, r, c)
-		c.logger.Log(context.Background(), slog.LevelInfo, "test")
-
-		assert.Nil(t, appErr)
-		assert.Equal(t, 1, next.callCount)
-
-		var wantUser *entities.UsersModel = nil
-		assert.Equal(t, wantUser, c.state.GetUser())
-
-		require.Equal(t, 1, len(w.Result().Cookies()))
-		gotUnsetCookie := w.Result().Cookies()[0]
-		gotUnsetCookie.Raw = ""
-		gotUnsetCookie.RawExpires = ""
-
-		wantUnsetCookie := buildExpectedUnsetAppJwtCookie()
-		assert.EqualValues(t, wantUnsetCookie, gotUnsetCookie)
-		assertLogsContain(
-			t,
-			logSink,
-			map[string]any{
-				constants.SlogKeyNonFatalErrParseAppJWT: td.wantErrorMessage,
-			},
-		)
-	}
-}
-
-func TestParseJwtMiddleware_SetsUserOnContextOnSuccessfulParse(t *testing.T) {
+	testUserId := "a-test-user-id"
+	parseUserErr := errors.New("test-parse-user-error")
 	testCookieJwtToken := "some-jwt-token"
-	testUserId := "test-user-id"
-	testUser := &entities.UsersModel{Id: mssql.UniqueIdentifier(uuid.New())}
 
 	r := httptest.NewRequest("GET", "/", strings.NewReader(""))
 	r.AddCookie(buildExpectedSetJwtCookie(testCookieJwtToken))
 
 	w := httptest.NewRecorder()
-	c := &PipelineContext[UserState]{state: UserStateInit()}
-	next := testHandler[UserState]{t: t}
+
+	logSink := &bytes.Buffer{}
+	c := &PipelineContext[NoState]{
+		state:  NoStateInit(),
+		logger: slog.New(slog.NewJSONHandler(logSink, &slog.HandlerOptions{})),
+	}
+
+	next := testHandler[NoState]{t: t}
 
 	as := NewMockAuthService(t)
 	as.
 		EXPECT().ParseUserJwtCookie(testCookieJwtToken).
-		Return(&services.AppClaims{UserId: testUserId}, nil)
+		Return(&services.AppClaims{UserId: testUserId}, parseUserErr)
+
+	mw := ParseJwtMiddleware[NoState](as)(next.handle)
+
+	appErr := mw(w, r, c)
+	c.logger.Log(context.Background(), slog.LevelInfo, "test")
+
+	assert.Nil(t, appErr)
+	assert.Equal(t, 1, next.callCount)
+
+	var wantAuthenticatedUser *templates.AuthenticatedUser = nil
+	assert.Equal(t, wantAuthenticatedUser, c.AuthenticatedUser)
+
+	require.Equal(t, 1, len(w.Result().Cookies()))
+	gotUnsetCookie := w.Result().Cookies()[0]
+	gotUnsetCookie.Raw = ""
+	gotUnsetCookie.RawExpires = ""
+
+	wantUnsetCookie := buildExpectedUnsetAppJwtCookie()
+	assert.EqualValues(t, wantUnsetCookie, gotUnsetCookie)
+	assertLogsContain(
+		t,
+		logSink,
+		map[string]any{
+			constants.SlogKeyNonFatalErrParseAppJWT: parseUserErr.Error(),
+		},
+	)
+}
+
+func TestParseJwtMiddleware_HandlesErrorsOnRefreshCookie(t *testing.T) {
+	testCookieJwtToken := "some-jwt-token"
+	wantErr := errors.New("refresh-cookie-error")
+
+	testUserPermissions := permissions.NewPermissionsSet([]permissions.ResourcePermissionKey{}, []permissions.MiscPermissionKey{})
+	testRoutePermissions := permissions.NewRoutePermissionSet(testUserPermissions)
+
+	require.True(t, testUserPermissions.Validate(), "test permission set must be valid")
+	require.True(t, testRoutePermissions.Validate(), "test route permission set must be valid")
+
+	testClaims := &services.AppClaims{
+		RefreshAt:        jwt.NewNumericDate(time.Now().Add(time.Hour * -24)),
+		UserId:           "test-user-id",
+		UserDisplayName:  "Test User Display Name",
+		Permissions:      testUserPermissions,
+		RoutePermissions: testRoutePermissions,
+	}
+
+	r := httptest.NewRequest("GET", "/", strings.NewReader(""))
+	r.AddCookie(buildExpectedSetJwtCookie(testCookieJwtToken))
+
+	w := httptest.NewRecorder()
+	c := &PipelineContext[NoState]{}
+	next := testHandler[NoState]{t: t}
+
+	as := NewMockAuthService(t)
+	as.
+		EXPECT().ParseUserJwtCookie(testCookieJwtToken).
+		Return(testClaims, nil)
 
 	as.
-		EXPECT().RetrieveUserById(r.Context(), testUserId).
-		Return(testUser, nil)
+		EXPECT().RefreshCookie(r.Context(), testClaims).
+		Return(nil, wantErr)
 
-	mw := ParseJwtMiddleware[UserState](as)(next.handle)
+	mw := ParseJwtMiddleware[NoState](as)(next.handle)
+
+	err := mw(w, r, c)
+
+	assert.NotNil(t, err)
+	assert.Equal(t, wantErr, err.InnerError)
+}
+
+func TestParseJwtMiddleware_SetsUserOnContextOnSuccessfulParse(t *testing.T) {
+	testCookieJwtToken := "some-jwt-token"
+
+	testUserPermissions := permissions.NewPermissionsSet([]permissions.ResourcePermissionKey{}, []permissions.MiscPermissionKey{})
+	testRoutePermissions := permissions.NewRoutePermissionSet(testUserPermissions)
+
+	require.True(t, testUserPermissions.Validate(), "test permission set must be valid")
+	require.True(t, testRoutePermissions.Validate(), "test route permission set must be valid")
+
+	testClaims := &services.AppClaims{
+		RefreshAt:        jwt.NewNumericDate(time.Now().Add(time.Hour * 24)),
+		UserId:           "test-user-id",
+		UserDisplayName:  "Test User Display Name",
+		Permissions:      testUserPermissions,
+		RoutePermissions: testRoutePermissions,
+	}
+
+	r := httptest.NewRequest("GET", "/", strings.NewReader(""))
+	r.AddCookie(buildExpectedSetJwtCookie(testCookieJwtToken))
+
+	w := httptest.NewRecorder()
+	c := &PipelineContext[NoState]{}
+	next := testHandler[NoState]{t: t}
+
+	as := NewMockAuthService(t)
+	as.
+		EXPECT().ParseUserJwtCookie(testCookieJwtToken).
+		Return(testClaims, nil)
+
+	mw := ParseJwtMiddleware[NoState](as)(next.handle)
 
 	err := mw(w, r, c)
 
 	assert.Nil(t, err)
 	assert.Equal(t, 1, next.callCount)
-	assert.Equal(t, testUser, c.state.GetUser())
+
+	require.NotNil(t, c.AuthenticatedUser)
+	assert.Equal(t, testClaims.UserId, c.AuthenticatedUser.Id)
+	assert.Equal(t, testClaims.UserDisplayName, c.AuthenticatedUser.DisplayName)
+	assert.Equal(t, testClaims.Permissions, c.AuthenticatedUser.Permissions)
+	assert.Equal(t, testClaims.RoutePermissions, c.AuthenticatedUser.RoutePermissions)
+}
+
+func TestParseJwtMiddleware_SetsUserOnContextOnSuccessfulParseWherePermissionsExpired(t *testing.T) {
+
+	const expiryReasonRefreshAt = 0
+	const expiryReasonInvalidPermissions = 1
+	const expiryReasonInvalidRoutePermissions = 2
+
+	tests := []struct {
+		name   string
+		reason int
+	}{
+		{name: "expired refresh at", reason: expiryReasonRefreshAt},
+		{name: "invalid permissions", reason: expiryReasonInvalidPermissions},
+		{name: "invalid route permissions", reason: expiryReasonInvalidRoutePermissions},
+	}
+
+	for _, td := range tests {
+		t.Run(td.name, func(t *testing.T) {
+			expiredJWTCookie := "expired-jwt-token"
+
+			buildExpiredPermissionSet := func(isValid bool) permissions.PermissionsSet {
+				if isValid {
+					s := permissions.NewPermissionsSet(
+						[]permissions.ResourcePermissionKey{permissions.ResourcePermissionKeyBusinessesCreateGlobal},
+						[]permissions.MiscPermissionKey{},
+					)
+					require.True(t, s.Validate(), "expired permission set must be valid")
+					return s
+				} else {
+					s := permissions.PermissionsSet{Version: "invalid"}
+					require.False(t, s.Validate(), "expired permission set must be invalid")
+					return s
+				}
+			}
+
+			buildExpiredRoutePermissionSet := func(isValid bool) permissions.RoutePermissionSet {
+				if isValid {
+					s := permissions.NewRoutePermissionSet(permissions.PermissionsSet{})
+					require.True(t, s.Validate(), "expired route permission set must be valid")
+					return s
+				} else {
+					s := permissions.RoutePermissionSet{Version: "invalid"}
+					require.False(t, s.Validate(), "expired route permission set must be invalid")
+					return s
+				}
+			}
+
+			expiredUserPermissions := buildExpiredPermissionSet(td.reason != expiryReasonInvalidPermissions)
+			expiredRoutePermissions := buildExpiredRoutePermissionSet(td.reason != expiryReasonInvalidRoutePermissions)
+
+			expiredClaims := &services.AppClaims{
+				RefreshAt:        jwt.NewNumericDate(time.Now().Add(time.Hour * 24)),
+				UserId:           "expired-test-user-id",
+				UserDisplayName:  "Expired Test User Display Name",
+				Permissions:      expiredUserPermissions,
+				RoutePermissions: expiredRoutePermissions,
+			}
+			if td.reason == expiryReasonRefreshAt {
+				expiredClaims.RefreshAt = jwt.NewNumericDate(time.Now().Add(time.Hour * -24))
+			}
+
+			refreshedJWTCookie := "refreshed-jwt-token"
+
+			refreshedUserPermissions := permissions.NewPermissionsSet(
+				[]permissions.ResourcePermissionKey{},
+				[]permissions.MiscPermissionKey{permissions.MiscPermissionAssignSecurityRole},
+			)
+			refreshedRoutePermissions := permissions.NewRoutePermissionSet(refreshedUserPermissions)
+
+			require.True(t, refreshedRoutePermissions.Validate(), "refreshed permission set must be valid")
+			require.True(t, refreshedRoutePermissions.Validate(), "refreshed route permission set must be valid")
+			require.False(t, refreshedRoutePermissions.Equals(expiredRoutePermissions), "refreshed route permissions must not equal expired route permissions")
+
+			refreshedClaims := services.AppClaims{
+				RefreshAt:        jwt.NewNumericDate(time.Now().Add(time.Hour * 24)),
+				UserId:           "refreshed-test-user-id",
+				UserDisplayName:  "Refreshed Test User Display Name",
+				Permissions:      refreshedUserPermissions,
+				RoutePermissions: refreshedRoutePermissions,
+			}
+
+			r := httptest.NewRequest("GET", "/", strings.NewReader(""))
+			r.AddCookie(buildExpectedSetJwtCookie(expiredJWTCookie))
+
+			w := httptest.NewRecorder()
+			c := &PipelineContext[NoState]{}
+			next := testHandler[NoState]{t: t}
+
+			as := NewMockAuthService(t)
+			as.
+				EXPECT().ParseUserJwtCookie(expiredJWTCookie).
+				Return(expiredClaims, nil)
+
+			as.
+				EXPECT().RefreshCookie(r.Context(), expiredClaims).
+				Return(&services.RefreshCookieResponse{
+					TokenString: refreshedJWTCookie,
+					Claims:      refreshedClaims,
+				}, nil)
+
+			mw := ParseJwtMiddleware[NoState](as)(next.handle)
+
+			err := mw(w, r, c)
+
+			assert.Nil(t, err)
+			assert.Equal(t, 1, next.callCount)
+
+			require.NotNil(t, c.AuthenticatedUser)
+			assert.Equal(t, refreshedClaims.UserId, c.AuthenticatedUser.Id)
+			assert.Equal(t, refreshedClaims.UserDisplayName, c.AuthenticatedUser.DisplayName)
+			assert.Equal(t, refreshedClaims.Permissions, c.AuthenticatedUser.Permissions)
+			assert.Equal(t, refreshedClaims.RoutePermissions, c.AuthenticatedUser.RoutePermissions)
+		})
+	}
 }
 
 func TestRequireSignInMiddleware_RedirectsUserToSignInWhenUserIsNil(t *testing.T) {
@@ -190,15 +339,15 @@ func TestRequireSignInMiddleware_RedirectsUserToSignInWhenUserIsNil(t *testing.T
 		}
 
 		w := httptest.NewRecorder()
-		c := &PipelineContext[UserState]{state: UserStateInit()}
+		c := &PipelineContext[NoState]{}
 
 		as := NewMockAuthService(t)
 		as.
 			EXPECT().BuildSignInRedirectRequest(mock.Anything).
 			Return(td.signInRedirectReq, nil)
 
-		testHandler := &testHandler[UserState]{t: t}
-		mw := RequireSignInMiddleware[UserState](as)(testHandler.handle)
+		testHandler := &testHandler[NoState]{t: t}
+		mw := RequireSignInMiddleware[NoState](as)(testHandler.handle)
 		err := mw(w, r, c)
 
 		assert.Nil(t, err)
@@ -229,15 +378,15 @@ func TestRequireSignInMiddleware_HandlesAuthServicesErrors(t *testing.T) {
 
 	r := httptest.NewRequest("GET", "/", strings.NewReader(""))
 	w := httptest.NewRecorder()
-	c := &PipelineContext[UserState]{state: UserStateInit()}
+	c := &PipelineContext[NoState]{}
 
 	as := NewMockAuthService(t)
 	as.
 		EXPECT().BuildSignInRedirectRequest(mock.Anything).
 		Return(nil, wantInnerError)
 
-	testHandler := &testHandler[UserState]{t: t}
-	mw := RequireSignInMiddleware[UserState](as)(testHandler.handle)
+	testHandler := &testHandler[NoState]{t: t}
+	mw := RequireSignInMiddleware[NoState](as)(testHandler.handle)
 	err := mw(w, r, c)
 
 	assert.EqualValues(t, wantAppError, err)
@@ -250,18 +399,15 @@ func TestRequireSignInMiddleware_CallsNextWhenUserIsNotNil(t *testing.T) {
 
 	r := httptest.NewRequest("GET", "/", strings.NewReader(""))
 	w := httptest.NewRecorder()
-	c := &PipelineContext[UserState]{state: UserStateInit()}
-	c.state.SetUser(&entities.UsersModel{
-		Id:           mssql.UniqueIdentifier(uuid.New()),
-		GivenName:    "Test",
-		FamilyName:   "User",
-		EmailAddress: "test@user.com",
-	})
-
+	c := &PipelineContext[NoState]{}
+	c.AuthenticatedUser = &templates.AuthenticatedUser{
+		Id:          "some id",
+		DisplayName: "a display name",
+	}
 	as := NewMockAuthService(t)
 
-	testHandler := &testHandler[UserState]{t: t}
-	mw := RequireSignInMiddleware[UserState](as)(testHandler.handle)
+	testHandler := &testHandler[NoState]{t: t}
+	mw := RequireSignInMiddleware[NoState](as)(testHandler.handle)
 	err := mw(w, r, c)
 
 	assert.Nil(t, err)

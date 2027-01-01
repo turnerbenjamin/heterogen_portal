@@ -4,6 +4,7 @@ import (
     "github.com/turnerbenjamin/heterogen_portal/internal/templates"
     "github.com/turnerbenjamin/heterogen_portal/internal/templates/components"
 	"github.com/turnerbenjamin/heterogen_portal/internal/icons"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/routes"
 )
 
 type Content struct{
@@ -57,36 +58,51 @@ templ App(
                     <aside id="title-bar">Title</aside>
                     <nav id="nav-bar">
                         <ul>
+                        for _, r := range routes.SystemAdminRoutes{
+                            if pageConfig.AuthenticatedUser == nil || !pageConfig.AuthenticatedUser.RoutePermissions.Has(r.Key){
+                                {{continue}}
+                            }
                             <li 
                                 class="hx-anchor" 
-                                hx-get="/security-roles" 
+                                hx-get={r.Path}
                                 hx-swap="innerHTML" 
                                 hx-target="#page-content"
                                 hx-push-url="true"
                                 hx-indicator="main"
                             >
-                                Security Roles
+                                {r.Label}
                             </li>
+                        }
+                        for _, r := range routes.AppAdminRoutes{
+                            if pageConfig.AuthenticatedUser == nil || !pageConfig.AuthenticatedUser.RoutePermissions.Has(r.Key){
+                                {{continue}}
+                            }
                             <li 
                                 class="hx-anchor" 
-                                hx-get="/users" 
+                                hx-get={r.Path}
                                 hx-swap="innerHTML" 
                                 hx-target="#page-content"
                                 hx-push-url="true"
                                 hx-indicator="main"
                             >
-                                Users
+                                {r.Label}
                             </li>
+                        }
+                        for _, r := range routes.AgentRoutes{
+                            if pageConfig.AuthenticatedUser == nil || !pageConfig.AuthenticatedUser.RoutePermissions.Has(r.Key){
+                                {{continue}}
+                            }
                             <li 
                                 class="hx-anchor" 
-                                hx-get="/businesses" 
+                                hx-get={r.Path}
                                 hx-swap="innerHTML" 
                                 hx-target="#page-content"
                                 hx-push-url="true"
                                 hx-indicator="main"
                             >
-                                Businesses
+                                {r.Label}
                             </li>
+                        }
                         </ul>
                     </nav>
                     <div id="page-content">

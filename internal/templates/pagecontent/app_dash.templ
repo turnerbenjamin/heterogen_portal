@@ -1,12 +1,12 @@
 package pagecontent
 
 import (
-	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
+	"github.com/turnerbenjamin/heterogen_portal/internal/templates"
 )
 
-templ AppDash(user *entities.UsersModel) {
+templ AppDash(pageConfig templates.PageConfig) {
   <main>
-    <h1>Welcome to type safety {user.DisplayName}</h1>
+    <h1>Welcome to type safety {pageConfig.AuthenticatedUser.DisplayName}</h1>
       <a href="/sign-out">
         <button initial-focus>
           Sign-out

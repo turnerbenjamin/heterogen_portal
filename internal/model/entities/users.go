@@ -50,55 +50,6 @@ type UsersModel struct {
 	projection UsersProjection `json:"-"`
 }
 
-var ResourcePermissionUsersCreateGlobal = ResourcePermission{
-	DisplayName: "Users Create: Global",
-	Resource:    ResourceTypeUsers,
-	Scope:       ResourcePermissionScopeGlobal,
-	Verb:        ResourcePermissionVerbCreate,
-}
-
-var ResourcePermissionUsersDeleteGlobal = ResourcePermission{
-	DisplayName: "Users Delete: Global",
-	Resource:    ResourceTypeUsers,
-	Scope:       ResourcePermissionScopeGlobal,
-	Verb:        ResourcePermissionVerbDelete,
-}
-
-var ResourcePermissionUsersDeleteRecord = ResourcePermission{
-	DisplayName: "Users Delete: Record",
-	Resource:    ResourceTypeUsers,
-	Scope:       ResourcePermissionScopeRecord,
-	Verb:        ResourcePermissionVerbDelete,
-}
-
-var ResourcePermissionUsersReadGlobal = ResourcePermission{
-	DisplayName: "Users Read: Global",
-	Resource:    ResourceTypeUsers,
-	Scope:       ResourcePermissionScopeGlobal,
-	Verb:        ResourcePermissionVerbRead,
-}
-
-var ResourcePermissionUsersReadRecord = ResourcePermission{
-	DisplayName: "Users Read: Record",
-	Resource:    ResourceTypeUsers,
-	Scope:       ResourcePermissionScopeRecord,
-	Verb:        ResourcePermissionVerbRead,
-}
-
-var ResourcePermissionUsersUpdateGlobal = ResourcePermission{
-	DisplayName: "Users Update: Global",
-	Resource:    ResourceTypeUsers,
-	Scope:       ResourcePermissionScopeGlobal,
-	Verb:        ResourcePermissionVerbUpdate,
-}
-
-var ResourcePermissionUsersUpdateRecord = ResourcePermission{
-	DisplayName: "Users Update: Record",
-	Resource:    ResourceTypeUsers,
-	Scope:       ResourcePermissionScopeRecord,
-	Verb:        ResourcePermissionVerbUpdate,
-}
-
 // GetValue returns the value from a given path
 func (m *UsersModel) GetValue(
 	v querymodel.ValueBuilder,

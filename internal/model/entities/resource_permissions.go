@@ -23,6 +23,9 @@ type ResourcePermissionsModel struct {
 	Scope       enums.EnumResourcePermissionsScope `json:"scope"`
 	Verb        enums.EnumResourcePermissionsVerb  `json:"verb"`
 
+	// system
+	Offset int16 `json:"offset"`
+
 	// expansion
 	Resource                                                        *ResourcesModel                 `json:"resource"`
 	ResourcePermissionGrantsResourcePermissionsResourcePermissionId *ResourcePermissionGrantsModels `json:"resource_permission_grants_resource_permissions_resource_permission_id"`
@@ -165,6 +168,14 @@ func (m *ResourcePermissionsModel) MarshalJSON() ([]byte, error) {
 		isFirst = false
 	}
 
+	if m.projection.Has(resourcePermissionsProjectionOffset) {
+		err := marshalProperty(&buf, isFirst, "offset", m.Offset)
+		if err != nil {
+			return nil, err
+		}
+		isFirst = false
+	}
+
 	if m.projection.Has(resourcePermissionsProjectionResource) {
 		err := marshalProperty(&buf, isFirst, "resource", m.Resource)
 		if err != nil {
@@ -218,6 +229,8 @@ func (m *ResourcePermissionsModel) getValue(
 		return v.String(m.DisplayName), nil
 	case "id":
 		return v.String(m.Id.String()), nil
+	case "offset":
+		return v.Int(int64(m.Offset)), nil
 	case "resource_id":
 		return v.String(m.ResourceId.String()), nil
 	case "scope":
@@ -284,6 +297,7 @@ type ResourcePermissionsProjection uint64
 const (
 	resourcePermissionsProjectionDisplayName ResourcePermissionsProjection = 1 << iota
 	resourcePermissionsProjectionId
+	resourcePermissionsProjectionOffset
 	resourcePermissionsProjectionResource
 	resourcePermissionsProjectionResourceId
 	resourcePermissionsProjectionResourcePermissionGrantsResourcePermissionsResourcePermissionId
@@ -298,6 +312,8 @@ func (p *ResourcePermissionsProjection) Add(columnName string) error {
 		*p |= resourcePermissionsProjectionDisplayName
 	case "id":
 		*p |= resourcePermissionsProjectionId
+	case "offset":
+		*p |= resourcePermissionsProjectionOffset
 	case "resource":
 		*p |= resourcePermissionsProjectionResource
 	case "resource_id":

@@ -2,7 +2,7 @@ package handlers
 
 import (
 	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model/resourceroutes"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/routes"
 	"github.com/turnerbenjamin/heterogen_portal/internal/tables"
 	"github.com/turnerbenjamin/heterogen_portal/internal/templates"
 	"github.com/turnerbenjamin/querystack/querymodel"
@@ -17,29 +17,8 @@ func NoStateInit() NoState {
 	return NoState{}
 }
 
-type UserState interface {
-	GetUser() *entities.UsersModel
-	SetUser(v *entities.UsersModel)
-}
-
 type TableState[T querymodel.TableModel] interface {
 	GetTableData() *tables.TableData[T]
-}
-
-type userState struct {
-	user *entities.UsersModel
-}
-
-func UserStateInit() UserState {
-	return &userState{}
-}
-
-func (s *userState) GetUser() *entities.UsersModel {
-	return s.user
-}
-
-func (s *userState) SetUser(v *entities.UsersModel) {
-	s.user = v
 }
 
 type MainGridState[T querymodel.TableModel] struct {
@@ -48,7 +27,7 @@ type MainGridState[T querymodel.TableModel] struct {
 }
 
 func MainGridStateInit[T querymodel.TableModel](
-	gridConfig resourceroutes.GridConfig[T],
+	gridConfig routes.MainGridRoute[T],
 ) *MainGridState[T] {
 	return &MainGridState[T]{
 		TableData: &tables.TableData[T]{

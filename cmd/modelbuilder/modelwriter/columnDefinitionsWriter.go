@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/turnerbenjamin/heterogen_portal/cmd/modelbuilder/builderconfig"
+	"github.com/turnerbenjamin/heterogen_portal/tools/routebuilder"
 	"github.com/turnerbenjamin/heterogen_portal/tools/schemabuilder"
 	"github.com/turnerbenjamin/heterogen_portal/tools/writer"
 )
@@ -48,6 +49,7 @@ func WriteColumnDefinitions(
 	config builderconfig.BuilderConfig,
 	path string,
 	metadata *schemabuilder.Schema,
+	routeData *routebuilder.AppRoutes,
 ) (map[string][]*columnDefinition, error) {
 	columnDefinitionDir := fmt.Sprintf("%s/columndefinitions/", path)
 	if err := os.MkdirAll(filepath.Dir(columnDefinitionDir), 0o755); err != nil {
@@ -60,25 +62,17 @@ func WriteColumnDefinitions(
 	// tables with a grid config
 	tableConfigIdx := map[string]int{}
 	tableConfigs := []tableColumnDefinitionConfig{}
-	for _, d := range config.ResourceRouteDefinitions {
+	for _, d := range routeData.MainGridRoutes.Ordered {
 		// init table config if table not seen
-		if _, exists := tableConfigIdx[d.TableName]; !exists {
-			t, exists := metadata.TableData.Map[d.TableName]
-			if !exists {
-				return nil, fmt.Errorf(
-					"unable to write column definitions: cannot find table '%s'",
-					d.TableName,
-				)
-			}
-
-			tableConfigIdx[d.TableName] = len(tableConfigs)
+		if _, exists := tableConfigIdx[d.Table.Name]; !exists {
+			tableConfigIdx[d.Table.Name] = len(tableConfigs)
 			tableConfigs = append(tableConfigs, tableColumnDefinitionConfig{
-				table:          t,
+				table:          d.Table,
 				relatedColumns: make([]string, 0),
 			})
 		}
 
-		c := tableConfigs[tableConfigIdx[d.TableName]]
+		c := tableConfigs[tableConfigIdx[d.Table.Name]]
 		cols, err := writeColumnDefinitions(
 			c,
 			columnDefinitionDir,
@@ -86,7 +80,7 @@ func WriteColumnDefinitions(
 		if err != nil {
 			return nil, err
 		}
-		o[d.TableName] = cols
+		o[d.Table.Name] = cols
 	}
 
 	// write common file with type defs and helper methods

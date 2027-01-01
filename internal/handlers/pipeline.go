@@ -16,6 +16,7 @@ import (
 
 	"github.com/turnerbenjamin/heterogen_portal/internal/constants"
 	"github.com/turnerbenjamin/heterogen_portal/internal/etc"
+	"github.com/turnerbenjamin/heterogen_portal/internal/templates"
 )
 
 type contentType string
@@ -31,8 +32,9 @@ func (t contentType) String() string {
 
 // PipelineContext holds per-request logger and state for the pipeline.
 type PipelineContext[T any] struct {
-	logger *slog.Logger
-	state  T
+	logger            *slog.Logger
+	state             T
+	AuthenticatedUser *templates.AuthenticatedUser
 }
 
 type (

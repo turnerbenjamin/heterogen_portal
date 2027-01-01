@@ -56,6 +56,7 @@ const (
 
 	ColMiscPermissionsDisplayName = "display_name"
 	ColMiscPermissionsId          = "id"
+	ColMiscPermissionsOffset      = "offset"
 
 	ColResourceColumnsColumnName  = "column_name"
 	ColResourceColumnsDisplayName = "display_name"
@@ -68,6 +69,7 @@ const (
 
 	ColResourcePermissionsDisplayName = "display_name"
 	ColResourcePermissionsId          = "id"
+	ColResourcePermissionsOffset      = "offset"
 	ColResourcePermissionsResourceId  = "resource_id"
 	ColResourcePermissionsScope       = "scope"
 	ColResourcePermissionsVerb        = "verb"
@@ -151,6 +153,7 @@ const (
 
 	ColDisplayNameMiscPermissionsDisplayName = "Display Name"
 	ColDisplayNameMiscPermissionsId          = "Id"
+	ColDisplayNameMiscPermissionsOffset      = "Offset"
 
 	ColDisplayNameResourceColumnsColumnName  = "Column Name"
 	ColDisplayNameResourceColumnsDisplayName = "Display Name"
@@ -163,6 +166,7 @@ const (
 
 	ColDisplayNameResourcePermissionsDisplayName = "Display Name"
 	ColDisplayNameResourcePermissionsId          = "Id"
+	ColDisplayNameResourcePermissionsOffset      = "Offset"
 	ColDisplayNameResourcePermissionsResourceId  = "Resource Id"
 	ColDisplayNameResourcePermissionsScope       = "Scope"
 	ColDisplayNameResourcePermissionsVerb        = "Verb"

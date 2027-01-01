@@ -4,33 +4,33 @@ package views
 
 import (
 	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/permissions"
 	"github.com/turnerbenjamin/querystack/querymodel"
 )
 
 type FarmFieldsPermissionAwareView struct {
-	rootResource  entities.ResourceType
-	rootScope     entities.ResourcePermissionScope
-	permissions   *entities.PermissionCollection
-	resourceStore map[string]querymodel.Resource
+	rootResource      permissions.ResourceType
+	rootScope         permissions.ResourcePermissionScope
+	permissionContext *permissions.GridPermissionContext
+	resourceStore     map[string]querymodel.Resource
 }
 
 func NewFarmFieldsPermissionAwareView(
-	rootScope entities.ResourcePermissionScope,
-	permissions *entities.PermissionCollection,
+	rootScope permissions.ResourcePermissionScope,
+	permissionContext *permissions.GridPermissionContext,
 ) *FarmFieldsPermissionAwareView {
-	if rootScope != entities.ResourcePermissionScopeNil && !permissions.Has(
-		entities.ResourceTypeFarmFields,
-		entities.ResourcePermissionVerbRead,
+	if rootScope != permissions.ResourcePermissionScopeNil && !permissionContext.Has(
+		permissions.ResourceTypeFarmFields,
 		rootScope,
 	) {
 		panic("unable to build view: expected permisions to permission matching the root scope for the root entity")
 	}
 
 	return &FarmFieldsPermissionAwareView{
-		rootResource:  entities.ResourceTypeFarmFields,
-		rootScope:     rootScope,
-		permissions:   permissions,
-		resourceStore: make(map[string]querymodel.Resource),
+		rootResource:      permissions.ResourceTypeFarmFields,
+		rootScope:         rootScope,
+		permissionContext: permissionContext,
+		resourceStore:     make(map[string]querymodel.Resource),
 	}
 }
 
@@ -71,7 +71,7 @@ func (v *FarmFieldsPermissionAwareView) GetRelationship(
 		doesInheritAgency := false
 		toResource, exists := v.GetRelatedResource(
 			"business",
-			entities.ResourceTypeBusinesses,
+			permissions.ResourceTypeBusinesses,
 			doesInheritAgency,
 		)
 		if !exists {
@@ -98,7 +98,7 @@ func (v *FarmFieldsPermissionAwareView) GetRelationship(
 		doesInheritAgency := false
 		toResource, exists := v.GetRelatedResource(
 			"created_by",
-			entities.ResourceTypeUsers,
+			permissions.ResourceTypeUsers,
 			doesInheritAgency,
 		)
 		if !exists {
@@ -125,7 +125,7 @@ func (v *FarmFieldsPermissionAwareView) GetRelationship(
 		doesInheritAgency := false
 		toResource, exists := v.GetRelatedResource(
 			"modified_by",
-			entities.ResourceTypeUsers,
+			permissions.ResourceTypeUsers,
 			doesInheritAgency,
 		)
 		if !exists {
@@ -153,45 +153,44 @@ func (v *FarmFieldsPermissionAwareView) GetRelationship(
 
 func (v *FarmFieldsPermissionAwareView) GetRelatedResource(
 	key string,
-	resourceType entities.ResourceType,
+	resourceType permissions.ResourceType,
 	doesInheritAgency bool,
 ) (querymodel.Resource, bool) {
 	if r, exists := v.resourceStore[key]; exists {
 		return r, true
 	}
 
-	hasGlobalPermission := v.permissions.Has(
+	hasGlobalPermission := v.permissionContext.Has(
 		resourceType,
-		entities.ResourcePermissionVerbRead,
-		entities.ResourcePermissionScopeGlobal,
+		permissions.ResourcePermissionScopeGlobal,
 	)
 
 	switch resourceType {
 	// BUSINESS VIEWS
-	case entities.ResourceTypeBusinesses:
-		scope := entities.ResourcePermissionScopeNil
+	case permissions.ResourceTypeBusinesses:
+		scope := permissions.ResourcePermissionScopeNil
 		if hasGlobalPermission {
-			scope = entities.ResourcePermissionScopeGlobal
+			scope = permissions.ResourcePermissionScopeGlobal
 		}
 
 		r := NewBusinessesPermissionAwareView(
 			scope,
-			v.permissions,
+			v.permissionContext,
 		)
 
 		v.resourceStore[key] = r
 		return r, true
 
 	// USER VIEWS
-	case entities.ResourceTypeUsers:
-		scope := entities.ResourcePermissionScopeNil
+	case permissions.ResourceTypeUsers:
+		scope := permissions.ResourcePermissionScopeNil
 		if hasGlobalPermission {
-			scope = entities.ResourcePermissionScopeGlobal
+			scope = permissions.ResourcePermissionScopeGlobal
 		}
 
 		r := NewUsersPermissionAwareView(
 			scope,
-			v.permissions,
+			v.permissionContext,
 		)
 
 		v.resourceStore[key] = r

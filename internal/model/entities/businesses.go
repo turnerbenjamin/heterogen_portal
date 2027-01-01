@@ -51,55 +51,6 @@ type BusinessesModel struct {
 	projection BusinessesProjection `json:"-"`
 }
 
-var ResourcePermissionBusinessesCreateGlobal = ResourcePermission{
-	DisplayName: "Businesses Create: Global",
-	Resource:    ResourceTypeBusinesses,
-	Scope:       ResourcePermissionScopeGlobal,
-	Verb:        ResourcePermissionVerbCreate,
-}
-
-var ResourcePermissionBusinessesDeleteGlobal = ResourcePermission{
-	DisplayName: "Businesses Delete: Global",
-	Resource:    ResourceTypeBusinesses,
-	Scope:       ResourcePermissionScopeGlobal,
-	Verb:        ResourcePermissionVerbDelete,
-}
-
-var ResourcePermissionBusinessesDeleteRecord = ResourcePermission{
-	DisplayName: "Businesses Delete: Record",
-	Resource:    ResourceTypeBusinesses,
-	Scope:       ResourcePermissionScopeRecord,
-	Verb:        ResourcePermissionVerbDelete,
-}
-
-var ResourcePermissionBusinessesReadGlobal = ResourcePermission{
-	DisplayName: "Businesses Read: Global",
-	Resource:    ResourceTypeBusinesses,
-	Scope:       ResourcePermissionScopeGlobal,
-	Verb:        ResourcePermissionVerbRead,
-}
-
-var ResourcePermissionBusinessesReadRecord = ResourcePermission{
-	DisplayName: "Businesses Read: Record",
-	Resource:    ResourceTypeBusinesses,
-	Scope:       ResourcePermissionScopeRecord,
-	Verb:        ResourcePermissionVerbRead,
-}
-
-var ResourcePermissionBusinessesUpdateGlobal = ResourcePermission{
-	DisplayName: "Businesses Update: Global",
-	Resource:    ResourceTypeBusinesses,
-	Scope:       ResourcePermissionScopeGlobal,
-	Verb:        ResourcePermissionVerbUpdate,
-}
-
-var ResourcePermissionBusinessesUpdateRecord = ResourcePermission{
-	DisplayName: "Businesses Update: Record",
-	Resource:    ResourceTypeBusinesses,
-	Scope:       ResourcePermissionScopeRecord,
-	Verb:        ResourcePermissionVerbUpdate,
-}
-
 // GetValue returns the value from a given path
 func (m *BusinessesModel) GetValue(
 	v querymodel.ValueBuilder,

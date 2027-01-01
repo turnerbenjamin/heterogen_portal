@@ -4,7 +4,6 @@ import (
 	"context"
 
 	"github.com/turnerbenjamin/heterogen_portal/internal/model/entities"
-	"github.com/turnerbenjamin/heterogen_portal/internal/model/views"
 	"github.com/turnerbenjamin/querystack/querymodel"
 )
 
@@ -13,24 +12,10 @@ type BusinessService struct {
 }
 
 func NewBusinessesService(
-	gridServiceFactory *GridServiceFactory,
-	businessViewConstructor func(
-		rootScope entities.ResourcePermissionScope,
-		permissions *entities.PermissionCollection,
-	) (*views.BusinessesPermissionAwareView, error),
+	gridService *GridService[*entities.BusinessesModel],
 ) (*BusinessService, error) {
-	gridView, err := businessViewConstructor(
-		entities.ResourcePermissionScopeGlobal,
-		entities.NewPermissionCollection([]entities.ResourcePermission{
-			entities.ResourcePermissionBusinessesReadGlobal,
-		}),
-	)
-	if err != nil {
-		return nil, err
-	}
-
 	return &BusinessService{
-		gridService: gridServiceFactory.NewGridService(gridView),
+		gridService: gridService,
 	}, nil
 }
 

@@ -5,37 +5,68 @@
     "system": "hg_system",
     "api": "hg_api"
   },
-  "resource-route-definitions": {
-    "users-admin-view": {
-      "table-name": "users",
-      "exclude-from-grid": ["id", "oid"],
-      "view-rls-scope": "global",
-      "permissions": {
-        "users": "global"
+  "route-config": {
+    "misc-route-config": [
+      {
+        "id": "get-public-json-api"
       },
-      "default-select": ["display_name", "given_name", "family_name"]
-    },
-    "businesses-admin-view": {
-      "table-name": "businesses",
-      "exclude-from-grid": ["id", "location", "logo_url", "website_url"],
-      "view-rls-scope": "global",
-      "permissions": {
-        "businesses": "global"
+      {
+        "id": "get-app-root-page"
       },
-      "default-select": [
-        "trading_name",
-        "reference",
-        "business_type",
-        "county",
-        "created_by_id"
-      ]
+      {
+        "id": "get-sign-in-redirect"
+      },
+      {
+        "id": "get-sign-out-redirect"
+      },
+      {
+        "id": "get-signed-out-page"
+      }
+    ],
+    "main-grid-config": {
+      "system-admin": [
+        {
+          "table-name": "security_roles",
+          "custom-permission-config": "misc(Assign Security Role)",
+          "exclude-columns": ["id"],
+          "default-select": ["display_name", "created_by_id"]
+        }
+      ],
+      "app-admin": [
+        {
+          "table-name": "users",
+          "exclude-columns": ["id", "oid"],
+          "default-select": ["display_name", "given_name", "family_name"]
+        },
+        {
+          "table-name": "businesses",
+          "exclude-columns": ["id", "location", "logo_url", "website_url"],
+          "default-select": [
+            "trading_name",
+            "reference",
+            "business_type",
+            "county",
+            "created_by_id"
+          ]
+        }
+      ],
+      "agent": []
     },
-    "security-roles-admin-view": {
-      "table-name": "security_roles",
-      "exclude-from-grid": ["id"],
-      "view-rls-scope": "nil",
-      "permissions": {},
-      "default-select": ["display_name", "created_by_id"]
-    }
+    "main-form-config": [
+      {
+        "table-name": "security_roles",
+        "custom-permission-config": {
+          "create": "misc(Assign Security Role)",
+          "edit": "misc(Assign Security Role)",
+          "read-protected": "misc(Assign Security Role)"
+        }
+      },
+      {
+        "table-name": "users"
+      },
+      {
+        "table-name": "businesses"
+      }
+    ]
   }
 }
