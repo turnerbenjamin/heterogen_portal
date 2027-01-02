@@ -35,4 +35,10 @@ type TemplateStore interface {
 		w io.Writer,
 		errorData *etc.AppError,
 	) error
+
+	ExecuteUnauthorisedPage(
+		ctx context.Context,
+		w io.Writer,
+		pageConfig templates.PageConfig,
+	) error
 }

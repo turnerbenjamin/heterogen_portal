@@ -65,6 +65,18 @@ func (s *Store) ExecutePageApp(
 	return page.Render(ctx, w)
 }
 
+func (s *Store) ExecuteUnauthorisedPage(
+	ctx context.Context,
+	w io.Writer,
+	pageConfig templates.PageConfig,
+) error {
+	page := pages.Unauthorised(
+		pageConfig,
+		icons.Set,
+	)
+	return page.Render(ctx, w)
+}
+
 func (s *Store) ExecutePageUserSignedOut(
 	ctx context.Context,
 	w io.Writer,

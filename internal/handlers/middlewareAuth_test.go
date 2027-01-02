@@ -31,7 +31,7 @@ func TestParseJwtMiddleware_CallsNextWithAuthenticatedUserNilWhenNoCookie(t *tes
 	next := testHandler[NoState]{t: t}
 
 	as := NewMockAuthService(t)
-	mw := ParseJwtMiddleware[NoState](as)(next.handle)
+	mw := parseJwtMiddleware[NoState](as)(next.handle)
 
 	err := mw(w, r, c)
 
@@ -65,7 +65,7 @@ func TestParseJwtMiddleware_HandlesErrorsReturnedFromAuthService(t *testing.T) {
 		EXPECT().ParseUserJwtCookie(testCookieJwtToken).
 		Return(&services.AppClaims{UserId: testUserId}, parseUserErr)
 
-	mw := ParseJwtMiddleware[NoState](as)(next.handle)
+	mw := parseJwtMiddleware[NoState](as)(next.handle)
 
 	appErr := mw(w, r, c)
 	c.logger.Log(context.Background(), slog.LevelInfo, "test")
@@ -126,7 +126,7 @@ func TestParseJwtMiddleware_HandlesErrorsOnRefreshCookie(t *testing.T) {
 		EXPECT().RefreshCookie(r.Context(), testClaims).
 		Return(nil, wantErr)
 
-	mw := ParseJwtMiddleware[NoState](as)(next.handle)
+	mw := parseJwtMiddleware[NoState](as)(next.handle)
 
 	err := mw(w, r, c)
 
@@ -163,7 +163,7 @@ func TestParseJwtMiddleware_SetsUserOnContextOnSuccessfulParse(t *testing.T) {
 		EXPECT().ParseUserJwtCookie(testCookieJwtToken).
 		Return(testClaims, nil)
 
-	mw := ParseJwtMiddleware[NoState](as)(next.handle)
+	mw := parseJwtMiddleware[NoState](as)(next.handle)
 
 	err := mw(w, r, c)
 
@@ -276,7 +276,7 @@ func TestParseJwtMiddleware_SetsUserOnContextOnSuccessfulParseWherePermissionsEx
 					Claims:      refreshedClaims,
 				}, nil)
 
-			mw := ParseJwtMiddleware[NoState](as)(next.handle)
+			mw := parseJwtMiddleware[NoState](as)(next.handle)
 
 			err := mw(w, r, c)
 
@@ -347,7 +347,7 @@ func TestRequireSignInMiddleware_RedirectsUserToSignInWhenUserIsNil(t *testing.T
 			Return(td.signInRedirectReq, nil)
 
 		testHandler := &testHandler[NoState]{t: t}
-		mw := RequireSignInMiddleware[NoState](as)(testHandler.handle)
+		mw := requireSignInMiddleware[NoState](as)(testHandler.handle)
 		err := mw(w, r, c)
 
 		assert.Nil(t, err)
@@ -386,7 +386,7 @@ func TestRequireSignInMiddleware_HandlesAuthServicesErrors(t *testing.T) {
 		Return(nil, wantInnerError)
 
 	testHandler := &testHandler[NoState]{t: t}
-	mw := RequireSignInMiddleware[NoState](as)(testHandler.handle)
+	mw := requireSignInMiddleware[NoState](as)(testHandler.handle)
 	err := mw(w, r, c)
 
 	assert.EqualValues(t, wantAppError, err)
@@ -407,7 +407,7 @@ func TestRequireSignInMiddleware_CallsNextWhenUserIsNotNil(t *testing.T) {
 	as := NewMockAuthService(t)
 
 	testHandler := &testHandler[NoState]{t: t}
-	mw := RequireSignInMiddleware[NoState](as)(testHandler.handle)
+	mw := requireSignInMiddleware[NoState](as)(testHandler.handle)
 	err := mw(w, r, c)
 
 	assert.Nil(t, err)

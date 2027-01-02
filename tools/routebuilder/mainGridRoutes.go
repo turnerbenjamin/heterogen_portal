@@ -262,9 +262,10 @@ func (rs *MainGridRoutes) AddRouteFromConfig(
 
 	// build and add the route object
 	r := &MainGridRoute{
-		Id:    routeId,
-		Table: table,
-		View:  view,
+		Id:                    routeId,
+		RequireAuthentication: true,
+		Table:                 table,
+		View:                  view,
 		RequiredPermissions: &RoutePermissions{
 			PermissionSetId:  fmt.Sprintf("%sRequiredPermissions", routeId),
 			PermissionsGroup: requiredPermissions,

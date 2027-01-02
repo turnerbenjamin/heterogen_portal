@@ -155,7 +155,8 @@ func (rs *FormConfig) buildCreateRouteConfig(
 	}
 
 	return &CreateFormRoute{
-		Id: fmt.Sprintf("%sCreateFormRoute", table.Identifiers.PascalName),
+		Id:                    fmt.Sprintf("%sCreateFormRoute", table.Identifiers.PascalName),
+		RequireAuthentication: true,
 		RequiredPermissions: &RoutePermissions{
 			PermissionSetId:  fmt.Sprintf("%sCreateFormRouteRequiredPermissions", table.Identifiers.PascalName),
 			PermissionsGroup: requiredPermissions,
@@ -270,7 +271,8 @@ func (rs *FormConfig) buildReadEditRouteConfig(
 	}
 
 	return &ReadEditFormRoute{
-		Id: fmt.Sprintf("%sReadEditFormRoute", table.Identifiers.PascalName),
+		Id:                    fmt.Sprintf("%sReadEditFormRoute", table.Identifiers.PascalName),
+		RequireAuthentication: true,
 		RequiredPermissions: &RoutePermissions{
 			PermissionSetId:  fmt.Sprintf("%sReadEditFormRouteRequiredPermissions", table.Identifiers.PascalName),
 			PermissionsGroup: routePermissions,

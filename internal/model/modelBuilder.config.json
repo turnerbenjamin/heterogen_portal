@@ -11,13 +11,14 @@
         "id": "get-public-json-api"
       },
       {
-        "id": "get-app-root-page"
+        "id": "get-app-root-page",
+        "required-authentication": true
       },
       {
         "id": "get-sign-in-redirect"
       },
       {
-        "id": "get-sign-out-redirect"
+        "id": "get-sign-out"
       },
       {
         "id": "get-signed-out-page"

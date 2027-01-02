@@ -41,7 +41,11 @@ func InitMiscRoutes(
 			}
 		}
 
-		if err := rs.AddRoute(routeDefinition.Id, permissions); err != nil {
+		if err := rs.AddRoute(
+			routeDefinition.Id,
+			routeDefinition.RequireAuthentication,
+			permissions,
+		); err != nil {
 			return nil, err
 		}
 	}
@@ -55,6 +59,7 @@ func InitMiscRoutes(
 
 func (rs *MiscRoutes) AddRoute(
 	snake_id string,
+	requireAuthentication bool,
 	requiredPermissions *PermissionsGroup,
 ) error {
 	id := writer.SnakeToPascal(snake_id)
@@ -67,7 +72,8 @@ func (rs *MiscRoutes) AddRoute(
 	}
 
 	r := &MiscRoute{
-		Id: id,
+		Id:                    id,
+		RequireAuthentication: requireAuthentication,
 		RequiredPermissions: &RoutePermissions{
 			PermissionSetId:  fmt.Sprintf("%sRouteRequiredPermissions", id),
 			PermissionsGroup: requiredPermissions,

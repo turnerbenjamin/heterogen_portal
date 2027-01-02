@@ -143,8 +143,9 @@ type PermissionGroup struct {
 
 
 type RouteDefinition struct {
-	key         AppRouteKey
-	permissions *PermissionGroup
+	key         						AppRouteKey
+	doRequireAuthentication bool
+	permissions 						*PermissionGroup
 }
 	`)
 
@@ -202,14 +203,40 @@ func writeRoutePermissions(
 	wtr.Write(`
 package permissions
 
+type RoutePermissionConfig struct {
+	DoRequireAuthentication bool
+	DoRequireAuthorisation bool
+	CheckUserPermission     func(userPermissions PermissionsSet) bool
+}
+
+func GetRoutePermissionConfig(key AppRouteKey) (RoutePermissionConfig, bool) {
+	route, exists := routeDefinitions[key]
+	if !exists {
+		return RoutePermissionConfig{}, false
+	}
+	return RoutePermissionConfig{
+		DoRequireAuthentication: route.doRequireAuthentication,
+		DoRequireAuthorisation: route.permissions != nil,
+		CheckUserPermission: func(userPermissions PermissionsSet) bool {
+			return CheckUserPermission(userPermissions, route.permissions)
+		},
+	}, true
+}
+
 `)
 
 	// route permission definitions
 	wtr.WriteLine("var routeDefinitions = map[AppRouteKey]RouteDefinition{")
 	for _, rr := range appRoutes.AllRoutes.Ordered {
+		doRequireAuthentication := "false"
+		if rr.RequireAuthentication || rr.RequiredPermissions.PermissionsGroup != nil {
+			doRequireAuthentication = "true"
+		}
+
 		wtr.WriteLine("%s:{", rr.Id)
 		wtr.WriteLine("key: %s,", rr.Id)
 		wtr.WriteLine("permissions: %s,", rr.RequiredPermissions.PermissionSetId)
+		wtr.WriteLine("doRequireAuthentication: %s,", doRequireAuthentication)
 		wtr.WriteLine("},")
 	}
 	wtr.WriteLine("}")
@@ -367,8 +394,8 @@ package permissions
 	wtr.Write(`
 type PermissionsSet struct {
 	Version string
-	resourcePermissions [resourcePermissionsBlockCount]uint64
-	miscPermissions     [miscPermissionsBlockCount]uint64
+	ResourcePermissions [resourcePermissionsBlockCount]uint64
+	MiscPermissions     [miscPermissionsBlockCount]uint64
 }
 
 func NewPermissionsSet(
@@ -381,12 +408,12 @@ func NewPermissionsSet(
 
 	for _, pOffset := range resourcePermissions {
 		b := pOffset / blockWidth
-		s.resourcePermissions[b] = s.resourcePermissions[b] | 1<<(pOffset%%blockWidth)
+		s.ResourcePermissions[b] = s.ResourcePermissions[b] | 1<<(pOffset%%blockWidth)
 	}
 
 	for _, pOffset := range miscPermissions {
 		b := pOffset / blockWidth
-		s.miscPermissions[b] = s.miscPermissions[b] | 1<<(pOffset%%blockWidth)
+		s.MiscPermissions[b] = s.MiscPermissions[b] | 1<<(pOffset%%blockWidth)
 	}
 	return s
 }
@@ -397,13 +424,13 @@ func (ps PermissionsSet) Equals(other PermissionsSet) bool {
 	}
 
 	for i := range resourcePermissionsBlockCount {
-		if ps.resourcePermissions[i] != other.resourcePermissions[i] {
+		if ps.ResourcePermissions[i] != other.ResourcePermissions[i] {
 			return false
 		}
 	}
 
 	for i := range miscPermissionsBlockCount {
-		if ps.resourcePermissions[i] != other.resourcePermissions[i] {
+		if ps.ResourcePermissions[i] != other.ResourcePermissions[i] {
 			return false
 		}
 	}
@@ -413,13 +440,13 @@ func (ps PermissionsSet) Equals(other PermissionsSet) bool {
 
 func (ps PermissionsSet) IncludesAll(other PermissionsSet) bool {
 	for i := range resourcePermissionsBlockCount {
-		if ps.resourcePermissions[i]&other.resourcePermissions[i] != other.resourcePermissions[i] {
+		if ps.ResourcePermissions[i]&other.ResourcePermissions[i] != other.ResourcePermissions[i] {
 			return false
 		}
 	}
 
 	for i := range miscPermissionsBlockCount {
-		if ps.miscPermissions[i]&other.miscPermissions[i] != other.miscPermissions[i] {
+		if ps.MiscPermissions[i]&other.MiscPermissions[i] != other.MiscPermissions[i] {
 			return false
 		}
 	}
@@ -429,13 +456,13 @@ func (ps PermissionsSet) IncludesAll(other PermissionsSet) bool {
 
 func (ps PermissionsSet) IncludesAny(other PermissionsSet) bool {
 	for i := range resourcePermissionsBlockCount {
-		if ps.resourcePermissions[i]&other.resourcePermissions[i] > 0 {
+		if ps.ResourcePermissions[i]&other.ResourcePermissions[i] > 0 {
 			return true
 		}
 	}
 
 	for i := range miscPermissionsBlockCount {
-		if ps.miscPermissions[i]&other.miscPermissions[i] > 0 {
+		if ps.MiscPermissions[i]&other.MiscPermissions[i] > 0 {
 			return true
 		}
 	}
@@ -447,7 +474,7 @@ func (ps PermissionsSet) IncludesResourcePermission(p ResourcePermissionKey) boo
 	b := p / blockWidth
 	m := 1 << (p %% blockWidth)
 
-	return (ps.resourcePermissions[b] & uint64(m)) > uint64(0)
+	return (ps.ResourcePermissions[b] & uint64(m)) > uint64(0)
 }
 
 func (ps PermissionsSet) Validate() bool {
@@ -486,7 +513,7 @@ package permissions
 	wtr.WriteLine(`
 type RoutePermissionSet struct {
 	Version     string
-	permissions [routePermissionsBlockCount]uint64
+	Permissions [routePermissionsBlockCount]uint64
 }
 
 func NewRoutePermissionSet(
@@ -505,7 +532,7 @@ func NewRoutePermissionSet(
 		}
 
 		b := rOffset / blockWidth
-		s.permissions[b] = s.permissions[b] | 1<<(rOffset%%blockWidth)
+		s.Permissions[b] = s.Permissions[b] | 1<<(rOffset%%blockWidth)
 	}
 
 	return s
@@ -514,7 +541,7 @@ func NewRoutePermissionSet(
 func (ps RoutePermissionSet) Has(routeKey AppRouteKey) bool {
 	b := routeKey / blockWidth
 	m := uint64(1) << (routeKey %% blockWidth)
-	return (m & ps.permissions[b]) > uint64(0)
+	return (m & ps.Permissions[b]) > uint64(0)
 }
 
 func CheckUserPermission(
@@ -569,7 +596,7 @@ func (ps RoutePermissionSet) Equals(other RoutePermissionSet) bool {
 	}
 
 	for i := range routePermissionsBlockCount {
-		if ps.permissions[i] != other.permissions[i] {
+		if ps.Permissions[i] != other.Permissions[i] {
 			return false
 		}
 	}
