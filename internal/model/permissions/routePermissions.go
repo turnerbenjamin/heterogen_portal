@@ -1,61 +1,95 @@
 package permissions
 
+type RoutePermissionConfig struct {
+	DoRequireAuthentication bool
+	DoRequireAuthorisation  bool
+	CheckUserPermission     func(userPermissions PermissionsSet) bool
+}
+
+func GetRoutePermissionConfig(key AppRouteKey) (RoutePermissionConfig, bool) {
+	route, exists := routeDefinitions[key]
+	if !exists {
+		return RoutePermissionConfig{}, false
+	}
+	return RoutePermissionConfig{
+		DoRequireAuthentication: route.doRequireAuthentication,
+		DoRequireAuthorisation:  route.permissions != nil,
+		CheckUserPermission: func(userPermissions PermissionsSet) bool {
+			return CheckUserPermission(userPermissions, route.permissions)
+		},
+	}, true
+}
+
 var routeDefinitions = map[AppRouteKey]RouteDefinition{
 	GetAppRootPage: {
-		key:         GetAppRootPage,
-		permissions: GetAppRootPageRouteRequiredPermissions,
+		key:                     GetAppRootPage,
+		permissions:             GetAppRootPageRouteRequiredPermissions,
+		doRequireAuthentication: true,
 	},
 	GetPublicJsonApi: {
-		key:         GetPublicJsonApi,
-		permissions: GetPublicJsonApiRouteRequiredPermissions,
+		key:                     GetPublicJsonApi,
+		permissions:             GetPublicJsonApiRouteRequiredPermissions,
+		doRequireAuthentication: false,
 	},
 	GetSignInRedirect: {
-		key:         GetSignInRedirect,
-		permissions: GetSignInRedirectRouteRequiredPermissions,
+		key:                     GetSignInRedirect,
+		permissions:             GetSignInRedirectRouteRequiredPermissions,
+		doRequireAuthentication: false,
 	},
-	GetSignOutRedirect: {
-		key:         GetSignOutRedirect,
-		permissions: GetSignOutRedirectRouteRequiredPermissions,
+	GetSignOut: {
+		key:                     GetSignOut,
+		permissions:             GetSignOutRouteRequiredPermissions,
+		doRequireAuthentication: false,
 	},
 	GetSignedOutPage: {
-		key:         GetSignedOutPage,
-		permissions: GetSignedOutPageRouteRequiredPermissions,
+		key:                     GetSignedOutPage,
+		permissions:             GetSignedOutPageRouteRequiredPermissions,
+		doRequireAuthentication: false,
 	},
 	BusinessesAppAdminGridRoute: {
-		key:         BusinessesAppAdminGridRoute,
-		permissions: BusinessesAppAdminGridRouteRequiredPermissions,
+		key:                     BusinessesAppAdminGridRoute,
+		permissions:             BusinessesAppAdminGridRouteRequiredPermissions,
+		doRequireAuthentication: true,
 	},
 	SecurityRolesSysAdminGridRoute: {
-		key:         SecurityRolesSysAdminGridRoute,
-		permissions: SecurityRolesSysAdminGridRouteRequiredPermissions,
+		key:                     SecurityRolesSysAdminGridRoute,
+		permissions:             SecurityRolesSysAdminGridRouteRequiredPermissions,
+		doRequireAuthentication: true,
 	},
 	UsersAppAdminGridRoute: {
-		key:         UsersAppAdminGridRoute,
-		permissions: UsersAppAdminGridRouteRequiredPermissions,
+		key:                     UsersAppAdminGridRoute,
+		permissions:             UsersAppAdminGridRouteRequiredPermissions,
+		doRequireAuthentication: true,
 	},
 	BusinessesCreateFormRoute: {
-		key:         BusinessesCreateFormRoute,
-		permissions: BusinessesCreateFormRouteRequiredPermissions,
+		key:                     BusinessesCreateFormRoute,
+		permissions:             BusinessesCreateFormRouteRequiredPermissions,
+		doRequireAuthentication: true,
 	},
 	BusinessesReadEditFormRoute: {
-		key:         BusinessesReadEditFormRoute,
-		permissions: BusinessesReadEditFormRouteRequiredPermissions,
+		key:                     BusinessesReadEditFormRoute,
+		permissions:             BusinessesReadEditFormRouteRequiredPermissions,
+		doRequireAuthentication: true,
 	},
 	SecurityRolesCreateFormRoute: {
-		key:         SecurityRolesCreateFormRoute,
-		permissions: SecurityRolesCreateFormRouteRequiredPermissions,
+		key:                     SecurityRolesCreateFormRoute,
+		permissions:             SecurityRolesCreateFormRouteRequiredPermissions,
+		doRequireAuthentication: true,
 	},
 	SecurityRolesReadEditFormRoute: {
-		key:         SecurityRolesReadEditFormRoute,
-		permissions: SecurityRolesReadEditFormRouteRequiredPermissions,
+		key:                     SecurityRolesReadEditFormRoute,
+		permissions:             SecurityRolesReadEditFormRouteRequiredPermissions,
+		doRequireAuthentication: true,
 	},
 	UsersCreateFormRoute: {
-		key:         UsersCreateFormRoute,
-		permissions: UsersCreateFormRouteRequiredPermissions,
+		key:                     UsersCreateFormRoute,
+		permissions:             UsersCreateFormRouteRequiredPermissions,
+		doRequireAuthentication: true,
 	},
 	UsersReadEditFormRoute: {
-		key:         UsersReadEditFormRoute,
-		permissions: UsersReadEditFormRouteRequiredPermissions,
+		key:                     UsersReadEditFormRoute,
+		permissions:             UsersReadEditFormRouteRequiredPermissions,
+		doRequireAuthentication: true,
 	},
 }
 
@@ -68,8 +102,8 @@ var GetPublicJsonApiRouteRequiredPermissions *PermissionGroup
 // GetSignInRedirectRouteRequiredPermissions
 var GetSignInRedirectRouteRequiredPermissions *PermissionGroup
 
-// GetSignOutRedirectRouteRequiredPermissions
-var GetSignOutRedirectRouteRequiredPermissions *PermissionGroup
+// GetSignOutRouteRequiredPermissions
+var GetSignOutRouteRequiredPermissions *PermissionGroup
 
 // GetSignedOutPageRouteRequiredPermissions
 var GetSignedOutPageRouteRequiredPermissions *PermissionGroup

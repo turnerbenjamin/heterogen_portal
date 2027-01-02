@@ -5,18 +5,141 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"mime"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/golang-jwt/jwt/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"github.com/turnerbenjamin/heterogen_portal/internal/constants"
 	"github.com/turnerbenjamin/heterogen_portal/internal/etc"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/permissions"
+	"github.com/turnerbenjamin/heterogen_portal/internal/services"
 )
+
+func TestPipelineBuilder_New_RoutePermissionConfig(t *testing.T) {
+	t.Parallel()
+
+	t.Run("must panic if route permission config not defined", func(t *testing.T) {
+		routeKey := permissions.AppRouteKey(1)
+
+		b := NewPipelineBuilder(
+			NewMockAuthService(t),
+			NewMockTemplateStore(t),
+			NewTestRoutePermissionConfigGetter(t, routeKey, nil, false),
+			NewMockErrorWriter(t),
+			io.Discard,
+			NoStateInit,
+		)
+
+		handler := &testHandler[NoState]{t: t}
+
+		assert.PanicsWithValue(
+			t,
+			fmt.Sprintf(constants.ErrMsgUnableToAccessRoutePermissions, routeKey),
+			func() {
+				b.New(routeKey, ContentTypeHtml, nil, handler.handle)
+			},
+		)
+	})
+
+	t.Run("default stacks must enforce authentication and authorisation", func(t *testing.T) {
+		noPerms := permissions.NewPermissionsSet(
+			[]permissions.ResourcePermissionKey{},
+			[]permissions.MiscPermissionKey{},
+		)
+		privilegedRoute := permissions.SecurityRolesCreateFormRoute
+
+		tests := []struct {
+			name          string
+			signedIn      bool
+			authorisation bool // which stack to run
+			wantCalls     int
+		}{
+			{"authentication blocks signed out user", false, false, 0},
+			{"authentication allows signed in user", true, false, 1},
+			{"authorisation blocks signed out user", false, true, 0},
+			{"authorisation blocks user without privileges", true, true, 0},
+		}
+
+		for _, td := range tests {
+			t.Run(td.name, func(t *testing.T) {
+				as := NewMockAuthService(t)
+				r := httptest.NewRequest(http.MethodGet, "/", nil)
+
+				if td.signedIn {
+					r.AddCookie(buildExpectedSetJwtCookie("token"))
+					as.EXPECT().ParseUserJwtCookie("token").Return(&services.AppClaims{
+						RefreshAt:        jwt.NewNumericDate(time.Now().Add(time.Hour)),
+						UserId:           "test-user-id",
+						UserDisplayName:  "Test User",
+						Permissions:      noPerms,
+						RoutePermissions: permissions.NewRoutePermissionSet(noPerms),
+					}, nil)
+				} else {
+					as.EXPECT().BuildSignInRedirectRequest(mock.Anything).
+						Return(&services.SignInRedirectRequest{Url: "https://example.test/sign-in"}, nil)
+				}
+
+				eh := NewMockErrorWriter(t)
+				if td.signedIn && td.authorisation {
+					eh.EXPECT().Write(mock.Anything, mock.Anything, mock.Anything).Return(nil)
+				}
+
+				b := NewPipelineBuilder(
+					as,
+					NewMockTemplateStore(t),
+					NewTestRoutePermissionConfigGetter(t, privilegedRoute, &permissions.RoutePermissionConfig{
+						DoRequireAuthentication: true,
+						DoRequireAuthorisation:  td.authorisation,
+					}, true),
+					eh,
+					io.Discard,
+					NoStateInit,
+				)
+
+				middlewareCallCount := 0
+				routeMiddlewareStack := newTestMiddlewareStack(t, []testMiddleware[NoState]{{
+					fn: func(
+						r *http.Request,
+						c *PipelineContext[NoState],
+					) (request *http.Request, statusCode *int, response []byte, err *etc.AppError) {
+						middlewareCallCount++
+						return r, nil, nil, nil
+					},
+				}})
+
+				handlerCallCount := 0
+				testHandler := &testAppHandler[NoState]{
+					t: t,
+					fn: func(r *http.Request, c *PipelineContext[NoState]) (request *http.Request, statusCode *int, response []byte, err *etc.AppError) {
+						handlerCallCount++
+						return r, nil, nil, nil
+					},
+				}
+
+				p := b.New(
+					privilegedRoute,
+					ContentTypeJson,
+					routeMiddlewareStack.stack,
+					testHandler.handle,
+				)
+
+				w := httptest.NewRecorder()
+				p.ServeHTTP(w, r)
+
+				assert.Equal(t, td.wantCalls, middlewareCallCount)
+				assert.Equal(t, td.wantCalls, handlerCallCount)
+			})
+		}
+	})
+}
 
 func TestPipelineBuilder_New_SetsResponseTypeCorrectly(t *testing.T) {
 	t.Parallel()
@@ -27,6 +150,7 @@ func TestPipelineBuilder_New_SetsResponseTypeCorrectly(t *testing.T) {
 	}
 
 	for _, responseType := range testResponseTypes {
+		testRouteKey := permissions.AppRouteKey(15)
 		middlewareStack := newTestMiddlewareStack(t, []testMiddleware[NoState]{{}})
 		testHandler := &testAppHandler[NoState]{
 			t: t,
@@ -39,8 +163,20 @@ func TestPipelineBuilder_New_SetsResponseTypeCorrectly(t *testing.T) {
 		}
 
 		eh := NewMockErrorWriter(t)
-		b := NewPipelineBuilder(eh, &bytes.Buffer{}, NoStateInit)
-		p := b.New(responseType, middlewareStack.stack, testHandler.handle)
+		b := NewPipelineBuilder(
+			NewMockAuthService(t),
+			NewMockTemplateStore(t),
+			NewTestRoutePermissionConfigGetter(
+				t,
+				testRouteKey,
+				nil,
+				true,
+			),
+			eh,
+			&bytes.Buffer{},
+			NoStateInit,
+		)
+		p := b.New(testRouteKey, responseType, middlewareStack.stack, testHandler.handle)
 
 		r := httptest.NewRequest("POST", "/test", strings.NewReader(""))
 		w := httptest.NewRecorder()
@@ -59,6 +195,7 @@ func TestPipelineBuilder_New_SetsResponseTypeCorrectly(t *testing.T) {
 func TestPipelineBuilder_New_invokesHandler(t *testing.T) {
 	t.Parallel()
 
+	testRouteKey := permissions.AppRouteKey(22)
 	wantBody := []byte("expected-body")
 	wantStatusCode := 418
 
@@ -74,8 +211,21 @@ func TestPipelineBuilder_New_invokesHandler(t *testing.T) {
 	}
 
 	eh := NewMockErrorWriter(t)
-	b := NewPipelineBuilder(eh, &bytes.Buffer{}, NoStateInit)
-	p := b.New(ContentTypeJson, middlewareStack.stack, testHandler.handle)
+	b := NewPipelineBuilder(
+		NewMockAuthService(t),
+		NewMockTemplateStore(t),
+		NewTestRoutePermissionConfigGetter(
+			t,
+			testRouteKey,
+			nil,
+			true,
+		),
+		eh,
+		&bytes.Buffer{},
+		NoStateInit,
+	)
+
+	p := b.New(testRouteKey, ContentTypeJson, middlewareStack.stack, testHandler.handle)
 
 	r := httptest.NewRequest("POST", "/test", strings.NewReader(""))
 	w := httptest.NewRecorder()
@@ -88,6 +238,7 @@ func TestPipelineBuilder_New_invokesHandler(t *testing.T) {
 func TestPipelineBuilder_New_defaultsStatusTo200_whenWriteWithoutHeader(t *testing.T) {
 	t.Parallel()
 
+	testRouteKey := permissions.AppRouteKey(42)
 	middlewareStack := newTestMiddlewareStack(t, []testMiddleware[NoState]{{}})
 	testHandler := &testAppHandler[NoState]{
 		t: t,
@@ -99,8 +250,21 @@ func TestPipelineBuilder_New_defaultsStatusTo200_whenWriteWithoutHeader(t *testi
 		},
 	}
 	eh := NewMockErrorWriter(t)
-	b := NewPipelineBuilder(eh, &bytes.Buffer{}, NoStateInit)
-	p := b.New(ContentTypeJson, middlewareStack.stack, testHandler.handle)
+	b := NewPipelineBuilder(
+		NewMockAuthService(t),
+		NewMockTemplateStore(t),
+		NewTestRoutePermissionConfigGetter(
+			t,
+			testRouteKey,
+			nil,
+			true,
+		),
+		eh,
+		&bytes.Buffer{},
+		NoStateInit,
+	)
+
+	p := b.New(testRouteKey, ContentTypeJson, middlewareStack.stack, testHandler.handle)
 
 	r := httptest.NewRequest("POST", "/test", strings.NewReader(""))
 	w := httptest.NewRecorder()
@@ -115,6 +279,7 @@ func TestPipelineBuilder_New_defaultsStatusTo200_whenWriteWithoutHeader(t *testi
 func TestPipelineBuilder_New_flushesHeaderOnlyResponse(t *testing.T) {
 	t.Parallel()
 
+	testRouteKey := permissions.AppRouteKey(666)
 	wantLocation := "/target"
 	middlewareStack := newTestMiddlewareStack(t, []testMiddleware[NoState]{{}})
 	handler := func(w http.ResponseWriter, r *http.Request, c *PipelineContext[NoState]) *etc.AppError {
@@ -123,8 +288,20 @@ func TestPipelineBuilder_New_flushesHeaderOnlyResponse(t *testing.T) {
 		return nil
 	}
 
-	b := NewPipelineBuilder(NewMockErrorWriter(t), &bytes.Buffer{}, NoStateInit)
-	p := b.New(ContentTypeHtml, middlewareStack.stack, handler)
+	b := NewPipelineBuilder(
+		NewMockAuthService(t),
+		NewMockTemplateStore(t),
+		NewTestRoutePermissionConfigGetter(
+			t,
+			testRouteKey,
+			nil,
+			true,
+		),
+		NewMockErrorWriter(t),
+		&bytes.Buffer{},
+		NoStateInit,
+	)
+	p := b.New(testRouteKey, ContentTypeHtml, middlewareStack.stack, handler)
 
 	r := httptest.NewRequest("GET", "/source", nil)
 	w := httptest.NewRecorder()
@@ -139,6 +316,7 @@ func TestPipelineBuilder_New_flushesHeaderOnlyResponse(t *testing.T) {
 func TestPipelineBuilder_New_appliesMiddlewaresCorrectly(t *testing.T) {
 	t.Parallel()
 
+	testRouteKey := permissions.AppRouteKey(67)
 	middlewareCount := 5
 	wantCalls := make([]string, 0, middlewareCount)
 	gotCalls := make([]string, 0, middlewareCount)
@@ -169,8 +347,20 @@ func TestPipelineBuilder_New_appliesMiddlewaresCorrectly(t *testing.T) {
 		},
 	}
 
-	b := NewPipelineBuilder(NewMockErrorWriter(t), &bytes.Buffer{}, NoStateInit)
-	p := b.New(ContentTypeJson, middlewareStack.stack, testHandler.handle)
+	b := NewPipelineBuilder(
+		NewMockAuthService(t),
+		NewMockTemplateStore(t),
+		NewTestRoutePermissionConfigGetter(
+			t,
+			testRouteKey,
+			nil,
+			true,
+		),
+		NewMockErrorWriter(t),
+		&bytes.Buffer{},
+		NoStateInit,
+	)
+	p := b.New(testRouteKey, ContentTypeJson, middlewareStack.stack, testHandler.handle)
 
 	r := httptest.NewRequest("POST", "/test", strings.NewReader(""))
 	w := httptest.NewRecorder()
@@ -188,6 +378,7 @@ func TestPipelineBuilder_New_middlewareCanModifyRequest_andHandlerSeesChange(t *
 	t.Parallel()
 
 	type mwKey string
+	testRouteKey := permissions.AppRouteKey(15)
 	wantBodyKey := mwKey("want_body_key")
 	wantBodyValue := []byte("want_body_value")
 
@@ -219,8 +410,20 @@ func TestPipelineBuilder_New_middlewareCanModifyRequest_andHandlerSeesChange(t *
 		},
 	}
 
-	b := NewPipelineBuilder(NewMockErrorWriter(t), &bytes.Buffer{}, NoStateInit)
-	p := b.New(ContentTypeJson, middlewareStack.stack, testHandler.handle)
+	b := NewPipelineBuilder(
+		NewMockAuthService(t),
+		NewMockTemplateStore(t),
+		NewTestRoutePermissionConfigGetter(
+			t,
+			testRouteKey,
+			nil,
+			true,
+		),
+		NewMockErrorWriter(t),
+		&bytes.Buffer{},
+		NoStateInit,
+	)
+	p := b.New(testRouteKey, ContentTypeJson, middlewareStack.stack, testHandler.handle)
 
 	r := httptest.NewRequest("POST", "/test", strings.NewReader(""))
 	w := httptest.NewRecorder()
@@ -233,6 +436,7 @@ func TestPipelineBuilder_New_middlewareCanModifyRequest_andHandlerSeesChange(t *
 func TestPipelineBuilder_New_middlewareCanModifyResponseBeforeHandler(t *testing.T) {
 	t.Parallel()
 
+	testRouteKey := permissions.AppRouteKey(88)
 	wantBody := []byte("want_body")
 	wantStatusCode := 400
 
@@ -259,8 +463,20 @@ func TestPipelineBuilder_New_middlewareCanModifyResponseBeforeHandler(t *testing
 		},
 	}
 
-	b := NewPipelineBuilder(NewMockErrorWriter(t), &bytes.Buffer{}, NoStateInit)
-	p := b.New(ContentTypeJson, middlewareStack.stack, testHandler.handle)
+	b := NewPipelineBuilder(
+		NewMockAuthService(t),
+		NewMockTemplateStore(t),
+		NewTestRoutePermissionConfigGetter(
+			t,
+			testRouteKey,
+			nil,
+			true,
+		),
+		NewMockErrorWriter(t),
+		&bytes.Buffer{},
+		NoStateInit,
+	)
+	p := b.New(testRouteKey, ContentTypeJson, middlewareStack.stack, testHandler.handle)
 
 	r := httptest.NewRequest("POST", "/test", strings.NewReader(""))
 
@@ -277,6 +493,7 @@ func TestPipelineBuilder_New_middlewareCanModifyResponseBeforeHandler(t *testing
 func TestPipelineBuilder_New_invokesHandlerDirectly_WhenNoMiddlewares(t *testing.T) {
 	t.Parallel()
 
+	testRouteKey := permissions.AppRouteKey(12)
 	wantBody := []byte("expected-body")
 	wantStatusCode := 418
 
@@ -291,8 +508,20 @@ func TestPipelineBuilder_New_invokesHandlerDirectly_WhenNoMiddlewares(t *testing
 		},
 	}
 
-	b := NewPipelineBuilder(NewMockErrorWriter(t), &bytes.Buffer{}, NoStateInit)
-	p := b.New(ContentTypeJson, middlewareStack.stack, testHandler.handle)
+	b := NewPipelineBuilder(
+		NewMockAuthService(t),
+		NewMockTemplateStore(t),
+		NewTestRoutePermissionConfigGetter(
+			t,
+			testRouteKey,
+			nil,
+			true,
+		),
+		NewMockErrorWriter(t),
+		&bytes.Buffer{},
+		NoStateInit,
+	)
+	p := b.New(testRouteKey, ContentTypeJson, middlewareStack.stack, testHandler.handle)
 
 	r := httptest.NewRequest("POST", "/test", strings.NewReader(""))
 	w := httptest.NewRecorder()
@@ -305,6 +534,7 @@ func TestPipelineBuilder_New_invokesHandlerDirectly_WhenNoMiddlewares(t *testing
 func TestPipelineBuilder_New_invokesHandlerDirectly_WhenMiddlewaresIsNil(t *testing.T) {
 	t.Parallel()
 
+	testRouteKey := permissions.AppRouteKey(77)
 	wantBody := []byte("expected-body")
 	wantStatusCode := 418
 
@@ -318,8 +548,20 @@ func TestPipelineBuilder_New_invokesHandlerDirectly_WhenMiddlewaresIsNil(t *test
 		},
 	}
 
-	b := NewPipelineBuilder(NewMockErrorWriter(t), &bytes.Buffer{}, NoStateInit)
-	p := b.New(ContentTypeJson, nil, testHandler.handle)
+	b := NewPipelineBuilder(
+		NewMockAuthService(t),
+		NewMockTemplateStore(t),
+		NewTestRoutePermissionConfigGetter(
+			t,
+			testRouteKey,
+			nil,
+			true,
+		),
+		NewMockErrorWriter(t),
+		&bytes.Buffer{},
+		NoStateInit,
+	)
+	p := b.New(testRouteKey, ContentTypeJson, nil, testHandler.handle)
 
 	r := httptest.NewRequest("POST", "/test", strings.NewReader(""))
 	w := httptest.NewRecorder()
@@ -332,6 +574,7 @@ func TestPipelineBuilder_New_invokesHandlerDirectly_WhenMiddlewaresIsNil(t *test
 func TestPipelineBuilder_New_initializesPipelineContext_withCorrectState(t *testing.T) {
 	t.Parallel()
 
+	testRouteKey := permissions.AppRouteKey(101)
 	wantPipelineStateValue := 0
 	middlewareStack := newTestMiddlewareStack(t, []testMiddleware[testPipelineStateInterface]{{}})
 
@@ -347,8 +590,20 @@ func TestPipelineBuilder_New_initializesPipelineContext_withCorrectState(t *test
 		},
 	}
 
-	b := NewPipelineBuilder(NewMockErrorWriter(t), &bytes.Buffer{}, newTestPipelineState)
-	p := b.New(ContentTypeJson, middlewareStack.stack, testHandler.handle)
+	b := NewPipelineBuilder(
+		NewMockAuthService(t),
+		NewMockTemplateStore(t),
+		NewTestRoutePermissionConfigGetter(
+			t,
+			testRouteKey,
+			nil,
+			true,
+		),
+		NewMockErrorWriter(t),
+		&bytes.Buffer{},
+		newTestPipelineState,
+	)
+	p := b.New(testRouteKey, ContentTypeJson, middlewareStack.stack, testHandler.handle)
 
 	r := httptest.NewRequest("POST", "/test", strings.NewReader(""))
 	w := httptest.NewRecorder()
@@ -360,6 +615,7 @@ func TestPipelineBuilder_New_initializesPipelineContext_withCorrectState(t *test
 func TestPipelineBuilder_New_carriesPipelineContextState_throughMiddlewareChain(t *testing.T) {
 	t.Parallel()
 
+	testRouteKey := permissions.AppRouteKey(22)
 	middlewareCount := 5
 	middlewares := make([]testMiddleware[testPipelineStateInterface], 0, middlewareCount)
 
@@ -390,8 +646,20 @@ func TestPipelineBuilder_New_carriesPipelineContextState_throughMiddlewareChain(
 		},
 	}
 
-	b := NewPipelineBuilder(NewMockErrorWriter(t), &bytes.Buffer{}, newTestPipelineState)
-	p := b.New(ContentTypeJson, middlewareStack.stack, testHandler.handle)
+	b := NewPipelineBuilder(
+		NewMockAuthService(t),
+		NewMockTemplateStore(t),
+		NewTestRoutePermissionConfigGetter(
+			t,
+			testRouteKey,
+			nil,
+			true,
+		),
+		NewMockErrorWriter(t),
+		&bytes.Buffer{},
+		newTestPipelineState,
+	)
+	p := b.New(testRouteKey, ContentTypeJson, middlewareStack.stack, testHandler.handle)
 
 	r := httptest.NewRequest("POST", "/test", strings.NewReader(""))
 	w := httptest.NewRecorder()
@@ -404,6 +672,7 @@ func TestPipelineBuilder_New_carriesPipelineContextState_throughMiddlewareChain(
 func TestPipelineBuilder_New_invokesErrorHandler_whenHandlerReturnsError(t *testing.T) {
 	t.Parallel()
 
+	testRouteKey := permissions.AppRouteKey(92)
 	testAppError := &etc.AppError{
 		Code:         403,
 		ErrorMessage: "expected_error",
@@ -422,8 +691,20 @@ func TestPipelineBuilder_New_invokesErrorHandler_whenHandlerReturnsError(t *test
 
 	errorHandler := NewMockErrorWriter(t)
 
-	b := NewPipelineBuilder(errorHandler, &bytes.Buffer{}, NoStateInit)
-	p := b.New(ContentTypeJson, middlewareStack.stack, testHandler.handle)
+	b := NewPipelineBuilder(
+		NewMockAuthService(t),
+		NewMockTemplateStore(t),
+		NewTestRoutePermissionConfigGetter(
+			t,
+			testRouteKey,
+			nil,
+			true,
+		),
+		errorHandler,
+		&bytes.Buffer{},
+		NoStateInit,
+	)
+	p := b.New(testRouteKey, ContentTypeJson, middlewareStack.stack, testHandler.handle)
 
 	r := httptest.NewRequest("POST", "/test", strings.NewReader(""))
 	w := httptest.NewRecorder()
@@ -435,6 +716,7 @@ func TestPipelineBuilder_New_invokesErrorHandler_whenHandlerReturnsError(t *test
 func TestPipelineBuilder_New_invokesErrorHandler_whenMiddlewareReturnsError(t *testing.T) {
 	t.Parallel()
 
+	testRouteKey := permissions.AppRouteKey(999)
 	testAppError := &etc.AppError{
 		Code:         405,
 		ErrorMessage: "expected_error",
@@ -475,8 +757,20 @@ func TestPipelineBuilder_New_invokesErrorHandler_whenMiddlewareReturnsError(t *t
 
 	errorHandler := NewMockErrorWriter(t)
 
-	b := NewPipelineBuilder(errorHandler, &bytes.Buffer{}, NoStateInit)
-	p := b.New(ContentTypeJson, middlewareStack.stack, testHandler.handle)
+	b := NewPipelineBuilder(
+		NewMockAuthService(t),
+		NewMockTemplateStore(t),
+		NewTestRoutePermissionConfigGetter(
+			t,
+			testRouteKey,
+			nil,
+			true,
+		),
+		errorHandler,
+		&bytes.Buffer{},
+		NoStateInit,
+	)
+	p := b.New(testRouteKey, ContentTypeJson, middlewareStack.stack, testHandler.handle)
 
 	r := httptest.NewRequest("POST", "/test", strings.NewReader(""))
 	w := httptest.NewRecorder()
@@ -492,6 +786,7 @@ func TestPipelineBuilder_New_invokesErrorHandler_whenMiddlewareReturnsError(t *t
 func TestPipelineBuilder_New_handlesErrorWriterReturningError(t *testing.T) {
 	t.Parallel()
 
+	testRouteKey := permissions.AppRouteKey(777)
 	testAppError := &etc.AppError{
 		Code:         402,
 		ErrorMessage: "some_error",
@@ -513,8 +808,20 @@ func TestPipelineBuilder_New_handlesErrorWriterReturningError(t *testing.T) {
 
 	logSink := &bytes.Buffer{}
 
-	b := NewPipelineBuilder(errorHandler, logSink, NoStateInit)
-	p := b.New(ContentTypeJson, middlewareStack.stack, testHandler.handle)
+	b := NewPipelineBuilder(
+		NewMockAuthService(t),
+		NewMockTemplateStore(t),
+		NewTestRoutePermissionConfigGetter(
+			t,
+			testRouteKey,
+			nil,
+			true,
+		),
+		errorHandler,
+		logSink,
+		NoStateInit,
+	)
+	p := b.New(testRouteKey, ContentTypeJson, middlewareStack.stack, testHandler.handle)
 
 	r := httptest.NewRequest("POST", "/test", strings.NewReader(""))
 	w := httptest.NewRecorder()
@@ -537,6 +844,7 @@ func TestPipelineBuilder_New_handlesErrorWriterReturningError(t *testing.T) {
 func TestPipelineBuilder_New_logsResponseErrorWhenErrorWriterSucceeds(t *testing.T) {
 	t.Parallel()
 
+	testRouteKey := permissions.AppRouteKey(5)
 	testAppError := &etc.AppError{
 		Code:         402,
 		ErrorMessage: "some_error",
@@ -556,8 +864,20 @@ func TestPipelineBuilder_New_logsResponseErrorWhenErrorWriterSucceeds(t *testing
 	logSink := &bytes.Buffer{}
 	eh := NewMockErrorWriter(t)
 
-	b := NewPipelineBuilder(eh, logSink, NoStateInit)
-	p := b.New(ContentTypeJson, middlewareStack.stack, testHandler.handle)
+	b := NewPipelineBuilder(
+		NewMockAuthService(t),
+		NewMockTemplateStore(t),
+		NewTestRoutePermissionConfigGetter(
+			t,
+			testRouteKey,
+			nil,
+			true,
+		),
+		eh,
+		logSink,
+		NoStateInit,
+	)
+	p := b.New(testRouteKey, ContentTypeJson, middlewareStack.stack, testHandler.handle)
 
 	r := httptest.NewRequest("POST", "/test", strings.NewReader(""))
 	w := httptest.NewRecorder()
@@ -578,6 +898,7 @@ func TestPipelineBuilder_New_logsResponseErrorWhenErrorWriterSucceeds(t *testing
 func TestPipelineBuilder_New_includesRequestDataInLogs(t *testing.T) {
 	t.Parallel()
 
+	testRouteKey := permissions.AppRouteKey(500)
 	wantStatusCode := 201
 	middlewareStack := newTestMiddlewareStack(t, []testMiddleware[NoState]{{}})
 	testHandler := &testAppHandler[NoState]{
@@ -591,8 +912,20 @@ func TestPipelineBuilder_New_includesRequestDataInLogs(t *testing.T) {
 	}
 
 	logSink := &bytes.Buffer{}
-	b := NewPipelineBuilder(NewMockErrorWriter(t), logSink, NoStateInit)
-	p := b.New(ContentTypeJson, middlewareStack.stack, testHandler.handle)
+	b := NewPipelineBuilder(
+		NewMockAuthService(t),
+		NewMockTemplateStore(t),
+		NewTestRoutePermissionConfigGetter(
+			t,
+			testRouteKey,
+			nil,
+			true,
+		),
+		NewMockErrorWriter(t),
+		logSink,
+		NoStateInit,
+	)
+	p := b.New(testRouteKey, ContentTypeJson, middlewareStack.stack, testHandler.handle)
 
 	r := httptest.NewRequest("POST", "/test", strings.NewReader(""))
 	w := httptest.NewRecorder()
@@ -614,7 +947,7 @@ func TestPipelineBuilder_New_includesRequestDataInLogs(t *testing.T) {
 
 func TestPipelineBuilder_New_RecoversFromHandlerPanic(t *testing.T) {
 	t.Parallel()
-
+	testRouteKey := permissions.AppRouteKey(700)
 	middlewareStack := newTestMiddlewareStack(t, []testMiddleware[NoState]{{}})
 	testHandler := &testAppHandler[NoState]{
 		t: t,
@@ -626,8 +959,20 @@ func TestPipelineBuilder_New_RecoversFromHandlerPanic(t *testing.T) {
 		},
 	}
 
-	b := NewPipelineBuilder(NewMockErrorWriter(t), &bytes.Buffer{}, NoStateInit)
-	p := b.New(ContentTypeJson, middlewareStack.stack, testHandler.handle)
+	b := NewPipelineBuilder(
+		NewMockAuthService(t),
+		NewMockTemplateStore(t),
+		NewTestRoutePermissionConfigGetter(
+			t,
+			testRouteKey,
+			nil,
+			true,
+		),
+		NewMockErrorWriter(t),
+		&bytes.Buffer{},
+		NoStateInit,
+	)
+	p := b.New(testRouteKey, ContentTypeJson, middlewareStack.stack, testHandler.handle)
 
 	r := httptest.NewRequest("POST", "/test", strings.NewReader(""))
 	w := httptest.NewRecorder()
@@ -642,6 +987,7 @@ func TestPipelineBuilder_New_RecoversFromHandlerPanic(t *testing.T) {
 func TestPipelineBuilder_New_RecoversFromMiddlewarePanic(t *testing.T) {
 	t.Parallel()
 
+	testRouteKey := permissions.AppRouteKey(11235)
 	middlewareStack := newTestMiddlewareStack(t, []testMiddleware[NoState]{{
 		fn: func(
 			r *http.Request,
@@ -661,8 +1007,20 @@ func TestPipelineBuilder_New_RecoversFromMiddlewarePanic(t *testing.T) {
 		},
 	}
 
-	b := NewPipelineBuilder(NewMockErrorWriter(t), &bytes.Buffer{}, NoStateInit)
-	p := b.New(ContentTypeJson, middlewareStack.stack, testHandler.handle)
+	b := NewPipelineBuilder(
+		NewMockAuthService(t),
+		NewMockTemplateStore(t),
+		NewTestRoutePermissionConfigGetter(
+			t,
+			testRouteKey,
+			nil,
+			true,
+		),
+		NewMockErrorWriter(t),
+		&bytes.Buffer{},
+		NoStateInit,
+	)
+	p := b.New(testRouteKey, ContentTypeJson, middlewareStack.stack, testHandler.handle)
 
 	r := httptest.NewRequest("POST", "/test", strings.NewReader(""))
 	w := httptest.NewRecorder()
@@ -781,4 +1139,20 @@ func newTestMiddlewareStack[T any](t testing.TB, data []testMiddleware[T]) *test
 		s.stack[i] = mw.handle
 	}
 	return s
+}
+
+func NewTestRoutePermissionConfigGetter(
+	t *testing.T,
+	routeKey permissions.AppRouteKey,
+	config *permissions.RoutePermissionConfig,
+	isDefined bool,
+) GetRoutePermissionConfig {
+	c := permissions.RoutePermissionConfig{}
+	if config != nil {
+		c = *config
+	}
+	return func(submittedKey permissions.AppRouteKey) (permissions.RoutePermissionConfig, bool) {
+		assert.Equal(t, routeKey, submittedKey)
+		return c, isDefined
+	}
 }

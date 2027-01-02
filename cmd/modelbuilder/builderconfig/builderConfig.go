@@ -10,8 +10,9 @@ import (
 )
 
 type MiscRouteDefinition struct {
-	Id                  string `json:"id"`
-	RequiredPermissions string `json:"required-permissions"`
+	Id                    string `json:"id"`
+	RequireAuthentication bool   `json:"required-authentication"`
+	RequiredPermissions   string `json:"required-permissions"`
 }
 
 type MainGridDefinition struct {

@@ -136,9 +136,7 @@ type oidcState struct {
 // tokens
 type AppClaims struct {
 	jwt.RegisteredClaims
-	IdToken          string                         `json:"id_token"`
 	UserId           string                         `json:"user_id"`
-	UserOid          string                         `json:"user_oid"`
 	UserEmail        string                         `json:"email"`
 	UserDisplayName  string                         `json:"display_name"`
 	Permissions      permissions.PermissionsSet     `json:"permissions"`
@@ -370,7 +368,6 @@ func (s *AuthService) AuthenticateUser(
 		userAndPermissions.User,
 		permissionSet,
 		routePermissionsSet,
-		rawIDToken,
 	)
 	if err != nil {
 		return nil, err
@@ -439,16 +436,8 @@ func (s *AuthService) ParseUserJwtCookie(tokenString string) (*AppClaims, error)
 		return nil, errors.New(constants.ErrMsgParseAppJwtErrUnableToReadRefreshAtTime)
 	}
 
-	if claims.IdToken == "" {
-		return nil, errors.New(constants.ErrMsgParseAppJwtErrUnableToReadIdToken)
-	}
-
 	if claims.UserId == "" {
 		return nil, errors.New(constants.ErrMsgParseAppJwtErrUnableToReadUserId)
-	}
-
-	if claims.UserOid == "" {
-		return nil, errors.New(constants.ErrMsgParseAppJwtErrUnableToReadUserOid)
 	}
 
 	if claims.UserEmail == "" {
@@ -476,16 +465,13 @@ func (s *AuthService) buildAppToken(
 	user *entities.UsersModel,
 	permissions permissions.PermissionsSet,
 	routePermissions permissions.RoutePermissionSet,
-	idToken string,
 ) (string, error) {
 	appToken := jwt.NewWithClaims(jwt.SigningMethodHS256, AppClaims{
 		Subject:          user.Id.String(),
 		IssuedAt:         jwt.NewNumericDate(time.Now()),
 		ExpiresAt:        jwt.NewNumericDate(time.Now().Add(24 * time.Hour)),
 		RefreshAt:        jwt.NewNumericDate(time.Now().Add(15 * time.Minute)),
-		IdToken:          idToken,
 		UserId:           user.Id.String(),
-		UserOid:          user.Oid.String(),
 		UserEmail:        user.EmailAddress,
 		UserDisplayName:  user.DisplayName,
 		Permissions:      permissions,
@@ -507,9 +493,7 @@ func (s *AuthService) refreshAppToken(
 		IssuedAt:         originalClaims.IssuedAt,
 		ExpiresAt:        originalClaims.ExpiresAt,
 		RefreshAt:        jwt.NewNumericDate(now.Add(15 * time.Minute)),
-		IdToken:          originalClaims.IdToken,
 		UserId:           originalClaims.UserId,
-		UserOid:          originalClaims.UserOid,
 		UserEmail:        user.EmailAddress,
 		UserDisplayName:  user.DisplayName,
 		Permissions:      permissions,

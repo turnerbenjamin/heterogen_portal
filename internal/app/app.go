@@ -34,14 +34,15 @@ type appHandlers struct {
 }
 
 type application struct {
-	appContext       context.Context
-	dbConnection     *db.Database
-	staticFileSystem fs.FS
-	templateStore    *templatestore.Store
-	services         *appServices
-	handlers         *appHandlers
-	serveMux         *http.ServeMux
-	server           *http.Server
+	appContext                  context.Context
+	dbConnection                *db.Database
+	staticFileSystem            fs.FS
+	routePermissionConfigGetter handlers.GetRoutePermissionConfig
+	templateStore               *templatestore.Store
+	services                    *appServices
+	handlers                    *appHandlers
+	serveMux                    *http.ServeMux
+	server                      *http.Server
 }
 
 func (a *application) Start() error {
@@ -76,6 +77,9 @@ func Init(
 	app.templateStore = templatestore.NewStore()
 
 	dependencies := initAppDependencies()
+
+	app.routePermissionConfigGetter = dependencies.routePermissionConfigGetter
+
 	repos := initRepos(app.dbConnection)
 
 	app.services, err = initServices(
@@ -107,6 +111,7 @@ func Init(
 		Addr:    net.JoinHostPort("", "8080"),
 		Handler: app.serveMux,
 	}
+
 	return app, nil
 }
 

@@ -8,6 +8,7 @@ import (
 
 	"github.com/turnerbenjamin/heterogen_portal/internal/constants"
 	h "github.com/turnerbenjamin/heterogen_portal/internal/handlers"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/permissions"
 	"github.com/turnerbenjamin/heterogen_portal/internal/model/routes"
 	"github.com/turnerbenjamin/heterogen_portal/internal/templates"
 	"github.com/turnerbenjamin/heterogen_portal/internal/templates/forms"
@@ -20,6 +21,9 @@ func (app *application) addRoute(pattern string, handler http.Handler) {
 
 func (app *application) addRoutes() error {
 	pipeline := h.NewPipelineBuilder(
+		app.services.authService,
+		app.templateStore,
+		app.routePermissionConfigGetter,
 		app.handlers.errorHandler,
 		os.Stdout,
 		h.NoStateInit,
@@ -34,6 +38,7 @@ func (app *application) addRoutes() error {
 	app.addRoute(
 		fmt.Sprintf("GET /api/{%s}", constants.UrlParamResource),
 		pipeline.New(
+			permissions.GetPublicJsonApi,
 			h.ContentTypeJson,
 			[]h.Middleware[h.NoState]{},
 			app.handlers.queryApiHandler.ProcessQuery,
@@ -43,11 +48,9 @@ func (app *application) addRoutes() error {
 	app.addRoute(
 		"GET /",
 		pipeline.New(
+			permissions.GetAppRootPage,
 			h.ContentTypeHtml,
-			[]h.Middleware[h.NoState]{
-				h.ParseJwtMiddleware[h.NoState](app.services.authService),
-				h.RequireSignInMiddleware[h.NoState](app.services.authService),
-			},
+			[]h.Middleware[h.NoState]{},
 			app.handlers.authHandler.GetRoot,
 		),
 	)
@@ -55,6 +58,7 @@ func (app *application) addRoutes() error {
 	app.addRoute(
 		"GET /sign-in-redirect",
 		pipeline.New(
+			permissions.GetSignInRedirect,
 			h.ContentTypeHtml,
 			[]h.Middleware[h.NoState]{},
 			app.handlers.authHandler.GetSignInRedirect,
@@ -64,6 +68,7 @@ func (app *application) addRoutes() error {
 	app.addRoute(
 		"GET /sign-out",
 		pipeline.New(
+			permissions.GetSignOut,
 			h.ContentTypeHtml,
 			[]h.Middleware[h.NoState]{},
 			app.handlers.authHandler.GetSignOut,
@@ -73,6 +78,7 @@ func (app *application) addRoutes() error {
 	app.addRoute(
 		"GET /signed-out",
 		pipeline.New(
+			permissions.GetSignedOutPage,
 			h.ContentTypeHtml,
 			[]h.Middleware[h.NoState]{},
 			app.handlers.authHandler.GetSignedOut,
@@ -139,6 +145,9 @@ func (app *application) addGridRoute[T querymodel.TableModel](
 	}
 
 	pipeline := h.NewPipelineBuilder(
+		app.services.authService,
+		app.templateStore,
+		app.routePermissionConfigGetter,
 		app.handlers.errorHandler,
 		os.Stdout,
 		func() *h.MainGridState[T] {
@@ -149,10 +158,9 @@ func (app *application) addGridRoute[T querymodel.TableModel](
 	app.addRoute(
 		fmt.Sprintf("GET %s", gridConfig.ResourceRoot),
 		pipeline.New(
+			gridConfig.Key,
 			h.ContentTypeHtml,
 			[]h.Middleware[*h.MainGridState[T]]{
-				h.ParseJwtMiddleware[*h.MainGridState[T]](app.services.authService),
-				h.RequireSignInMiddleware[*h.MainGridState[T]](app.services.authService),
 				h.MainTableRequestEnrichment[T, *h.MainGridState[T]](),
 			},
 			handler.GetMainGrid,
@@ -178,6 +186,9 @@ func (app *application) addResourceMainFormRoutes[T querymodel.TableModel](
 	}
 
 	pipeline := h.NewPipelineBuilder(
+		app.services.authService,
+		app.templateStore,
+		app.routePermissionConfigGetter,
 		app.handlers.errorHandler,
 		os.Stdout,
 		h.MainFormStateInit[T],
@@ -186,11 +197,9 @@ func (app *application) addResourceMainFormRoutes[T querymodel.TableModel](
 	app.addRoute(
 		fmt.Sprintf("GET %s/{id}", formRoutes.ResourceRoot),
 		pipeline.New(
+			formRoutes.ReadEdit.Key,
 			h.ContentTypeHtml,
-			[]h.Middleware[*h.MainFormState[T]]{
-				h.ParseJwtMiddleware[*h.MainFormState[T]](app.services.authService),
-				h.RequireSignInMiddleware[*h.MainFormState[T]](app.services.authService),
-			},
+			[]h.Middleware[*h.MainFormState[T]]{},
 			handler.GetMainEditForm,
 		),
 	)
@@ -198,11 +207,9 @@ func (app *application) addResourceMainFormRoutes[T querymodel.TableModel](
 	app.addRoute(
 		fmt.Sprintf("GET %s/new", formRoutes.ResourceRoot),
 		pipeline.New(
+			formRoutes.Create.Key,
 			h.ContentTypeHtml,
-			[]h.Middleware[*h.MainFormState[T]]{
-				h.ParseJwtMiddleware[*h.MainFormState[T]](app.services.authService),
-				h.RequireSignInMiddleware[*h.MainFormState[T]](app.services.authService),
-			},
+			[]h.Middleware[*h.MainFormState[T]]{},
 			handler.GetMainCreateForm,
 		),
 	)

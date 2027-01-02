@@ -1,6 +1,6 @@
 package permissions
 
-const permissionSetVersion = "d35255f6d7a756bb879686457b1c007f97f8928637d21db9c65a901c3492b900"
+const permissionSetVersion = "7574ad31f5e7851500eb22463abf286b19c88af1353e0c70c1b0857495a293cf"
 
 type MiscPermissionKey int16
 
@@ -23,8 +23,9 @@ type PermissionGroup struct {
 }
 
 type RouteDefinition struct {
-	key         AppRouteKey
-	permissions *PermissionGroup
+	key                     AppRouteKey
+	doRequireAuthentication bool
+	permissions             *PermissionGroup
 }
 
 // Misc Permissions
@@ -63,7 +64,7 @@ const (
 	GetAppRootPage                 AppRouteKey = 0
 	GetPublicJsonApi               AppRouteKey = 1
 	GetSignInRedirect              AppRouteKey = 2
-	GetSignOutRedirect             AppRouteKey = 3
+	GetSignOut                     AppRouteKey = 3
 	GetSignedOutPage               AppRouteKey = 4
 	BusinessesAppAdminGridRoute    AppRouteKey = 5
 	SecurityRolesSysAdminGridRoute AppRouteKey = 6

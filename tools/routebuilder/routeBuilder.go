@@ -17,9 +17,10 @@ const (
 )
 
 type Route struct {
-	Id                  string
-	RequiredPermissions *RoutePermissions
-	Offset              int
+	Id                    string
+	RequireAuthentication bool
+	RequiredPermissions   *RoutePermissions
+	Offset                int
 }
 
 type RoutePermissions struct {

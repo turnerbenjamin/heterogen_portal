@@ -6,18 +6,20 @@ package handlers
 import (
 	"context"
 	"log/slog"
+	"mime"
 	"net/http"
 	"time"
 
 	"github.com/turnerbenjamin/heterogen_portal/internal/constants"
 	"github.com/turnerbenjamin/heterogen_portal/internal/etc"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/permissions"
 	"github.com/turnerbenjamin/heterogen_portal/internal/templates"
 )
 
-// ParseJwtMiddleware parses app jwt cookies, retrieves the user and adds it
+// parseJwtMiddleware parses app jwt cookies, retrieves the user and adds it
 // to pipeline context. If there is no cookie, or it cannot be parsed, user will
 // not be set on the pipeline context
-func ParseJwtMiddleware[T any](authService AuthService) Middleware[T] {
+func parseJwtMiddleware[T any](authService AuthService) Middleware[T] {
 	return func(next AppHandler[T]) AppHandler[T] {
 		return func(w http.ResponseWriter, r *http.Request, c *PipelineContext[T]) *etc.AppError {
 			jwtCookie, err := r.Cookie(constants.IdentifierJwtCookie)
@@ -75,10 +77,10 @@ func ParseJwtMiddleware[T any](authService AuthService) Middleware[T] {
 	}
 }
 
-// RequireSignInMiddleware accesses user state from the pipeline context. If
+// requireSignInMiddleware accesses user state from the pipeline context. If
 // user is nil, they will be redirected to authenticate with the auth provider.
 // This middleware should be called after NewParseJwtMiddleware
-func RequireSignInMiddleware[T any](authService AuthService) Middleware[T] {
+func requireSignInMiddleware[T any](authService AuthService) Middleware[T] {
 	return func(next AppHandler[T]) AppHandler[T] {
 		return func(w http.ResponseWriter, r *http.Request, c *PipelineContext[T]) *etc.AppError {
 			// If user is nil, redirect to sign-in service
@@ -96,6 +98,57 @@ func RequireSignInMiddleware[T any](authService AuthService) Middleware[T] {
 				return nil
 			}
 			return next(w, r, c)
+		}
+	}
+}
+
+func checkUserPrivileges[T any](routeKey permissions.AppRouteKey, templateStore TemplateStore) Middleware[T] {
+	return func(next AppHandler[T]) AppHandler[T] {
+		return func(w http.ResponseWriter, r *http.Request, c *PipelineContext[T]) *etc.AppError {
+
+			// If user is authenticated return early
+			if c.AuthenticatedUser != nil &&
+				c.AuthenticatedUser.Id != "" &&
+				c.AuthenticatedUser.RoutePermissions.Has(routeKey) {
+				return next(w, r, c)
+			}
+
+			statusCode := http.StatusForbidden
+			if c.AuthenticatedUser == nil || c.AuthenticatedUser.Id == "" {
+				statusCode = http.StatusUnauthorized
+			}
+			w.WriteHeader(statusCode)
+
+			// access content type
+			rawContentTypeValue := w.Header().Get("Content-Type")
+			contentType, _, err := mime.ParseMediaType(rawContentTypeValue)
+			if err != nil {
+				return etc.NewServerError(err)
+			}
+
+			// Use unauthorised page when content type is html
+			if contentType == string(ContentTypeHtml) {
+				err := templateStore.ExecuteUnauthorisedPage(
+					r.Context(),
+					w,
+					templates.PageConfig{
+						ContentOnly:       false,
+						Title:             "Heterogen - Unauthorised Access",
+						AuthenticatedUser: c.AuthenticatedUser,
+					},
+				)
+				if err != nil {
+					return etc.NewServerError(err)
+				}
+				return nil
+			}
+
+			// return an error otherwise and let the error writer manage it
+			return &etc.AppError{
+				Code:         statusCode,
+				ErrorMessage: "you have not been authorised to access this route",
+				InnerError:   nil,
+			}
 		}
 	}
 }

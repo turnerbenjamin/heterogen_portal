@@ -20,9 +20,7 @@ const (
 	ErrMsgParseAppJwtErrUnableToReadIssuedAtTime     = "unable to read issued at time from app jwt claims"
 	ErrMsgParseAppJwtErrUnableToReadExpiresAtTime    = "unable to read expires at time from app jwt claims"
 	ErrMsgParseAppJwtErrUnableToReadRefreshAtTime    = "unable to read refresh at time from app jwt claims"
-	ErrMsgParseAppJwtErrUnableToReadIdToken          = "unable to read id token from app jwt claims"
 	ErrMsgParseAppJwtErrUnableToReadUserId           = "unable to read user id from app jwt claims"
-	ErrMsgParseAppJwtErrUnableToReadUserOid          = "unable to read user oid from app jwt claims"
 	ErrMsgParseAppJwtErrUnableToReadUserEmail        = "unable to read user email from app jwt claims"
 	ErrMsgParseAppJwtErrUnableToReadUserDisplayName  = "unable to read user display name from app jwt claims"
 	ErrMsgParseAppJwtErrUnableToReadPermissions      = "unable to read permissions from app jwt claims"
@@ -37,7 +35,8 @@ const (
 
 // Error message patterns
 const (
-	ErrMsgPatternUnsupportedContentType = "unexpected content-type received: %s"
+	ErrMsgPatternUnsupportedContentType  = "unexpected content-type received: %s"
+	ErrMsgUnableToAccessRoutePermissions = "unable to access route permissions for '%d'"
 )
 
 // Slog keys

@@ -16,6 +16,7 @@ import (
 
 	"github.com/turnerbenjamin/heterogen_portal/internal/constants"
 	"github.com/turnerbenjamin/heterogen_portal/internal/etc"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/permissions"
 	"github.com/turnerbenjamin/heterogen_portal/internal/templates"
 )
 
@@ -57,24 +58,39 @@ type ErrorWriter interface {
 	Write(http.ResponseWriter, *http.Request, *etc.AppError) error
 }
 
+// RoutePermissionGetter is used to retrieve a route permissions config by
+// route key
+type GetRoutePermissionConfig func(
+	key permissions.AppRouteKey,
+) (config permissions.RoutePermissionConfig, isDefined bool)
+
 // PipelineBuilder is used as a factory for building a Pipeline
 type PipelineBuilder[T any] struct {
-	errorHandler     ErrorWriter
-	rootLogger       *slog.Logger
-	stateInitialiser func() T
+	authService                 AuthService
+	templateStore               TemplateStore
+	routePermissionConfigGetter GetRoutePermissionConfig
+	errorHandler                ErrorWriter
+	rootLogger                  *slog.Logger
+	stateInitialiser            func() T
 }
 
 // NewPipelineBuilder creates a PipelineBuilder using the given error writer
 // and log sink.
 func NewPipelineBuilder[T any](
+	authService AuthService,
+	templateStore TemplateStore,
+	routePermissionConfigGetter GetRoutePermissionConfig,
 	errorHandler ErrorWriter,
 	logSink io.Writer,
 	stateInitialiser func() T,
 ) *PipelineBuilder[T] {
 	return &PipelineBuilder[T]{
-		errorHandler:     errorHandler,
-		rootLogger:       slog.New(slog.NewJSONHandler(logSink, &slog.HandlerOptions{})),
-		stateInitialiser: stateInitialiser,
+		authService:                 authService,
+		templateStore:               templateStore,
+		routePermissionConfigGetter: routePermissionConfigGetter,
+		errorHandler:                errorHandler,
+		rootLogger:                  slog.New(slog.NewJSONHandler(logSink, &slog.HandlerOptions{})),
+		stateInitialiser:            stateInitialiser,
 	}
 }
 
@@ -82,10 +98,34 @@ func NewPipelineBuilder[T any](
 // It initializes request context, recovers from panics, records timing, and
 // delegates error responses to the configured ErrorWriter.
 func (p *PipelineBuilder[T]) New(
+	routeKey permissions.AppRouteKey,
 	responseType contentType,
 	middlewares []Middleware[T],
 	handler AppHandler[T],
 ) http.HandlerFunc {
+	// access route permissions - defined should always be true
+	routePermissions, definied := p.routePermissionConfigGetter(routeKey)
+	if !definied {
+		panic(fmt.Sprintf(constants.ErrMsgUnableToAccessRoutePermissions, routeKey))
+	}
+
+	// prepend auth middlewares as required
+	if routePermissions.DoRequireAuthentication || routePermissions.DoRequireAuthorisation {
+		authMiddlewares := []Middleware[T]{
+			parseJwtMiddleware[T](p.authService),
+			requireSignInMiddleware[T](p.authService),
+		}
+
+		if routePermissions.DoRequireAuthorisation {
+			authMiddlewares = append(authMiddlewares, checkUserPrivileges[T](
+				routeKey,
+				p.templateStore,
+			))
+		}
+
+		middlewares = append(authMiddlewares, middlewares...)
+	}
+
 	pipeline := handler
 
 	i := len(middlewares) - 1

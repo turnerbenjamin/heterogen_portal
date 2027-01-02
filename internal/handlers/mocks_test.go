@@ -1143,3 +1143,66 @@ func (_c *MockTemplateStore_ExecuteRenderAppError_Call) RunAndReturn(run func(ct
 	_c.Call.Return(run)
 	return _c
 }
+
+// ExecuteUnauthorisedPage provides a mock function for the type MockTemplateStore
+func (_mock *MockTemplateStore) ExecuteUnauthorisedPage(ctx context.Context, w io.Writer, pageConfig templates.PageConfig) error {
+	ret := _mock.Called(ctx, w, pageConfig)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ExecuteUnauthorisedPage")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, io.Writer, templates.PageConfig) error); ok {
+		r0 = returnFunc(ctx, w, pageConfig)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockTemplateStore_ExecuteUnauthorisedPage_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ExecuteUnauthorisedPage'
+type MockTemplateStore_ExecuteUnauthorisedPage_Call struct {
+	*mock.Call
+}
+
+// ExecuteUnauthorisedPage is a helper method to define mock.On call
+//   - ctx context.Context
+//   - w io.Writer
+//   - pageConfig templates.PageConfig
+func (_e *MockTemplateStore_Expecter) ExecuteUnauthorisedPage(ctx any, w any, pageConfig any) *MockTemplateStore_ExecuteUnauthorisedPage_Call {
+	return &MockTemplateStore_ExecuteUnauthorisedPage_Call{Call: _e.mock.On("ExecuteUnauthorisedPage", ctx, w, pageConfig)}
+}
+
+func (_c *MockTemplateStore_ExecuteUnauthorisedPage_Call) Run(run func(ctx context.Context, w io.Writer, pageConfig templates.PageConfig)) *MockTemplateStore_ExecuteUnauthorisedPage_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 io.Writer
+		if args[1] != nil {
+			arg1 = args[1].(io.Writer)
+		}
+		var arg2 templates.PageConfig
+		if args[2] != nil {
+			arg2 = args[2].(templates.PageConfig)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockTemplateStore_ExecuteUnauthorisedPage_Call) Return(err error) *MockTemplateStore_ExecuteUnauthorisedPage_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockTemplateStore_ExecuteUnauthorisedPage_Call) RunAndReturn(run func(ctx context.Context, w io.Writer, pageConfig templates.PageConfig) error) *MockTemplateStore_ExecuteUnauthorisedPage_Call {
+	_c.Call.Return(run)
+	return _c
+}

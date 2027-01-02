@@ -5,7 +5,7 @@ const routePermissionsBlockCount = (maxRoutePermissionsOffset / blockWidth) + 1
 
 type RoutePermissionSet struct {
 	Version     string
-	permissions [routePermissionsBlockCount]uint64
+	Permissions [routePermissionsBlockCount]uint64
 }
 
 func NewRoutePermissionSet(
@@ -24,7 +24,7 @@ func NewRoutePermissionSet(
 		}
 
 		b := rOffset / blockWidth
-		s.permissions[b] = s.permissions[b] | 1<<(rOffset%blockWidth)
+		s.Permissions[b] = s.Permissions[b] | 1<<(rOffset%blockWidth)
 	}
 
 	return s
@@ -33,7 +33,7 @@ func NewRoutePermissionSet(
 func (ps RoutePermissionSet) Has(routeKey AppRouteKey) bool {
 	b := routeKey / blockWidth
 	m := uint64(1) << (routeKey % blockWidth)
-	return (m & ps.permissions[b]) > uint64(0)
+	return (m & ps.Permissions[b]) > uint64(0)
 }
 
 func CheckUserPermission(
@@ -88,7 +88,7 @@ func (ps RoutePermissionSet) Equals(other RoutePermissionSet) bool {
 	}
 
 	for i := range routePermissionsBlockCount {
-		if ps.permissions[i] != other.permissions[i] {
+		if ps.Permissions[i] != other.Permissions[i] {
 			return false
 		}
 	}

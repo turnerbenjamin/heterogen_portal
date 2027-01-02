@@ -1021,9 +1021,7 @@ func TestAuthenticateUser(t *testing.T) {
 		wantRoutePermissionsSet := permissions.NewRoutePermissionSet(wantPermissionsSet)
 
 		wantAppTokenClaims := &AppClaims{
-			IdToken:   idTokenString,
 			UserId:    upsertUserResult.User.Id.String(),
-			UserOid:   upsertUserResult.User.Oid.String(),
 			UserEmail: upsertUserResult.User.EmailAddress,
 		}
 		var capturedToken *jwt.Token = nil
@@ -1122,9 +1120,7 @@ func TestAuthenticateUser(t *testing.T) {
 
 		gotAppClaims, ok := capturedToken.Claims.(AppClaims)
 		assert.Equal(t, true, ok)
-		assert.Equal(t, wantAppTokenClaims.IdToken, gotAppClaims.IdToken)
 		assert.Equal(t, wantAppTokenClaims.UserId, gotAppClaims.UserId)
-		assert.Equal(t, wantAppTokenClaims.UserOid, gotAppClaims.UserOid)
 		assert.Equal(t, wantAppTokenClaims.UserEmail, gotAppClaims.UserEmail)
 		assert.True(t, wantPermissionsSet.Equals(gotAppClaims.Permissions))
 		assert.True(t, wantRoutePermissionsSet.Equals(gotAppClaims.RoutePermissions))
@@ -1166,9 +1162,7 @@ func TestParseUserJwtCookie(t *testing.T) {
 			IssuedAt:         jwt.NewNumericDate(time.Now()),
 			ExpiresAt:        jwt.NewNumericDate(time.Now()),
 			RefreshAt:        jwt.NewNumericDate(time.Now()),
-			IdToken:          "want-id-token",
 			UserId:           "want-user-id",
-			UserOid:          "want-user-oid",
 			UserEmail:        "want-user-email",
 			UserDisplayName:  "want-user-display-name",
 			Permissions:      permissions.PermissionsSet{Version: "test version"},
@@ -1188,9 +1182,7 @@ func TestParseUserJwtCookie(t *testing.T) {
 				claims.IssuedAt = wantAppClaims.IssuedAt
 				claims.ExpiresAt = wantAppClaims.ExpiresAt
 				claims.RefreshAt = wantAppClaims.RefreshAt
-				claims.IdToken = wantAppClaims.IdToken
 				claims.UserId = wantAppClaims.UserId
-				claims.UserOid = wantAppClaims.UserOid
 				claims.UserEmail = wantAppClaims.UserEmail
 				claims.UserDisplayName = wantAppClaims.UserDisplayName
 				claims.Permissions = wantAppClaims.Permissions
@@ -1218,9 +1210,7 @@ func TestParseUserJwtCookie(t *testing.T) {
 				claims: AppClaims{
 					ExpiresAt:        jwt.NewNumericDate(time.Now()),
 					RefreshAt:        jwt.NewNumericDate(time.Now()),
-					IdToken:          "want-id-token",
 					UserId:           "want-user-id",
-					UserOid:          "want-user-oid",
 					UserEmail:        "want-user-email",
 					UserDisplayName:  "want-user-display-name",
 					Permissions:      permissions.PermissionsSet{Version: "test version"},
@@ -1232,9 +1222,7 @@ func TestParseUserJwtCookie(t *testing.T) {
 				claims: AppClaims{
 					IssuedAt:         jwt.NewNumericDate(time.Now()),
 					RefreshAt:        jwt.NewNumericDate(time.Now()),
-					IdToken:          "want-id-token",
 					UserId:           "want-user-id",
-					UserOid:          "want-user-oid",
 					UserEmail:        "want-user-email",
 					UserDisplayName:  "want-user-display-name",
 					Permissions:      permissions.PermissionsSet{Version: "test version"},
@@ -1246,9 +1234,7 @@ func TestParseUserJwtCookie(t *testing.T) {
 				claims: AppClaims{
 					IssuedAt:         jwt.NewNumericDate(time.Now()),
 					ExpiresAt:        jwt.NewNumericDate(time.Now()),
-					IdToken:          "want-id-token",
 					UserId:           "want-user-id",
-					UserOid:          "want-user-oid",
 					UserEmail:        "want-user-email",
 					UserDisplayName:  "want-user-display-name",
 					Permissions:      permissions.PermissionsSet{Version: "test version"},
@@ -1261,22 +1247,6 @@ func TestParseUserJwtCookie(t *testing.T) {
 					IssuedAt:         jwt.NewNumericDate(time.Now()),
 					ExpiresAt:        jwt.NewNumericDate(time.Now()),
 					RefreshAt:        jwt.NewNumericDate(time.Now()),
-					UserId:           "want-user-id",
-					UserOid:          "want-user-oid",
-					UserEmail:        "want-user-email",
-					UserDisplayName:  "want-user-display-name",
-					Permissions:      permissions.PermissionsSet{Version: "test version"},
-					RoutePermissions: permissions.RoutePermissionSet{Version: "test version"},
-				},
-				expectedErrMsg: constants.ErrMsgParseAppJwtErrUnableToReadIdToken,
-			},
-			{
-				claims: AppClaims{
-					IssuedAt:         jwt.NewNumericDate(time.Now()),
-					ExpiresAt:        jwt.NewNumericDate(time.Now()),
-					RefreshAt:        jwt.NewNumericDate(time.Now()),
-					IdToken:          "want-id-token",
-					UserOid:          "want-user-oid",
 					UserEmail:        "want-user-email",
 					UserDisplayName:  "want-user-display-name",
 					Permissions:      permissions.PermissionsSet{Version: "test version"},
@@ -1289,23 +1259,7 @@ func TestParseUserJwtCookie(t *testing.T) {
 					IssuedAt:         jwt.NewNumericDate(time.Now()),
 					ExpiresAt:        jwt.NewNumericDate(time.Now()),
 					RefreshAt:        jwt.NewNumericDate(time.Now()),
-					IdToken:          "want-id-token",
 					UserId:           "want-user-id",
-					UserEmail:        "want-user-email",
-					UserDisplayName:  "want-user-display-name",
-					Permissions:      permissions.PermissionsSet{Version: "test version"},
-					RoutePermissions: permissions.RoutePermissionSet{Version: "test version"},
-				},
-				expectedErrMsg: constants.ErrMsgParseAppJwtErrUnableToReadUserOid,
-			},
-			{
-				claims: AppClaims{
-					IssuedAt:         jwt.NewNumericDate(time.Now()),
-					ExpiresAt:        jwt.NewNumericDate(time.Now()),
-					RefreshAt:        jwt.NewNumericDate(time.Now()),
-					IdToken:          "want-id-token",
-					UserId:           "want-user-id",
-					UserOid:          "want-user-oid",
 					UserDisplayName:  "want-user-display-name",
 					Permissions:      permissions.PermissionsSet{Version: "test version"},
 					RoutePermissions: permissions.RoutePermissionSet{Version: "test version"},
@@ -1317,9 +1271,7 @@ func TestParseUserJwtCookie(t *testing.T) {
 					IssuedAt:         jwt.NewNumericDate(time.Now()),
 					ExpiresAt:        jwt.NewNumericDate(time.Now()),
 					RefreshAt:        jwt.NewNumericDate(time.Now()),
-					IdToken:          "want-id-token",
 					UserId:           "want-user-id",
-					UserOid:          "want-user-oid",
 					UserEmail:        "want-user-email",
 					Permissions:      permissions.PermissionsSet{Version: "test version"},
 					RoutePermissions: permissions.RoutePermissionSet{Version: "test version"},
@@ -1331,9 +1283,7 @@ func TestParseUserJwtCookie(t *testing.T) {
 					IssuedAt:         jwt.NewNumericDate(time.Now()),
 					ExpiresAt:        jwt.NewNumericDate(time.Now()),
 					RefreshAt:        jwt.NewNumericDate(time.Now()),
-					IdToken:          "want-id-token",
 					UserId:           "want-user-id",
-					UserOid:          "want-user-oid",
 					UserEmail:        "want-user-email",
 					UserDisplayName:  "want-user-display-name",
 					RoutePermissions: permissions.RoutePermissionSet{Version: "test version"},
@@ -1345,9 +1295,7 @@ func TestParseUserJwtCookie(t *testing.T) {
 					IssuedAt:        jwt.NewNumericDate(time.Now()),
 					ExpiresAt:       jwt.NewNumericDate(time.Now()),
 					RefreshAt:       jwt.NewNumericDate(time.Now()),
-					IdToken:         "want-id-token",
 					UserId:          "want-user-id",
-					UserOid:         "want-user-oid",
 					UserEmail:       "want-user-email",
 					UserDisplayName: "want-user-display-name",
 					Permissions:     permissions.PermissionsSet{Version: "test version"},
@@ -1374,9 +1322,7 @@ func TestParseUserJwtCookie(t *testing.T) {
 					claims.IssuedAt = td.claims.IssuedAt
 					claims.ExpiresAt = td.claims.ExpiresAt
 					claims.RefreshAt = td.claims.RefreshAt
-					claims.IdToken = td.claims.IdToken
 					claims.UserId = td.claims.UserId
-					claims.UserOid = td.claims.UserOid
 					claims.UserEmail = td.claims.UserEmail
 					claims.UserDisplayName = td.claims.UserDisplayName
 					claims.Permissions = td.claims.Permissions
@@ -1404,9 +1350,7 @@ func TestParseUserJwtCookie(t *testing.T) {
 			IssuedAt:         jwt.NewNumericDate(time.Now()),
 			ExpiresAt:        jwt.NewNumericDate(time.Now()),
 			RefreshAt:        jwt.NewNumericDate(time.Now()),
-			IdToken:          "want-id-token",
 			UserId:           "want-user-id",
-			UserOid:          "want-user-oid",
 			UserEmail:        "want-user-email",
 			UserDisplayName:  "want-user-display-name",
 			Permissions:      permissions.PermissionsSet{Version: "test version"},
@@ -1425,9 +1369,7 @@ func TestParseUserJwtCookie(t *testing.T) {
 				claims.IssuedAt = wantAppClaims.IssuedAt
 				claims.ExpiresAt = wantAppClaims.ExpiresAt
 				claims.RefreshAt = wantAppClaims.RefreshAt
-				claims.IdToken = wantAppClaims.IdToken
 				claims.UserId = wantAppClaims.UserId
-				claims.UserOid = wantAppClaims.UserOid
 				claims.UserEmail = wantAppClaims.UserEmail
 				claims.UserDisplayName = wantAppClaims.UserDisplayName
 				claims.Permissions = wantAppClaims.Permissions
@@ -1442,9 +1384,7 @@ func TestParseUserJwtCookie(t *testing.T) {
 
 		claims, err := service.ParseUserJwtCookie(jwtToken)
 		require.Nil(t, err)
-		assert.Equal(t, wantAppClaims.IdToken, claims.IdToken)
 		assert.Equal(t, wantAppClaims.UserId, claims.UserId)
-		assert.Equal(t, wantAppClaims.UserOid, claims.UserOid)
 		assert.Equal(t, wantAppClaims.UserEmail, claims.UserEmail)
 		assert.Equal(t, wantAppClaims.UserDisplayName, claims.UserDisplayName)
 	})
@@ -1465,9 +1405,7 @@ func TestRefreshCookie(t *testing.T) {
 		IssuedAt:         jwt.NewNumericDate(time.Now().Add(time.Hour * -2)),
 		RefreshAt:        jwt.NewNumericDate(time.Now().Add(time.Hour * -1)),
 		ExpiresAt:        jwt.NewNumericDate(time.Now().Add(time.Hour * 1)),
-		IdToken:          "old-token",
 		UserId:           "some-user-id",
-		UserOid:          "some-user-oid",
 		UserEmail:        "some@email.com",
 		UserDisplayName:  "Test User Display Name",
 		Permissions:      testOriginalPermissionsSet,
@@ -1587,9 +1525,7 @@ func TestRefreshCookie(t *testing.T) {
 		assert.Equal(t, claimsToRefresh.IssuedAt, gotResp.Claims.IssuedAt)
 		assert.Equal(t, claimsToRefresh.ExpiresAt, gotResp.Claims.ExpiresAt)
 		assert.Greater(t, gotResp.Claims.RefreshAt.Time, time.Now())
-		assert.Equal(t, claimsToRefresh.IdToken, gotResp.Claims.IdToken)
 		assert.Equal(t, claimsToRefresh.UserId, gotResp.Claims.UserId)
-		assert.Equal(t, claimsToRefresh.UserOid, gotResp.Claims.UserOid)
 		assert.Equal(t, testFetchUserWithPermisisonsResponse.User.EmailAddress, gotResp.Claims.UserEmail)
 		assert.Equal(t, testFetchUserWithPermisisonsResponse.User.DisplayName, gotResp.Claims.UserDisplayName)
 		assert.True(t, testNewPermissionsSet.Equals(gotResp.Claims.Permissions))

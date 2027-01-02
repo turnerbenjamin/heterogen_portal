@@ -9,6 +9,8 @@ import (
 
 	"github.com/coreos/go-oidc/v3/oidc"
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/turnerbenjamin/heterogen_portal/internal/handlers"
+	"github.com/turnerbenjamin/heterogen_portal/internal/model/permissions"
 	"github.com/turnerbenjamin/heterogen_portal/internal/model/views"
 	"github.com/turnerbenjamin/heterogen_portal/internal/services"
 	"github.com/turnerbenjamin/heterogen_portal/internal/utils"
@@ -17,28 +19,30 @@ import (
 )
 
 type appDependencies struct {
-	jsonSerialiser       *stdJsonSerialiser
-	tokenSigner          *jwtTokenSigner
-	payloadSigner        *utils.PayloadSigner
-	httpClient           *http.Client
-	newOidcProvider      func(ctx context.Context, issuer string) (services.OidcProvider, error)
-	randReader           services.RandReader
-	decodeUrl            func(s string) (string, error)
-	queryExecutorFactory services.NewQueryStackQueryExecutor
-	resourceStore        services.ResourceStore
+	jsonSerialiser              *stdJsonSerialiser
+	tokenSigner                 *jwtTokenSigner
+	payloadSigner               *utils.PayloadSigner
+	httpClient                  *http.Client
+	newOidcProvider             func(ctx context.Context, issuer string) (services.OidcProvider, error)
+	randReader                  services.RandReader
+	decodeUrl                   func(s string) (string, error)
+	queryExecutorFactory        services.NewQueryStackQueryExecutor
+	resourceStore               services.ResourceStore
+	routePermissionConfigGetter handlers.GetRoutePermissionConfig
 }
 
 func initAppDependencies() *appDependencies {
 	return &appDependencies{
-		jsonSerialiser:       &stdJsonSerialiser{},
-		tokenSigner:          &jwtTokenSigner{},
-		payloadSigner:        &utils.PayloadSigner{},
-		httpClient:           &http.Client{},
-		newOidcProvider:      oidcNewProvider,
-		randReader:           rand.Read,
-		decodeUrl:            url.QueryUnescape,
-		queryExecutorFactory: querystack.NewQueryExecutor,
-		resourceStore:        views.NewPublicResourceStore(),
+		jsonSerialiser:              &stdJsonSerialiser{},
+		tokenSigner:                 &jwtTokenSigner{},
+		payloadSigner:               &utils.PayloadSigner{},
+		httpClient:                  &http.Client{},
+		newOidcProvider:             oidcNewProvider,
+		randReader:                  rand.Read,
+		decodeUrl:                   url.QueryUnescape,
+		queryExecutorFactory:        querystack.NewQueryExecutor,
+		resourceStore:               views.NewPublicResourceStore(),
+		routePermissionConfigGetter: permissions.GetRoutePermissionConfig,
 	}
 }
 
